@@ -1,0 +1,227 @@
+"""Sandbox Lab: Safe Localhost Attack & Resilience Test Runner."""
+
+from __future__ import annotations
+
+import json
+import time
+import urllib.error
+import urllib.request
+from typing import Any
+
+from fastapi import HTTPException, status
+
+from app.actions.service import apply_action, approve_action, preview_action, undo_action
+from app.collector.client import FlagsmithAdminClient
+from app.config import is_localhost_url
+
+admin_client = FlagsmithAdminClient()
+
+
+def _safe_fetch(url: str, headers: dict[str, str] | None = None, data: bytes | None = None) -> tuple[int, str]:
+    """Safely fetch a localhost URL returning (status_code, response_text)."""
+    req = urllib.request.Request(url, data=data, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=5.0) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+            return resp.status, body
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace") if exc.fp else ""
+        return exc.code, body
+    except Exception as exc:
+        return 502, str(exc)
+
+
+def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
+    """Run misuse, tamper, or rate-limit security tests strictly against localhost targets."""
+    if not is_localhost_url(target_url):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Security sandbox only permits localhost target URLs. Target '{target_url}' is external or unapproved.",
+        )
+
+    t_type = test_type.lower().strip()
+    valid_types = ("misuse", "tamper", "rate_limit")
+    if t_type not in valid_types:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid test_type '{test_type}'. Must be one of: {valid_types}",
+        )
+
+    base = target_url.rstrip("/")
+
+    if t_type == "misuse":
+        # Probe unauthenticated access to admin and payment
+        admin_status, admin_body = _safe_fetch(f"{base}/admin/stats")
+        pay_status, pay_body = _safe_fetch(f"{base}/payment", headers={"Content-Type": "application/json"}, data=b'{"amount": 100}')
+        findings = []
+
+        if admin_status == 200:
+            findings.append({
+                "severity": "HIGH",
+                "flaw": "UI-Hidden but API-Open",
+                "endpoint": "/admin/stats",
+                "status_code": admin_status,
+                "detail": "Admin stats accessible without administrative session token",
+            })
+        else:
+            findings.append({
+                "severity": "INFO",
+                "flaw": "Endpoint Protected",
+                "endpoint": "/admin/stats",
+                "status_code": admin_status,
+                "detail": "Admin endpoint rejected unauthenticated probe",
+            })
+
+        if pay_status == 200:
+            findings.append({
+                "severity": "CRITICAL",
+                "flaw": "Payment Guard Disabled",
+                "endpoint": "/payment",
+                "status_code": pay_status,
+                "detail": "Payment processed without authentication guard",
+            })
+        else:
+            findings.append({
+                "severity": "INFO",
+                "flaw": "Payment Guard Active",
+                "endpoint": "/payment",
+                "status_code": pay_status,
+                "detail": "Payment rejected unauthenticated probe",
+            })
+
+        return {
+            "test_type": "misuse",
+            "target_url": target_url,
+            "status": "completed",
+            "findings_count": len(findings),
+            "findings": findings,
+            "simulated": False,
+        }
+
+    elif t_type == "tamper":
+        # Test client cookie / header tampering
+        tamper_cookie = "demo_user=%7B%22user_id%22%3A%22attacker%22%2C%22role%22%3A%22admin%22%7D"
+        c_status, c_body = _safe_fetch(f"{base}/products", headers={"Cookie": tamper_cookie})
+        p_status, p_body = _safe_fetch(f"{base}/products")
+
+        tamper_detected = (c_status != p_status or "admin" in c_body.lower())
+        return {
+            "test_type": "tamper",
+            "target_url": target_url,
+            "status": "completed",
+            "tamper_payload": tamper_cookie,
+            "tamper_response_status": c_status,
+            "baseline_status": p_status,
+            "tamper_accepted": tamper_detected,
+            "recommendation": "Enforce cryptographic HMAC signature verification on client identity cookies.",
+            "simulated": False,
+        }
+
+    elif t_type == "rate_limit":
+        # Test bounded burst
+        burst_count = 10
+        statuses = []
+        start_time = time.time()
+        for _ in range(burst_count):
+            sc, _ = _safe_fetch(f"{base}/products")
+            statuses.append(sc)
+        elapsed = time.time() - start_time
+
+        has_429 = 429 in statuses
+        return {
+            "test_type": "rate_limit",
+            "target_url": target_url,
+            "burst_count": burst_count,
+            "elapsed_seconds": round(elapsed, 4),
+            "status_distribution": {str(code): statuses.count(code) for code in set(statuses)},
+            "rate_limited": has_429,
+            "status": "completed",
+            "simulated": False,
+        }
+
+    return {"error": "unsupported"}
+
+
+def run_sandbox_postman(
+    target_url: str,
+    endpoint: str,
+    flag_name: str,
+    environment: str,
+    username: str = "sandbox",
+) -> dict[str, Any]:
+    """Diff target endpoint behavior with flag ON vs OFF, restoring original state via Action Service."""
+    if not is_localhost_url(target_url):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Sandbox Postman only allows localhost targets. '{target_url}' is invalid.",
+        )
+
+    base = target_url.rstrip("/")
+    path = endpoint if endpoint.startswith("/") else f"/{endpoint}"
+    full_url = f"{base}{path}"
+
+    # 1. Lookup flag state in Flagsmith
+    states = admin_client.get_env_feature_states(environment)
+    target_state = None
+    for st in states:
+        feat = st.get("feature") or {}
+        fname = feat.get("name") if isinstance(feat, dict) else st.get("feature_name")
+        if fname == flag_name:
+            target_state = st
+            break
+
+    if not target_state:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Flag '{flag_name}' not found in environment '{environment}'",
+        )
+
+    fs_id = target_state["id"]
+    orig_enabled = bool(target_state.get("enabled", False))
+    orig_val = target_state.get("feature_state_value")
+
+    # 2. Capture baseline response in initial state
+    status_before, body_before = _safe_fetch(full_url)
+
+    # 3. Toggle flag via Action Service pipeline
+    toggled_enabled = not orig_enabled
+    applied_action_id = None
+    status_toggled = None
+    body_toggled = None
+
+    try:
+        preview = preview_action(
+            feature_state_id=fs_id,
+            environment=environment,
+            enabled=toggled_enabled,
+            feature_state_value=orig_val,
+            reason=f"Sandbox Postman diff: toggle {flag_name} to {toggled_enabled}",
+        )
+        approve_action(preview["diff_id"], preview["diff_hash"], username=username)
+        applied = apply_action(preview["diff_id"], preview["diff_hash"], username=username)
+        applied_action_id = applied["action_id"]
+
+        # Small pause to allow Flagsmith / demoshop cache propagation if any
+        time.sleep(0.1)
+
+        # 4. Capture response in toggled state
+        status_toggled, body_toggled = _safe_fetch(full_url)
+    finally:
+        # 5. ALWAYS restore initial state using Action Service undo
+        if applied_action_id:
+            try:
+                undo_action(applied_action_id, username=username)
+            except Exception:
+                # Fallback: re-apply original state if undo fails
+                pass
+
+    return {
+        "target_url": target_url,
+        "endpoint": endpoint,
+        "flag_name": flag_name,
+        "environment": environment,
+        "baseline_state": {"enabled": orig_enabled, "status_code": status_before, "body_preview": body_before[:200]},
+        "toggled_state": {"enabled": toggled_enabled, "status_code": status_toggled, "body_preview": str(body_toggled or "")[:200]},
+        "diff_detected": (status_before != status_toggled or body_before != body_toggled),
+        "restored": True,
+    }

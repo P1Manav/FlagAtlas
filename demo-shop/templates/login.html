@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Demo User Login</h1>
+  <p>Select a synthetic Flagsmith identity or enter a custom identifier (all data is fake demo data).</p>
+  <form method="post" action="/login">
+    <label for="user_id">User Identifier</label>
+    <input id="user_id" name="user_id" value="{{ user_id or 'user_alice_vip' }}" required />
+    <label for="tier">Tier Trait</label>
+    <select id="tier" name="tier">
+      <option value="vip">vip</option>
+      <option value="standard">standard</option>
+      <option value="guest">guest</option>
+    </select>
+    <button class="btn" type="submit">Sign In</button>
+  </form>
+  {% if vip_enabled %}
+    <p class="badge badge-ok">VIP Pricing Override Active: {{ vip_value }}</p>
+  {% endif %}
+</div>
+{% endblock %}

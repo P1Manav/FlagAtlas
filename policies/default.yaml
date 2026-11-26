@@ -1,0 +1,134 @@
+version: "1.0"
+disclosure: >
+  Direct changes made inside Flagsmith are detected by FlagAtlas (via polling
+  and webhooks) and evaluated/reverted afterwards; FlagAtlas does not intercept
+  or prevent direct edits inside Flagsmith itself. All FlagAtlas-initiated
+  writes flow exclusively through the Action Service.
+
+defaults:
+  cooldown_seconds: 300
+  max_reverts_per_window: 2
+  window_seconds: 600
+
+rules:
+  - id: no_debug_in_production
+    name: "No debug flags enabled in production"
+    description: >
+      Debug flags such as debug_mode must remain disabled in production so
+      internal diagnostics and stack details are not exposed.
+    rule_type: forbid_enabled_in_env
+    severity: high
+    environments:
+      - production
+    flag_patterns:
+      - "debug_mode"
+      - "*debug*"
+    auto_revert: true
+    cooldown_seconds: 300
+    max_reverts_per_window: 2
+    window_seconds: 600
+    remediation:
+      enabled: false
+      reason: "Auto-revert safe rule: disable debug flag in production."
+
+  - id: promo_requires_new_checkout
+    name: "Dependency: promo_discount_engine requires new_checkout_flow"
+    description: >
+      B needs A: promo_discount_engine must not be enabled in any environment
+      where its prerequisite flag new_checkout_flow is disabled.
+    rule_type: requires_flag
+    severity: high
+    environments:
+      - development
+      - staging
+      - production
+    flag: promo_discount_engine
+    requires: new_checkout_flow
+    auto_revert: false
+    remediation:
+      enabled: false
+      reason: "Disable promo_discount_engine or enable prerequisite new_checkout_flow via Action Service."
+
+  - id: payment_flags_require_approval
+    name: "Payment protection flags require approval and must stay enabled in production"
+    description: >
+      Payment-critical flags (payment_auth_required, credit_check_gate,
+      fraud_scoring_strict, rate_limit_rpm, or tag=payments) require diff-bound
+      approval via the Action Service, and payment_auth_required must remain
+      enabled in production.
+    rule_type: require_approval_and_enabled
+    severity: critical
+    environments:
+      - production
+    flags:
+      - payment_auth_required
+    tags:
+      - payments
+    require_approval: true
+    must_be_enabled_flags:
+      - payment_auth_required
+    auto_revert: false
+    remediation:
+      enabled: true
+      reason: "Restore payment_auth_required in production after explicit approval."
+
+  - id: admin_api_guard_required_when_ui_hidden
+    name: "Admin API guard must not be disabled when admin UI is hidden"
+    description: >
+      Detects UI-hidden / API-open exposure where admin_panel_ui is false
+      while admin_api_guard is also false in staging or production.
+    rule_type: ui_hidden_api_open
+    severity: critical
+    environments:
+      - staging
+      - production
+    ui_flag: admin_panel_ui
+    api_guard_flag: admin_api_guard
+    auto_revert: false
+    remediation:
+      flag: admin_api_guard
+      enabled: true
+      reason: "Enable admin_api_guard to close unguarded /api/admin/stats endpoint."
+
+  - id: no_secrets_or_pii_in_flags
+    name: "Prohibit secrets or PII in flag values"
+    description: >
+      Flag values and descriptions must not contain raw API keys, tokens,
+      private keys, or PII (emails, SSNs, phone numbers).
+    rule_type: forbid_leaks
+    severity: critical
+    environments:
+      - development
+      - staging
+      - production
+    categories:
+      - secret
+      - pii
+    auto_revert: false
+    remediation:
+      action: redact_or_disable
+      reason: "Remove leaked credential/PII from Flagsmith flag state via Action Service."
+
+  - id: no_unreleased_denylist_in_production
+    name: "Prohibit unreleased codenames in production"
+    description: >
+      Flags matching policies/denylist.txt must not be enabled or exposed in
+      production environments.
+    rule_type: forbid_denylist
+    severity: high
+    environments:
+      - staging
+      - production
+    denylist_path: policies/denylist.txt
+    auto_revert: false
+
+  - id: require_flag_owner_in_production
+    name: "Active production flags should have an assigned owner"
+    description: >
+      Flags enabled in production without an assigned owner create operational
+      and security accountability gaps.
+    rule_type: require_owner
+    severity: medium
+    environments:
+      - production
+    auto_revert: false

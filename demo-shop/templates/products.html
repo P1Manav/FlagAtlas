@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="banner">
+  Banner: <strong>{{ banner_variant }}</strong>
+  {% if vip_enabled %} | <span class="badge badge-ok">VIP Tier: {{ vip_value }}</span>{% endif %}
+  {% if promo_active %} | <span class="badge badge-ok">Promo Engine Active</span>{% endif %}
+</div>
+<div class="grid">
+  {% for p in products %}
+  <div class="card">
+    <h3>{{ p.name }}</h3>
+    <p>{{ p.description }}</p>
+    <p><strong>${{ "%.2f"|format(p.price) }}</strong></p>
+    {% if new_checkout %}
+      <a class="btn" href="/checkout/new">Checkout v2</a>
+    {% else %}
+      <a class="btn btn-secondary" href="/checkout/old">Legacy Checkout</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

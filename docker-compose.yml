@@ -1,0 +1,127 @@
+# FlagAtlas + Self-Hosted Flagsmith Docker Compose Stack
+# Note: On environments without Docker/WSL2, use scripts/start_local.ps1 for native localhost execution.
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:password@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  DJANGO_ALLOWED_HOSTS: '*'
+  FLAGSMITH_DOMAIN: localhost:8000
+  DJANGO_SECRET_KEY: ${FLAGSMITH_DJANGO_SECRET_KEY:-flagatlas-local-demo-django-secret-not-for-prod}
+  WAREHOUSE_CREDENTIALS_SECRET: ${FLAGSMITH_DJANGO_SECRET_KEY:-flagatlas-local-demo-django-secret-not-for-prod}
+  TASK_RUN_METHOD: TASK_PROCESSOR
+  PROMETHEUS_ENABLED: 'true'
+  EXPERIMENTATION_ENABLED: 'true'
+  ENABLE_TELEMETRY: 'false'
+  PREVENT_SIGNUP: 'false'
+  ALLOW_REGISTRATION_WITHOUT_INVITE: 'true'
+  ENABLE_ADMIN_ACCESS_USER_PASS: 'true'
+  SSRF_ALLOWED_HOSTS: 'localhost,127.0.0.1,flagatlas-backend'
+
+volumes:
+  pgdata:
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: flagsmith
+    container_name: flagsmith_postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 20s
+
+  migrate-db:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    command:
+      - migrate
+    environment:
+      <<: *flagsmith-env
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flagsmith:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    command:
+      - serve
+    environment:
+      <<: *flagsmith-env
+    ports:
+      - '127.0.0.1:8000:8000'
+    healthcheck:
+      test: ['CMD-SHELL', 'python -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8000/health/readiness/\")"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagsmith-task-processor:
+    image: docker.flagsmith.com/flagsmith/flagsmith:latest
+    restart: unless-stopped
+    environment:
+      <<: *flagsmith-env
+    ports:
+      - '127.0.0.1:8001:8000'
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+    command: run-task-processor
+
+  flagatlas-backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      FLAGSMITH_URL: http://flagsmith:8000
+      DEMO_SHOP_URL: http://demo-shop:8200
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      FLAGATLAS_SANDBOX_ALLOWLIST: '127.0.0.1,localhost,demo-shop'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    ports:
+      - '127.0.0.1:8100:8100'
+    depends_on:
+      flagsmith:
+        condition: service_healthy
+
+  flagatlas-frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    environment:
+      VITE_API_BASE_URL: http://127.0.0.1:8100
+    ports:
+      - '127.0.0.1:5173:5173'
+    depends_on:
+      - flagatlas-backend
+
+  demo-shop:
+    build:
+      context: ./demo-shop
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      FLAGSMITH_URL: http://flagsmith:8000
+      FLAGATLAS_API_URL: http://flagatlas-backend:8100
+    ports:
+      - '127.0.0.1:8200:8200'
+    depends_on:
+      flagsmith:
+        condition: service_healthy

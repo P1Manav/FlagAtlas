@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="banner">
+  Experiment Banner Variant: <strong id="experiment-banner-variant">{{ banner_variant }}</strong>
+</div>
+<div class="card">
+  <h1>Welcome to DemoShop</h1>
+  <p>Synthetic e-commerce target instrumented with Flagsmith feature flags for FlagAtlas security &amp; policy analysis.</p>
+  <p>
+    <a class="btn" href="/products">Browse Products</a>
+    <a class="btn btn-secondary" href="/checkout/new">Try New Checkout</a>
+    <a class="btn btn-secondary" href="/checkout/old">Legacy Checkout</a>
+  </p>
+</div>
+<div class="grid">
+  {% for p in products %}
+  <div class="card">
+    <h3>{{ p.name }}</h3>
+    <p>{{ p.description }}</p>
+    <p><strong>${{ "%.2f"|format(p.price) }}</strong></p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

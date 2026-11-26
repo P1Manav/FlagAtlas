@@ -1,0 +1,1 @@
+"""DemoShop target application package."""

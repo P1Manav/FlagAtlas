@@ -1,0 +1,1 @@
+"""DemoShop test suite package."""

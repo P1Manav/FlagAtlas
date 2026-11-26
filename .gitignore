@@ -1,0 +1,33 @@
+# Strictly read-only nested Flagsmith checkout (NEVER track)
+/flagsmith/
+
+# Local runtime state (Postgres PGDATA, logs, PIDs, prometheus multiproc)
+/.runtime/
+
+# Python virtual environment & caches
+/.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & local databases
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+demo-shop/dist/
+dist/
+
+# Logs & OS artifacts
+*.log
+.DS_Store
+Thumbs.db

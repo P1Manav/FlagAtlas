@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Admin Console</h1>
+  <p>Internal store metrics and recent FlagAtlas incident diagnostics.</p>
+  <pre>{{ stats_json }}</pre>
+</div>
+{% endblock %}

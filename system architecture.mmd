@@ -1,0 +1,70 @@
+flowchart TB
+    USER["Developer / Security reviewer"]
+
+    subgraph UI["FlagAtlas Web App"]
+        INV["Inventory and Dossiers"]
+        FLOW["Interactive Flow Routes"]
+        GRAPH["Attack Surface and 3D Map"]
+        BOARD["Violation Board and Timeline"]
+        CHAT["AI Agent Chat"]
+    end
+
+    subgraph CORE["FlagAtlas Backend"]
+        API["API Gateway with Login"]
+        COLLECT["Change Collector"]
+        LEDGER[("Hash-chained Ledger")]
+        ANALYZE["Risk, Leak and Targeting Analyzers"]
+        POLICY["Policy Engine"]
+        SCAN["Code Scanner"]
+        ACTION["Action Service: Preview, Approve, Undo"]
+        INCIDENT["Incident Correlator"]
+    end
+
+    subgraph AI["Local AI"]
+        AGENT["Read-only Agent"]
+        OLLAMA["Ollama Model"]
+        INDEX[("Search Index")]
+    end
+
+    subgraph FS["Self-hosted Flagsmith"]
+        FSAPI["Admin and SDK APIs"]
+        FSDB[("Flagsmith Postgres")]
+    end
+
+    subgraph TARGET["Local Sandbox"]
+        SHOP["demo-shop App"]
+        TESTS["Misuse, Load and Flag Postman Tests"]
+        CI["Migration Gatekeeper"]
+    end
+
+    USER --> UI
+    UI --> API
+    API --> LEDGER
+    API --> ANALYZE
+    API --> ACTION
+    API --> AGENT
+    API --> TESTS
+
+    COLLECT -->|poll state| FSAPI
+    FSAPI -.->|webhooks| COLLECT
+    COLLECT --> LEDGER
+    LEDGER --> ANALYZE
+    SCAN -->|reads code| SHOP
+    SCAN --> ANALYZE
+    ANALYZE --> POLICY
+    POLICY -->|violations| BOARD
+    POLICY -->|revert request| ACTION
+    ACTION -->|only write path| FSAPI
+    ACTION --> LEDGER
+    FSAPI --> FSDB
+
+    SHOP -->|evaluate flags| FSAPI
+    SHOP -->|errors| INCIDENT
+    INCIDENT --> LEDGER
+    TESTS --> SHOP
+    CI --> ACTION
+
+    AGENT --> OLLAMA
+    AGENT --> INDEX
+    AGENT -->|read only| LEDGER
+    AGENT -->|read only| ANALYZE
