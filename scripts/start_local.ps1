@@ -1,6 +1,7 @@
 param(
     [switch]$Seed,
-    [switch]$SkipFlagAtlas
+    [switch]$SkipFlagAtlas,
+    [switch]$WithFlagsmithUi
 )
 
 $ErrorActionPreference = "Stop"
@@ -103,7 +104,7 @@ if (-not $env:FLAGSMITH_DJANGO_SECRET_KEY) {
 $env:DJANGO_SECRET_KEY = $env:FLAGSMITH_DJANGO_SECRET_KEY
 $env:WAREHOUSE_CREDENTIALS_SECRET = $env:FLAGSMITH_DJANGO_SECRET_KEY
 $env:DJANGO_ALLOWED_HOSTS = "*"
-$env:DJANGO_CSRF_TRUSTED_ORIGINS = "http://localhost:8000,http://127.0.0.1:8000,http://localhost:5173,http://127.0.0.1:5173"
+$env:DJANGO_CSRF_TRUSTED_ORIGINS = "http://localhost:8000,http://127.0.0.1:8000,http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173"
 $env:FLAGSMITH_DOMAIN = "127.0.0.1:8000"
 $env:ENABLE_TELEMETRY = "false"
 $env:PREVENT_SIGNUP = "false"
@@ -216,12 +217,60 @@ cd /d "$FlagsmithApiDir"
     Write-Host "[start_local] Flagsmith API ready (PID $($pids['flagsmith_api']))."
 }
 
-# Note on Flagsmith UI (:8080):
-# `flagsmith/` is strictly read-only. Starting `flagsmith/frontend` via `rspack serve`
-# triggers `CopyStaticPlugin` (writing into `flagsmith/frontend/public/static/`), and
-# `flagsmith/api` has `SERVE_FE_ASSETS=False` locally without Docker-built webpack templates.
-# Therefore native Windows mode runs Flagsmith API (:8000) strictly read-only without launching :8080;
-# Docker mode (`docker-compose.yml`) serves both API and UI from the official Flagsmith image on :8000.
+# 3b. Optional Flagsmith Dashboard UI (:8080) served from .runtime/flagsmith-fe/ (read-only isolation)
+$FlagsmithFeSrc = Join-Path $RootDir "flagsmith\frontend"
+$FlagsmithFeCopy = Join-Path $RuntimeDir "flagsmith-fe"
+if ($WithFlagsmithUi) {
+    if (Test-HttpOk -Url "http://127.0.0.1:8080/health") {
+        Write-Host "[start_local] Flagsmith UI already healthy on 127.0.0.1:8080."
+    } else {
+        if (-not (Test-Path (Join-Path $FlagsmithFeCopy "package.json"))) {
+            Write-Host "[start_local] Copying flagsmith/frontend to $FlagsmithFeCopy (strictly isolated from read-only flagsmith/) ..."
+            & robocopy "$FlagsmithFeSrc" "$FlagsmithFeCopy" /E /NFL /NDL /NJH /NJS /NC /NS /NP | Out-Null
+            if ($LASTEXITCODE -ge 8) { throw "robocopy flagsmith/frontend failed with exit code $LASTEXITCODE" }
+            $global:LASTEXITCODE = 0
+        }
+        $BuiltIndex = Join-Path $FlagsmithFeCopy "public\static\index.handlebars"
+        if (-not (Test-Path $BuiltIndex)) {
+            Write-Host "[start_local] Building Flagsmith UI bundle inside $FlagsmithFeCopy (Node $(node -v)) ..."
+            Push-Location $FlagsmithFeCopy
+            try {
+                if (-not (Test-Path (Join-Path $FlagsmithFeCopy "node_modules"))) {
+                    & npm.cmd install --no-audit --no-fund
+                    if ($LASTEXITCODE -ne 0) { throw "npm install in flagsmith-fe failed" }
+                }
+                $env:ENV = "local"
+                & npm.cmd run env
+                if ($LASTEXITCODE -ne 0) { throw "npm run env in flagsmith-fe failed" }
+                & npm.cmd run bundle
+                if ($LASTEXITCODE -ne 0) { throw "npm run bundle in flagsmith-fe failed" }
+            } finally {
+                Pop-Location
+            }
+        }
+        Write-Host "[start_local] Starting Flagsmith UI on 127.0.0.1:8080 (proxying /api/v1 -> 127.0.0.1:8000) ..."
+        $fsUiBat = Join-Path $RuntimeDir "run_flagsmith_ui.bat"
+        $fsUiBatContent = @"
+@echo off
+set NODE_ENV=production
+set PORT=8080
+set ENV=local
+set FLAGSMITH_PROXY_API_URL=http://127.0.0.1:8000
+set FLAGSMITH_API_URL=/api/v1/
+set USE_SECURE_COOKIES=false
+set DISABLE_ANALYTICS_FEATURES=true
+set ENABLE_FLAG_EVALUATION_ANALYTICS=false
+set PREVENT_SIGNUP=false
+cd /d "$FlagsmithFeCopy"
+node ./api/index > "$RuntimeDir\flagsmith-ui.log" 2> "$RuntimeDir\flagsmith-ui.err.log"
+"@
+        $pids["flagsmith_ui"] = Start-DetachedService -BatPath $fsUiBat -Content $fsUiBatContent -WorkingDir $FlagsmithFeCopy
+        if (-not (Wait-HttpOk -Url "http://127.0.0.1:8080/health" -TimeoutSeconds 30)) {
+            throw "Flagsmith UI failed to become healthy on http://127.0.0.1:8080/health"
+        }
+        Write-Host "[start_local] Flagsmith UI ready at http://127.0.0.1:8080 (PID $($pids['flagsmith_ui']))."
+    }
+}
 
 # 4. Optional idempotent seeding
 $SeedScript = Join-Path $RootDir "scripts\seed.py"

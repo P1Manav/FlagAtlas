@@ -918,6 +918,19 @@ def main() -> int:
         f"flags={len(DEMOSHOP_FLAGS)}, segments={len(SEGMENTS)}, identities={len(SYNTHETIC_IDENTITIES)}, "
         f"self_flags={len(SELF_FLAGS)} (org={control_org_id})."
     )
+    flagsmith_ui_url = (env_cfg.get("FLAGSMITH_UI_URL") or "http://127.0.0.1:8080").rstrip("/")
+    print("\n=== Flagsmith Seed Summary ===")
+    print(f"{'Item':<26} | {'Value / Location'}")
+    print("-" * 78)
+    print(f"{'Flagsmith UI URL':<26} | {flagsmith_ui_url} (Docker mode: http://127.0.0.1:8000)")
+    print(f"{'Flagsmith API URL':<26} | {base_url}")
+    print(f"{'Admin Email':<26} | {email} (password in .env: FLAGSMITH_ADMIN_PASSWORD)")
+    print(f"{'DemoShop Org / Project':<26} | DemoShop Org (id={demoshop_org_id}) / DemoShop (id={demoshop_project_id})")
+    print(f"{'Self-Flags Org / Project':<26} | FlagAtlas Control Org (id={control_org_id}) / FlagAtlas Self-Flags (id={self_project_id})")
+    print(f"{'Environments':<26} | development, staging, production")
+    print(f"{'Client Keys (.env)':<26} | DEMO_SHOP_CLIENT_KEY, FLAGSMITH_DEV_ENV_KEY, FLAGSMITH_STAGING_ENV_KEY, FLAGSMITH_PROD_ENV_KEY, FLAGATLAS_SELF_ENV_KEY")
+    print(f"{'Server & Master (.env)':<26} | DEMO_SHOP_SERVER_KEY, FLAGSMITH_PROD_SERVER_KEY, FLAGSMITH_MASTER_API_KEY")
+    print("=" * 78)
     return 0
 
 

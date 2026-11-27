@@ -13,11 +13,13 @@ mkdir -p "${RUNTIME_DIR}"
 
 SEED=false
 SKIP_FLAGATLAS=false
+WITH_FLAGSMITH_UI=false
 
 for arg in "$@"; do
     case "$arg" in
         --seed) SEED=true ;;
         --skip-flagatlas) SKIP_FLAGATLAS=true ;;
+        --with-flagsmith-ui) WITH_FLAGSMITH_UI=true ;;
         *) ;;
     esac
 done
@@ -47,6 +49,35 @@ save_pid() {
 if [[ "${SEED}" = true && -f "${ROOT_DIR}/scripts/seed.py" ]]; then
     echo "[start_local.sh] Seeding Flagsmith environments and flags..."
     "${PYTHON_BIN}" -B "${ROOT_DIR}/scripts/seed.py"
+fi
+
+# 1b. Optional Flagsmith UI (:8080) built & served from .runtime/flagsmith-fe/
+if [[ "${WITH_FLAGSMITH_UI}" = true && -d "${ROOT_DIR}/flagsmith/frontend" ]]; then
+    FE_COPY="${RUNTIME_DIR}/flagsmith-fe"
+    if [[ ! -f "${FE_COPY}/package.json" ]]; then
+        echo "[start_local.sh] Copying flagsmith/frontend to ${FE_COPY}..."
+        mkdir -p "${FE_COPY}"
+        cp -R "${ROOT_DIR}/flagsmith/frontend/." "${FE_COPY}/"
+    fi
+    if [[ ! -f "${FE_COPY}/public/static/index.handlebars" ]]; then
+        echo "[start_local.sh] Building Flagsmith UI inside ${FE_COPY}..."
+        (
+            cd "${FE_COPY}"
+            if [[ ! -d "node_modules" ]]; then
+                npm install --no-audit --no-fund
+            fi
+            ENV=local npm run env && npm run bundle
+        )
+    fi
+    echo "[start_local.sh] Starting Flagsmith UI on 127.0.0.1:8080..."
+    (
+        cd "${FE_COPY}"
+        NODE_ENV=production PORT=8080 ENV=local FLAGSMITH_PROXY_API_URL="${FLAGSMITH_URL:-http://127.0.0.1:8000}" \
+        FLAGSMITH_API_URL=/api/v1/ USE_SECURE_COOKIES=false \
+        DISABLE_ANALYTICS_FEATURES=true ENABLE_FLAG_EVALUATION_ANALYTICS=false PREVENT_SIGNUP=false \
+        node ./api/index
+    ) > "${RUNTIME_DIR}/flagsmith-ui.log" 2> "${RUNTIME_DIR}/flagsmith-ui.err.log" &
+    save_pid "flagsmith_ui" "$!"
 fi
 
 # 2. Start demo-shop on 127.0.0.1:8200
