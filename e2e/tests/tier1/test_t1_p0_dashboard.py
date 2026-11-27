@@ -105,6 +105,10 @@ def test_t1_f5_ui_inventory_navigates_to_flag_dossier_evidence(ui_page, e2e_conf
         ui_page.locator("input[type='password']").first.fill(e2e_config.flagatlas_password)
         ui_page.locator("button[type='submit']").first.click()
         ui_page.wait_for_load_state("networkidle")
+    inv_tab = ui_page.locator("nav button:has-text('Inventory'), button:has-text('Go to Inventory')").first
+    if inv_tab.count() > 0:
+        inv_tab.click()
+        ui_page.wait_for_load_state("networkidle")
     clickable = ui_page.locator("a[href*='flag'], tr button, [data-testid*='flag']").first
     if clickable.count() > 0:
         clickable.click()

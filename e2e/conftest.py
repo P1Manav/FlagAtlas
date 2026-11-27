@@ -108,30 +108,34 @@ def flagsmith_master_key(
 
 
 @pytest.fixture(scope="session")
-def backend_auth_headers(
-    e2e_config: E2EConfig, backend_client: httpx.Client
-) -> dict[str, str]:
-    """Authenticate against FlagAtlas Backend (`POST /api/auth/login`) and return Bearer headers."""
+def backend_auth_headers(e2e_config: E2EConfig) -> dict[str, str]:
+    """Authenticate against FlagAtlas Backend (`POST /api/auth/login`) using an isolated client so `backend_client` stays unauthenticated."""
     require_services(["flagatlas_backend"], priority_tiers=("p0",), service_urls=e2e_config.service_urls)
-    for login_path in ("/api/auth/login", "/api/auth/login/"):
-        resp = backend_client.post(
-            login_path,
-            json={
-                "username": e2e_config.flagatlas_username,
-                "email": e2e_config.flagatlas_username,
-                "password": e2e_config.flagatlas_password,
-            },
-        )
-        if resp.status_code in (200, 201):
-            token = extract_token(resp.json())
-            if token:
-                return {"Authorization": f"Bearer {token}"}
-            if resp.cookies:
-                cookie_header = "; ".join(f"{k}={v}" for k, v in resp.cookies.items())
-                return {"Cookie": cookie_header}
+    validate_localhost_url(e2e_config.backend_url, label="backend_url")
+    last_status = 0
+    last_text = ""
+    with httpx.Client(base_url=e2e_config.backend_url, timeout=15.0) as login_client:
+        for login_path in ("/api/auth/login", "/api/auth/login/"):
+            resp = login_client.post(
+                login_path,
+                json={
+                    "username": e2e_config.flagatlas_username,
+                    "email": e2e_config.flagatlas_username,
+                    "password": e2e_config.flagatlas_password,
+                },
+            )
+            last_status = resp.status_code
+            last_text = resp.text
+            if resp.status_code in (200, 201):
+                token = extract_token(resp.json())
+                if token:
+                    return {"Authorization": f"Bearer {token}"}
+                if resp.cookies:
+                    cookie_header = "; ".join(f"{k}={v}" for k, v in resp.cookies.items())
+                    return {"Cookie": cookie_header}
     pytest.fail(
         f"FlagAtlas Backend login failed at {e2e_config.backend_url}/api/auth/login "
-        f"(last status={resp.status_code}: {resp.text})"
+        f"(last status={last_status}: {last_text})"
     )
 
 

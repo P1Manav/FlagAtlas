@@ -5,10 +5,11 @@
 | Milestone | Scope | Status | Verification |
 |---|---|---|---|
 | **M1** | Security Blockers & Core Hardening (`auth`, `ledger`, `actions`, `policy`, `collector`, `sandbox`, flag consistency) | **COMPLETE** (`da4ca70`) | `12/12` backend security & tamper tests passing + `20/20` `demo-shop` tests passing + clean local commit |
-| **M2** | Real Data Derivation & AI Service Hardening (`flow`, `attack_surface`, `constellation`, `access_graph`, `targeting`, `risk`, `incidents`, `gatekeeper`, `scanner`, `ai`) | **COMPLETE** (`c35bf97`) | AST code parsing, mtime cache, BM25 indexing, Ollama config, migration table checks |
-| **M3** | Complete React Frontend (`frontend/` Vite + TypeScript + Tailwind, P0/P1/P2 views, Action Drawer) | **COMPLETE** | 15/15 dashboards built, 15 high-res screenshots captured, 17/17 `@pytest.mark.ui` Playwright tests passing |
-| **M4** | Packaging, Dockerfiles, Native Scripts & Final Documentation | **COMPLETE** | Multi-service Dockerfiles, `start_local.sh`, `start_local.ps1`, `LICENSE`, `README.md`, `docs/FEATURE_STATUS.md`, `docs/DEMO_SCRIPT.md`, `docs/DEVPOST.md` |
-| **V2** | Review Remediation, Self-Flags Enforcement, Real Logic & Reset Utility | **COMPLETE** | 41/41 unit & app tests, 17/17 UI tests, 54/54 offline E2E invariant tests passing (0 failures across full 261 E2E suite) |
+| **M2** | Real Data Derivation & AI Service Hardening (`flow`, `attack_surface`, `constellation`, `access_graph`, `targeting`, `risk`, `incidents`, `gatekeeper`, `scanner`, `ai`) | **COMPLETE** (`c35bf97`) | Python `ast` + JS/Jinja regex scanning, mtime cache, BM25 indexing, Ollama config, migration table checks |
+| **M3** | Complete React Frontend (`frontend/` Vite + TypeScript + Tailwind, P0/P1/P2 views, Action Drawer) | **COMPLETE** (`74c5e83`) | 15/15 views built, screenshots captured, 17/17 `@pytest.mark.ui` Playwright tests passing |
+| **M4** | Packaging, Dockerfiles, Native Scripts & Final Documentation | **COMPLETE** (`087c996`) | Multi-service Dockerfiles, `start_local.sh`, `start_local.ps1`, `LICENSE`, `README.md`, `docs/FEATURE_STATUS.md`, `docs/DEMO_SCRIPT.md`, `docs/DEVPOST.md` |
+| **V2** | Review Remediation, Self-Flags Enforcement, Real Logic & Reset Utility | **COMPLETE** (`a21bf42`) | 41/41 backend & demo-shop tests, 17/17 UI tests, 54 offline E2E invariant tests passed / 207 skipped (live daemons not running in V2) |
+| **V3** | Flagsmith Visibility, DemoShop SDK Showcase, Scenario Lab, Start Here, 2D/3D Constellation, Live E2E & Demo Flow | **COMPLETE** | `52/52` backend + demo-shop tests (`25` + `27`), `17/17` Playwright UI tests, **`256 passed, 5 skipped, 0 failed`** live E2E (`E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1`) |
 
 ---
 
@@ -134,7 +135,7 @@
    - Documented host execution status honestly (native PowerShell and bash scripts verified; Docker compose prepared with multi-stage recipes).
 
 2. **C2: Self-Flags Canonical Unification & Router Enforcement:**
-   - Unified 10 canonical self-flags in `backend/app/self_flags.py`: `flagatlas_flow_routes`, `flagatlas_attack_surface`, `flagatlas_leak_radar`, `flagatlas_policy_engine`, `flagatlas_ai_copilot`, `flagatlas_incidents`, `flagatlas_constellation`, `flagatlas_access_graph`, `flagatlas_targeting_check`, `flagatlas_sandbox_lab`.
+   - Unified 10 canonical self-flags in `backend/app/self_flags.py`: `flagatlas_leak_radar`, `flagatlas_policy_engine`, `flagatlas_flow_routes`, `flagatlas_attack_graph`, `flagatlas_ai_chat`, `flagatlas_incidents`, `flagatlas_constellation_3d`, `flagatlas_access_graph`, `flagatlas_targeting_check`, `flagatlas_sandbox_lab`.
    - Backend enforces `require_self_flag(flag_name)` dependency across all 10 module routers, returning `403 Forbidden` if disabled.
    - Frontend `Navbar.tsx` dynamically filters tabs based on live self-flags, automatically falling back to `'inventory'` if an active tab is toggled off.
    - Verified via unit test suite `backend/tests/test_self_flags_and_docker.py` (4/4 passing).
@@ -158,8 +159,39 @@
 5. **Section 4: Demo Reset Utility:**
    - Implemented `scripts/reset_demo.py`: restores SQLite database snapshots, clears transient incidents and policy violations, restores live Flagsmith flag states via Action Service, and appends a cryptographic `DEMO_RESET` block to the hash-chained ledger without breaking chain continuity.
 
-6. **Final Verification Metrics:**
-   - **Backend & App Unit Tests:** 41 passed / 41 (100%)
-   - **Playwright Frontend UI Tests:** 17 passed / 17 (100%)
-   - **Full E2E Suite (`pytest -c e2e/pytest.ini e2e`):** 54 passed, 207 skipped (offline daemon skips), 0 failed / 261 total
-   - **Frontend Production Build:** Built successfully in < 1s with 0 errors.
+6. **V2 Verification Metrics (corrected):**
+   - **Backend & App Unit Tests:** 41 passed / 41
+   - **Playwright Frontend UI Tests:** 17 passed / 17
+   - **Offline E2E Run (`pytest -c e2e/pytest.ini e2e` without live daemons):** 54 passed, 207 skipped (live tests did not execute until V3)
+   - **Frontend Production Build:** Built cleanly with 0 errors.
+
+---
+
+## V3 Deliverables Completed ("Make It Visible, Make It Understandable")
+
+1. **T1 — Real Flagsmith Dashboard Visible (`:8080`) Without Modifying `flagsmith/`:**
+   - Copied `flagsmith/frontend` into `.runtime/flagsmith-fe/`, built static bundle via Node `v24.14.0` (`ENV=local npm run env && npm run bundle`), and served at `http://127.0.0.1:8080` proxying `/api/v1/` to `127.0.0.1:8000` (`--with-flagsmith-ui` / `-WithFlagsmithUi`).
+   - Updated `scripts/seed.py` to print the Flagsmith summary table (UI URL, admin email, org/project names, environments, `.env` key locations).
+   - Created [`docs/FLAGSMITH_101.md`](FLAGSMITH_101.md) with 5 real Flagsmith UI screenshots (`docs/screenshots/flagsmith_01_projects.png` .. `flagsmith_05_settings.png`).
+
+2. **T2 & T3 — Rebuilt DemoShop (`:8200`) Showcase & Scenario Lab (`/lab`):**
+   - Upgraded `demo-shop` to use the official `flagsmith==6.7.0` Python SDK (client remote evaluation + server local evaluation with 2s refresh), preserving `is_feature_enabled`, `get_feature_value`, and `is_client_feature_enabled` wrappers for the code scanner.
+   - Added visible flag chips (`controlled by <flag>`), live 2s polling with `"flag changed"` toasts, Identity/Trait Switcher, **Flagsmith Inspector** drawer with `"Show me the code"` and deep links, and Flagsmith dependency reason awareness (`depends-on-new_checkout_flow` B-needs-A warning).
+   - Built **Scenario Lab** at `/lab` and `scripts/demo_scenarios.py` (Scenarios 1–8 + `--undo` + **Reset to Baseline** wrapping `scripts/reset_demo.py`), guarded by `DEMO_MODE=true` and clearly labelled *"Simulated rogue edit made directly in Flagsmith"*.
+
+3. **T4 & T5 — Onboarding, 2D/3D Constellation, Background Self-Flags, Live Screenshots:**
+   - Added **Start Here** (`/start`) with 3-part overview, 8-item `GET /api/setup/health` live checklist, `driver.js` Guided Tour, Glossary drawer, clickable doc links (`/api/setup/docs/{DEMO_FLOW.md,FLAGSMITH_101.md}`), and per-page *"What am I looking at?"* help drawers + actionable empty states.
+   - Added lazy-loaded `react-force-graph-3d` behind a **2D / 3D** toggle with WebGL-unavailable fallback on **Constellation Map (2D/3D)**.
+   - Background self-flags refresh every ~10s (`refresh_self_flags` with `stale`/`last_error` logging + multi-org token feature resolution) and full collector snapshot sync every ~30s + HMAC webhooks (`asyncio.to_thread` non-blocking).
+   - Added `scripts/demo_up.(ps1|sh)` & `scripts/demo_reset.(ps1|sh)`, primary live DemoShop iframe in `LabAndGatekeeper.tsx`, and captured `baseline_*`, `after_*`, `00..15`, `demoshop_*`, and `flagsmith_*` screenshots cleanly with `scripts/capture_screenshots.py`.
+
+4. **T6 & T7 — Honest Live Verification & Executed `docs/DEMO_FLOW.md`:**
+   - Fixed real bugs uncovered by live testing: Flagsmith DRF pagination (`next` link traversal in `client.py` and `e2e/helpers/`), `flagsmith==6.7.0` `all_flags()` list handling in `demo-shop`, `mask_secret` vs `sanitize_text` in `backend/app/ai/service.py`, `Tag` ID resolution in `collector.py`, `existing_conn` nested transaction guards in `ledger.py` & `actions/service.py`, `warm_deps_cache()` parallel pre-warming, and `backend_auth_headers` cookie isolation in `e2e/conftest.py`.
+   - Removed hardcoded demo passwords from tests (`test_self_flags_and_docker.py`, `test_v2_logic_remediation.py`, `test_auth_security.py`) and docs (`DEVPOST.md`, `DEMO_SCRIPT.md`).
+   - Verified [`docs/DEMO_FLOW.md`](DEMO_FLOW.md) step-by-step live against the running stack (Parts A–G).
+   - **Final V3 Verification Numbers (post-final code edit):**
+     - **Backend + DemoShop Unit Tests (`pytest backend/tests demo-shop/tests -v`):** **52 passed / 0 failed** (25 backend + 27 demo-shop)
+     - **Playwright UI Suite (`scripts/run_ui_tests.py`):** **17 passed / 0 failed**
+     - **Full Live E2E + UI Suite (`E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1 pytest -c e2e/pytest.ini e2e -v`):** **256 passed, 5 skipped, 0 failed** (261 total; the 5 skips are tests querying Flagsmith Org 2 `FlagAtlas Self-Flags` using Org 1 `FLAGSMITH_MASTER_API_KEY`, which Flagsmith OSS restricts per organisation; self-flags are directly verified by `test_self_flags_and_docker.py` and `test_v3_features.py`)
+     - **Frontend Production Build & Lint (`npm run build`, `npm run lint`):** 0 TypeScript/build errors, 0 `oxlint` errors
+     - **Docker Compose:** Prepared in `docker-compose.yml`, not executed locally because `docker` CLI is not installed on this workstation.

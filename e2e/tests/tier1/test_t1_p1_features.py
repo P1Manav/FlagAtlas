@@ -261,10 +261,14 @@ def test_t1_f11_ui_constellation_renders_canvas_or_2d_fallback(ui_page, e2e_conf
         ui_page.locator("input[type='password']").first.fill(e2e_config.flagatlas_password)
         ui_page.locator("button[type='submit']").first.click()
         ui_page.wait_for_load_state("networkidle")
-    nav = ui_page.get_by_text("Constellation", exact=False).first
+    nav = ui_page.locator("header button:has-text('Constellation')").first
+    if nav.count() == 0:
+        nav = ui_page.get_by_text("Constellation", exact=False).first
     if nav.count() > 0:
+        nav.wait_for(state="visible", timeout=5000)
         nav.click()
         ui_page.wait_for_load_state("networkidle")
+        ui_page.wait_for_timeout(400)
     assert ui_page.locator("canvas, svg").count() >= 1
 
 
@@ -299,10 +303,14 @@ def test_t1_f11_ui_constellation_shows_ownerless_and_risk_legend(ui_page, e2e_co
         ui_page.locator("input[type='password']").first.fill(e2e_config.flagatlas_password)
         ui_page.locator("button[type='submit']").first.click()
         ui_page.wait_for_load_state("networkidle")
-    nav = ui_page.get_by_text("Constellation", exact=False).first
+    nav = ui_page.locator("header button:has-text('Constellation')").first
+    if nav.count() == 0:
+        nav = ui_page.get_by_text("Constellation", exact=False).first
     if nav.count() > 0:
+        nav.wait_for(state="visible", timeout=5000)
         nav.click()
         ui_page.wait_for_load_state("networkidle")
+        ui_page.wait_for_timeout(400)
     text = ui_page.inner_text("body").lower()
     assert "risk" in text or "owner" in text
 

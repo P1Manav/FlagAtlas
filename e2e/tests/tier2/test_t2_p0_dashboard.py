@@ -313,7 +313,7 @@ def test_t2_f8_direct_flagsmith_mutation_detected_after_sync(
 
     before_len = len(
         extract_list(
-            backend_client.get("/api/timeline", headers=backend_auth_headers).json(),
+            backend_client.get("/api/timeline", params={"limit": 500}, headers=backend_auth_headers).json(),
             "entries",
             "events",
             "timeline",
@@ -330,7 +330,7 @@ def test_t2_f8_direct_flagsmith_mutation_detected_after_sync(
     backend_client.post("/api/collector/sync", headers=backend_auth_headers).raise_for_status()
     after_len = len(
         extract_list(
-            backend_client.get("/api/timeline", headers=backend_auth_headers).json(),
+            backend_client.get("/api/timeline", params={"limit": 500}, headers=backend_auth_headers).json(),
             "entries",
             "events",
             "timeline",

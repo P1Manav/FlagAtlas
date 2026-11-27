@@ -9,7 +9,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import WORKSPACE_ROOT, Settings
+from app.config import WORKSPACE_ROOT, Settings, settings
 from app.main import app
 from app.self_flags import (
     CANONICAL_SELF_FLAGS,
@@ -21,9 +21,11 @@ from scripts.seed import SELF_FLAGS
 
 @pytest.fixture
 def auth_client() -> TestClient:
-    """Return a TestClient logged in with valid admin credentials."""
+    """Return a TestClient logged in with valid admin credentials from env/settings."""
     client = TestClient(app)
-    resp = client.post("/api/auth/login", json={"username": "admin", "password": "FlagAtlasDashDemoPass123!"})
+    username = os.environ.get("FLAGATLAS_ADMIN_USERNAME", "admin")
+    password = os.environ.get("FLAGATLAS_ADMIN_PASSWORD") or settings.flagatlas_admin_password
+    resp = client.post("/api/auth/login", json={"username": username, "password": password})
     assert resp.status_code == 200, f"Login failed: {resp.text}"
     token = resp.json()["token"]
     client.headers.update({"Authorization": f"Bearer {token}"})

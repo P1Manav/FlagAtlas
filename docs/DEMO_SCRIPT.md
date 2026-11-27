@@ -12,21 +12,21 @@ A precise, high-impact demonstration walkthrough for **FlagAtlas** — the secur
   > *"Welcome to **FlagAtlas**, the security and visualization control plane for self-hosted Flagsmith. Feature flags are essentially live production deployments executing without compiler checks or runtime sandboxes. A single misconfiguration can expose customer data, disable authentication, or bypass billing. We built FlagAtlas to give engineering and security teams complete visibility, cryptographic accountability, and guarded remediation over their Flagsmith flags."*
 - **UI Actions**:
   1. Show clean, modern login card with Shield icon.
-  2. Enter admin credentials (`admin` / secure bcrypt hash).
+  2. Enter admin credentials (`FLAGATLAS_ADMIN_USERNAME` / `FLAGATLAS_ADMIN_PASSWORD` from `.env`).
   3. Point out security hardening: constant-time bcrypt verification, `HttpOnly` `SameSite=Lax` session cookie, and IP-based rate limiting (5 attempts/min).
-  4. Click **Sign In** -> Instant transition to the FlagAtlas Dashboard.
+  4. Click **Sign In** -> Transition to **Start Here** onboarding checklist, then click **Inventory**.
 
 ---
 
-### 0:25 - 0:55 | Feature Flag Inventory & Deep AST Dossier
+### 0:25 - 0:55 | Feature Flag Inventory & Deep Dossier
 - **On Screen**: `http://127.0.0.1:5173/inventory`
 - **Spoken**:
-  > *"Here is the FlagAtlas Inventory: 20 flags synced in real-time from our self-hosted Flagsmith engine across development, staging, and production. Notice our automated risk scoring, ownerless flag warnings, and environment status toggles. Let's inspect a mission-critical flag: `payment_auth_required`."*
+  > *"Here is the FlagAtlas Inventory: 21 flags synced in real-time from our self-hosted Flagsmith engine across development, staging, and production. Notice our automated risk scoring, ownerless flag warnings, and environment status toggles. Let's inspect a mission-critical flag: `payment_auth_required`."*
 - **UI Actions**:
   1. Filter by `payment` in the search bar.
   2. Click on the row for `payment_auth_required` to slide out the **Flag Dossier**.
   3. Highlight key dossier panels:
-     - **AST Code References**: Pinpoints exact file and line (`demo-shop/app.py:142`) discovered by our Python AST parser.
+     - **Code References**: Pinpoints exact file and line (`demo-shop/app.py:133`) discovered by our Python `ast` + regex code scanner.
      - **What It Protects**: Financial checkout transaction integrity against unauthenticated POST requests.
      - **Effect of Absence & Failure Mode**: Immediate unauthorized payments accepted without signature validation.
      - **Dependencies & Leaks**: Explicit graph dependencies and current leak status.
@@ -57,7 +57,7 @@ A precise, high-impact demonstration walkthrough for **FlagAtlas** — the secur
   1. On `/flow`: Click **Simulate: payment_auth_required OFF**. The `/payment` route instantly transitions to red `vulnerable` status!
   2. Click **Attack Surface** in the sidebar.
   3. Show the multi-tier graph: Flags -> Files -> Endpoints.
-  4. Point to the highlighted flaw: `/admin/stats` has a **UI-Hidden / API-Open** vulnerability. Even though the frontend navigation link is hidden when `admin_stats_dashboard` is off, the underlying backend API endpoint lacks server-side enforcement. A live sandbox probe validates the vulnerability in real time.
+  4. Point to the highlighted flaw: `/admin/stats` has a **UI-Hidden / API-Open** vulnerability. Even though the frontend navigation link is hidden when `admin_panel_ui` is off, the underlying `/api/admin/stats` endpoint lacks server-side enforcement when `admin_api_guard` is off. A live sandbox probe validates the vulnerability in real time.
 
 ---
 

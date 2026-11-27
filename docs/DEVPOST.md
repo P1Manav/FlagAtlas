@@ -70,19 +70,19 @@ We believe in complete engineering honesty. Open-source self-hosted Flagsmith is
 FlagAtlas is architected as a modular, high-performance security platform:
 
 - **Backend (Python / FastAPI)**:
-  - 17 specialized REST routers handling auth, inventory, action service, timeline, policy, attack surface, flow routes, constellation, and AI copilot.
+  - 18 specialized REST routers handling auth, setup health, inventory, action service, timeline, policy, attack surface, flow routes, constellation, and AI copilot.
   - SQLite with `BEGIN IMMEDIATE` transaction locking to guarantee zero ledger fork conditions.
-  - Dynamic AST code scanner indexing Python decorators, route definitions, and flag evaluation points.
+  - Code scanner combining Python's `ast` module for `.py` files with deterministic regex matchers for JS/TS/HTML/Jinja templates.
   - Constant-time bcrypt password hashing with IP rate limiting and `HttpOnly` `SameSite=Lax` cookies.
 - **Frontend (React 19 / TypeScript / Vite / Tailwind CSS)**:
-  - 15 comprehensive views built with modern UX: `@xyflow/react` for flow routing, `react-force-graph-2d` for constellation map visualization, and Recharts for metrics and timelines.
+  - **Start Here** onboarding page (8-item live setup health check, `driver.js` guided tour, glossary drawer, per-page help drawers) plus 12 operational/security views using `@xyflow/react`, lazy-loaded `react-force-graph-3d` / `react-force-graph-2d` (2D/3D toggle with WebGL fallback), and Recharts.
   - Reusable **Action Drawer** enabling seamless 4-step approvals across all screens.
   - Global error, loading, and empty state patterns with zero external CDN dependencies.
-- **Demo Target Application (`demo-shop`)**:
-  - A realistic e-commerce application built with FastAPI and SQLite, consuming Flagsmith flags to control checkout pipelines, payment gateways, and admin dashboards.
+- **Demo Target Application (`demo-shop`) & Scenario Lab**:
+  - A realistic e-commerce application built with FastAPI and the official `flagsmith` Python SDK (`flagsmith==6.7.0`), featuring remote/local evaluation, Flagsmith Inspector with `"Show me the code"`, 2s live polling + change toasts, identity/segment switcher, remote config, A/B banners, and a dedicated Scenario Lab (`/lab`) to safely trigger and reset 8 rogue-edit scenarios.
 - **Infrastructure & Testing**:
-  - Docker Compose orchestrating Flagsmith, PostgreSQL, FlagAtlas Backend, Frontend, and Demo Shop.
-  - Comprehensive automated test suite: **41 backend and demo-shop tests**, **17 Playwright E2E UI tests**, and **54 offline architectural invariant tests** (with 207 live-daemon skips, 0 failures across the full 261-test suite).
+  - One-command native launcher (`scripts/demo_up.ps1` / `scripts/demo_up.sh`) serving Flagsmith Dashboard UI at `:8080` from `.runtime/flagsmith-fe/` without touching read-only `flagsmith/`, plus prepared Docker Compose recipes.
+  - Automated test suite verified against the live running stack (see `docs/PROGRESS.md` for exact unit, demo-shop, UI, and live E2E pass/skip counts).
 
 ---
 
@@ -90,9 +90,9 @@ FlagAtlas is architected as a modular, high-performance security platform:
 
 1. **Zero Secret Leaks**: All synthetic API keys and credentials are systematically masked (`sk_test_***`) across all API responses, logs, and frontend interfaces.
 2. **100% Free & Open-Source**: Zero paid services, zero external API keys, zero proprietary SDKs.
-3. **Rigorous Test Coverage**: 100% pass rate across 41 core backend/app tests and 17 end-to-end Playwright UI automation tests.
+3. **Live Verification Across Stack**: Backend unit tests, DemoShop tests, Playwright UI checks, and live E2E tiers executed against running Flagsmith, DemoShop, and FlagAtlas services.
 4. **Hero Action Service Workflow**: Solved concurrent race conditions and drift conflicts during feature flag updates with canonical hash binding and live state verification.
-5. **Real Derived Data**: Replaced all static and mock values with real AST-derived code graphs, live Flagsmith Admin API entities, and real SQLite migration gatekeeper checks.
+5. **Real Derived Data**: Replaced all static and mock values with real code-scanner graphs (Python `ast` + regex JS/Jinja), live Flagsmith Admin API entities, and real SQLite migration gatekeeper checks.
 
 ---
 
@@ -106,7 +106,7 @@ FlagAtlas is architected as a modular, high-performance security platform:
 
 ## 🚀 What's Next for FlagAtlas
 
-- **Multi-Language AST Parsers**: Extend the AST code scanner beyond Python, JS, and Jinja to support Go, Rust, Java, and TypeScript applications.
+- **Multi-Language AST Parsers**: Extend native AST parsing beyond Python (currently Python `ast` + regex matchers for JS/TS/Jinja) to Go, Rust, Java, and TypeScript via tree-sitter.
 - **GitOps Integration**: Allow FlagAtlas policies and flag changes to be exported as pull requests back into infrastructure-as-code repositories.
 - **OpenTelemetry Span Correlation**: Correlate flag changes directly with distributed tracing spans to pinpoint latency regressions down to microsecond thresholds.
 - **Decentralized Ledger Anchoring**: Periodically anchor the SHA-256 ledger root hash to a public blockchain or RFC 3161 timestamping authority for verifiable external compliance.
@@ -119,12 +119,12 @@ FlagAtlas is architected as a modular, high-performance security platform:
 
 **Windows (PowerShell):**
 ```powershell
-.\scripts\start_local.ps1
+.\scripts\demo_up.ps1
 ```
 
 **Linux / macOS (Bash):**
 ```bash
-./scripts/start_local.sh
+./scripts/demo_up.sh
 ```
 
 ### Option 2: Docker Compose
@@ -133,6 +133,6 @@ FlagAtlas is architected as a modular, high-performance security platform:
 docker compose up -d --build
 ```
 
-*(Note: Docker Compose configuration features multi-stage builds and healthchecks; native scripts above provide the verified local runtime on developer workstations).*
+*(Note: Docker Compose configuration features multi-stage builds and healthchecks; native scripts above provide the verified local runtime on this developer workstation).*
 
-Access the FlagAtlas dashboard at `http://127.0.0.1:5173` (or port 80 in Docker) with credentials `admin` / `FlagAtlasDemo2026!`.
+Access the FlagAtlas dashboard at `http://127.0.0.1:5173` (or port 80 in Docker) using the `FLAGATLAS_ADMIN_USERNAME` and `FLAGATLAS_ADMIN_PASSWORD` configured in your `.env` file, and open Flagsmith Dashboard at `http://127.0.0.1:8080` (`:8000` in Docker). See [docs/DEMO_FLOW.md](DEMO_FLOW.md) for the complete walkthrough.

@@ -62,12 +62,41 @@ def get_env_by_name(
 def get_env_feature_states(
     flagsmith_client: httpx.Client, master_key: str, env_api_key: str
 ) -> list[dict[str, Any]]:
-    resp = flagsmith_client.get(
-        f"/api/v1/environments/{env_api_key}/featurestates/",
-        headers={"Authorization": f"Api-Key {master_key}"},
-    )
-    resp.raise_for_status()
-    return extract_list(resp.json(), "results")
+    headers = {"Authorization": f"Api-Key {master_key}"}
+    items: list[dict[str, Any]] = []
+    next_url: str | None = f"/api/v1/environments/{env_api_key}/featurestates/?page_size=100"
+    for _ in range(50):
+        if not next_url:
+            break
+        resp = flagsmith_client.get(next_url, headers=headers)
+        resp.raise_for_status()
+        payload = resp.json()
+        if isinstance(payload, list):
+            items.extend(payload)
+            break
+        items.extend(payload.get("results", []))
+        nxt = payload.get("next")
+        next_url = str(nxt) if nxt else None
+
+    # Enrich integer `feature` IDs with `feature_name` when omitted by Flagsmith API
+    if any(isinstance(st.get("feature"), int) and not st.get("feature_name") for st in items):
+        id_to_name: dict[int, str] = {}
+        for proj in get_projects(flagsmith_client, master_key):
+            fr = flagsmith_client.get(
+                f"/api/v1/projects/{proj['id']}/features/",
+                params={"page_size": 200},
+                headers=headers,
+            )
+            if fr.status_code == 200:
+                for fobj in extract_list(fr.json(), "results"):
+                    if "id" in fobj and "name" in fobj:
+                        id_to_name[int(fobj["id"])] = str(fobj["name"])
+        for st in items:
+            feat = st.get("feature")
+            if isinstance(feat, int) and not st.get("feature_name"):
+                if feat in id_to_name:
+                    st["feature_name"] = id_to_name[feat]
+    return items
 
 
 def find_feature_state(

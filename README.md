@@ -136,8 +136,8 @@ flowchart TB
 - Binds all columns (`version, seq, prev_hash, timestamp, event_type, actor, flag_name, environment, details`) into the block digest.
 - Features a **Verify Ledger Chain** button in the UI that validates mathematical integrity from genesis to head in milliseconds.
 
-### 3. 🎯 AST-Powered Attack Surface & Flow Routes
-- Real Python AST parsing scans repository files to map feature flags to specific routes, functions, and line numbers (`file:line`).
+### 3. 🎯 Code-Scanner-Powered Attack Surface & Flow Routes
+- Python `ast` parsing combined with regex matchers for JavaScript/TypeScript/HTML/Jinja files maps feature flags to exact routes, functions, and `file:line` references.
 - **Interactive Flow Routes**: Canvas powered by `@xyflow/react` displays routes as `active`, `blocked`, `unreachable`, or `vulnerable`. Interactive simulation lets operators preview route changes before toggling flags.
 - **Attack Surface Graph**: Detects **UI-Hidden / API-Open** flaws (where a UI component is hidden when a flag is disabled, but the underlying REST endpoint remains accessible and unprotected). Validated via live sandbox misuse probes.
 
@@ -159,24 +159,27 @@ flowchart TB
 
 ## 📸 Visual Tour & Screenshots
 
-All 15 views are fully implemented and verified with automated UI tests:
+All views (Start Here + 12 analytical views + Dossier + Action Drawer + Flagsmith UI + DemoShop showcase/Lab) have verified Playwright screenshots in `docs/screenshots/`:
 
 | Feature | Screenshot | Description |
 |---|---|---|
-| **Feature Flag Inventory** | ![Inventory](docs/screenshots/02_inventory.png) | Real-time 20-flag inventory with risk badges, ownerless warnings, environment status switches, and slide-out Dossier. |
-| **Flag Dossier** | ![Dossier](docs/screenshots/03_flag_dossier.png) | Deep contextual intelligence: AST code references (`file:line`), what it protects, failure modes, and dependency graph. |
+| **Start Here & Health** | ![Start Here](docs/screenshots/baseline_00_start_here.png) | Beginner overview, guided tour (`driver.js`), glossary drawer, and 8-item live setup health checklist. |
+| **Feature Flag Inventory** | ![Inventory](docs/screenshots/after_02_inventory.png) | Real-time 21-flag inventory with risk badges, ownerless warnings, environment status switches, and slide-out Dossier. |
+| **Flag Dossier** | ![Dossier](docs/screenshots/03_flag_dossier.png) | Deep contextual intelligence: code references (`file:line`), what it protects, failure modes, and dependency graph. |
 | **The Action Drawer** | ![Action Drawer](docs/screenshots/04_action_drawer.png) | 4-step hero approval workflow: Preview diff, approve SHA-256 `diff_hash`, apply with drift check, and live verify. |
-| **Flow Routes** | ![Flow Routes](docs/screenshots/05_flow_routes.png) | Interactive React Flow canvas showing route health with simulated flag override evaluation. |
-| **Attack Surface Graph** | ![Attack Surface](docs/screenshots/06_attack_surface.png) | Multi-tier flags -> files -> endpoints graph detecting UI-hidden yet API-open vulnerabilities. |
-| **Change Timeline & Ledger** | ![Timeline](docs/screenshots/07_timeline.png) | Chronological event scrub bar with one-click **Verify Ledger Chain** cryptographic validation. |
-| **Leak Radar** | ![Leak Radar](docs/screenshots/08_leak_radar.png) | Secret credential exposure detection across client and server keys with strictly masked values (`sk_test_***`). |
-| **Policy Violation Board** | ![Policy Board](docs/screenshots/09_policy_board.png) | Active rule violations showing live auto-revert badges, loop guards, and Action Service remediation. |
-| **Local AI Copilot** | ![AI Copilot](docs/screenshots/10_ai_copilot.png) | Ollama-powered assistant with clickable `file:line` source citations and read-only safety guardrails. |
-| **Incident Correlator** | ![Incidents](docs/screenshots/11_incidents.png) | Correlates runtime error surges to suspect flag changes using temporal proximity and AST callgraph weights. |
-| **Constellation Map** | ![Constellation](docs/screenshots/12_constellation.png) | Force-directed graph revealing flag dependencies, shared file footprints, and ownerless hollow rings. |
-| **Access & Permissions** | ![Access Graph](docs/screenshots/13_access_graph.png) | Visualizes real Flagsmith Admin API users, groups, and keys with honest OSS limitation disclosure. |
-| **Targeting & Audiences** | ![Targeting](docs/screenshots/14_targeting.png) | Evaluates user segment rules and detects sensitive PII traits in rule conditions and descriptions. |
-| **Lab & Gatekeeper** | ![Lab](docs/screenshots/15_lab_gatekeeper.png) | Sandbox misuse simulator, Postman diff viewer, component preview, and database migration gatekeeper. |
+| **Flow Routes** | ![Flow Routes](docs/screenshots/after_05_flow_routes.png) | Interactive React Flow canvas showing route health with simulated flag override evaluation. |
+| **Attack Surface Graph** | ![Attack Surface](docs/screenshots/after_06_attack_surface.png) | Multi-tier flags -> files -> endpoints graph detecting UI-hidden yet API-open vulnerabilities. |
+| **Change Timeline & Ledger** | ![Timeline](docs/screenshots/after_07_timeline.png) | Chronological event scrub bar with one-click **Verify Ledger Chain** and Scenario 8 **Verify Tamper Copy**. |
+| **Leak Radar** | ![Leak Radar](docs/screenshots/after_08_leak_radar.png) | Secret credential exposure detection across client and server keys with strictly masked values (`sk_t...***...3322`). |
+| **Policy Violation Board** | ![Policy Board](docs/screenshots/after_09_policy_board.png) | Active rule violations showing live auto-revert badges, loop guards, and Action Service remediation. |
+| **Local AI Copilot** | ![AI Copilot](docs/screenshots/after_10_ai_copilot.png) | Local Ollama / BM25 template assistant with clickable `file:line` source citations and read-only safety guardrails. |
+| **Incident Correlator** | ![Incidents](docs/screenshots/after_11_incidents.png) | Correlates runtime error surges to suspect flag changes using temporal proximity and code-scanner route weights. |
+| **Constellation Map (2D/3D)** | ![Constellation](docs/screenshots/after_12_constellation.png) | Toggleable 2D (`react-force-graph-2d`) and lazy-loaded 3D WebGL (`react-force-graph-3d`) dependency & risk map. |
+| **Access & Permissions** | ![Access Graph](docs/screenshots/after_13_access_graph.png) | Visualizes real Flagsmith Admin API users, groups, and keys with honest OSS limitation disclosure. |
+| **Targeting & Audiences** | ![Targeting](docs/screenshots/after_14_targeting.png) | Evaluates user segment rules and detects sensitive PII traits in rule conditions and descriptions. |
+| **Lab & Gatekeeper** | ![Lab](docs/screenshots/after_15_lab_gatekeeper.png) | Sandbox misuse simulator, Postman diff viewer, live DemoShop preview iframe, and database migration gatekeeper. |
+| **DemoShop & Inspector** | ![DemoShop Inspector](docs/screenshots/demoshop_inspector.png) | Official Flagsmith Python SDK storefront (`:8200`) with identity switcher, remote config, A/B banner, 2s live polling, and code snippets. |
+| **Scenario Lab** | ![Scenario Lab](docs/screenshots/demoshop_lab.png) | Intentionally labelled *"Simulated rogue edit made directly in Flagsmith"* controls (`:8200/lab`) for Scenarios 1–8 + Baseline Reset. |
 
 ---
 
@@ -184,15 +187,15 @@ All 15 views are fully implemented and verified with automated UI tests:
 
 FlagAtlas integrates comprehensively with open-source Flagsmith:
 
-1. **Admin REST API**:
-   - Manages projects, environments, flags, states, and segment rules.
-   - Fetches users, groups, and API keys for access graph modeling.
-2. **Flagsmith Client & Server SDKs**:
-   - The `demo-shop` application consumes Flagsmith flags in real time via the official Python SDK to control checkout flows, payment authentication, and admin portals.
+1. **Real Flagsmith Dashboard + Admin REST API**:
+   - Native mode copies `flagsmith/frontend` into `.runtime/flagsmith-fe/` (leaving sibling `flagsmith/` untouched/read-only), builds the static bundle with Node, and serves it on `http://127.0.0.1:8080` proxying `/api` to `:8000` (Docker mode serves the UI at `:8000`).
+   - Polls projects, environments, flags, tags, segment rules, users, groups, and master keys.
+2. **Official Flagsmith Client & Server SDKs (`demo-shop`)**:
+   - The `demo-shop` application (`http://127.0.0.1:8200`) uses the official `flagsmith` Python SDK (`flagsmith==6.7.0`) for both remote evaluation (client key) and local evaluation (server key, 2s refresh), plus seeded identities, segments (`vip_customers`, `beta_testers`), remote config (`rate_limit_rpm`, `fraud_scoring_strict`), and multivariate tests (`checkout_banner_experiment`).
 3. **Webhook Ingestion**:
-   - The FlagAtlas Collector ingests live Flagsmith webhook events with HMAC signature verification and SHA-256 replay protection.
-4. **Self-Flags**:
-   - FlagAtlas uses its own Flagsmith feature flags (`flagatlas_ai_copilot_enabled`, `flagatlas_auto_revert_enabled`, `flagatlas_leak_radar_enabled`) to control its own internal subsystem capabilities!
+   - The FlagAtlas Collector ingests live Flagsmith webhook events with dual-format HMAC-SHA256 signature verification and replay protection.
+4. **Self-Flags (Background Synced)**:
+   - FlagAtlas gates its own 10 modules via Flagsmith's `FlagAtlas Self-Flags` project (`flagatlas_leak_radar`, `flagatlas_policy_engine`, `flagatlas_flow_routes`, `flagatlas_attack_graph`, `flagatlas_ai_chat`, `flagatlas_incidents`, `flagatlas_constellation_3d`, `flagatlas_access_graph`, `flagatlas_targeting_check`, `flagatlas_sandbox_lab`), refreshed every ~10 seconds in the background and on webhooks.
 
 ---
 
@@ -211,30 +214,30 @@ Open-source Flagsmith is an outstanding, lightweight self-hosted platform. Howev
 
 ## 🚀 Quickstart Guide
 
-### Option A: Native Scripts (Recommended)
+### Option A: Native Scripts (Recommended, One-Command Demo)
 
-Requires Python 3.11+, Node.js 18+, Docker (for Flagsmith & Postgres), and Ollama (optional).
+Requires Python 3.12+, Node.js (verified with Node v24.14.0), and optional local Ollama (`llama3.2:3b`).
 
 #### Windows (PowerShell)
 ```powershell
-# Run the automated bootstrap and launcher
-.\scripts\start_local.ps1
+# Start PostgreSQL, Flagsmith API (:8000), Flagsmith UI (:8080), seed data, DemoShop (:8200), Backend (:8100), Frontend (:5173)
+.\scripts\demo_up.ps1
+
+# Reset demo state to baseline between walkthroughs
+.\scripts\demo_reset.ps1
 ```
 
 #### Linux / macOS (Bash)
 ```bash
-# Make executable and run
-chmod +x ./scripts/start_local.sh
-./scripts/start_local.sh
+chmod +x ./scripts/demo_up.sh ./scripts/demo_reset.sh ./scripts/start_local.sh
+./scripts/demo_up.sh
 ```
 
-The script will automatically:
-1. Verify Docker is running and spin up Flagsmith + PostgreSQL.
-2. Create and activate a Python virtual environment (`.venv`).
-3. Install backend, demo-shop, and test dependencies.
-4. Run migrations and seed 20 feature flags.
-5. Build and launch the Vite React frontend on `http://127.0.0.1:5173`.
-6. Launch the FlagAtlas backend on `http://127.0.0.1:8100` and demo shop on `http://127.0.0.1:5000`.
+The script automatically:
+1. Starts local PostgreSQL and runs read-only Flagsmith migrations (`-B` / `PYTHONDONTWRITEBYTECODE=1`).
+2. Copies `flagsmith/frontend` to `.runtime/flagsmith-fe/`, builds the static bundle with Node, and launches Flagsmith Dashboard UI on `http://127.0.0.1:8080`.
+3. Seeds 21 DemoShop flags, 10 self-flags, 8 synthetic identities, 2 segments, feature dependencies, and HMAC webhook registration.
+4. Launches DemoShop + Scenario Lab on `http://127.0.0.1:8200` (with `/lab`), FlagAtlas Backend on `http://127.0.0.1:8100`, and FlagAtlas Frontend on `http://127.0.0.1:5173`.
 
 ---
 
@@ -248,11 +251,11 @@ docker compose up -d --build
 
 - **FlagAtlas Web UI**: `http://127.0.0.1:5173` (or port 80)
 - **FlagAtlas Backend API**: `http://127.0.0.1:8100`
-- **Flagsmith Dashboard**: `http://127.0.0.1:8000`
-- **Demo Shop**: `http://127.0.0.1:5000`
+- **Flagsmith Dashboard**: `http://127.0.0.1:8000` (native mode serves UI on `:8080` and API on `:8000`)
+- **DemoShop & Scenario Lab**: `http://127.0.0.1:8200` (`http://127.0.0.1:8200/lab`)
 
 > [!NOTE]
-> Docker Compose configuration (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `demo-shop/Dockerfile`) is fully defined with multi-stage builds and healthchecks. Native scripts (`scripts/start_local.ps1` and `scripts/start_local.sh`) provide the verified execution path on developer host environments.
+> Docker Compose configuration (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `demo-shop/Dockerfile`) is prepared with multi-stage builds and healthchecks (`docker` CLI was not installed on the verification machine, so live verification ran on the native Windows scripts `scripts/demo_up.ps1` / `scripts/start_local.ps1 -WithFlagsmithUi`).
 
 ---
 
@@ -267,32 +270,35 @@ docker compose up -d --build
 
 ## 🧪 Verification & Test Results
 
-FlagAtlas has been tested with automated test suites covering security, data derivation, and UI interactions:
+FlagAtlas has been verified live against running Flagsmith, DemoShop, and FlagAtlas services:
 
 ```bash
-# 1. Run Backend Security & Core Tests (21/21 Passed)
-.\.venv\Scripts\python.exe -m pytest backend/tests
+# 1. Run Backend & DemoShop Unit Tests (52/52 Passed: 25 backend + 27 demo-shop)
+.\.venv\Scripts\python.exe -B -m pytest backend/tests demo-shop/tests -v
 
-# 2. Run Demo Shop Target Tests (20/20 Passed)
-.\.venv\Scripts\python.exe -m pytest demo-shop/tests
+# 2. Run Playwright End-to-End UI Automation Tests (17/17 Passed)
+.\.venv\Scripts\python.exe -B scripts/run_ui_tests.py
 
-# 3. Run Playwright End-to-End UI Automation Tests (17/17 Passed)
-.\.venv\Scripts\python.exe scripts/run_ui_tests.py
-
-# 4. Run Full E2E Offline Invariant Suite (54 Passed, 207 Skipped, 0 Failed)
-.\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini e2e
+# 3. Run Full Live E2E + UI Suite (256 Passed, 5 Skipped, 0 Failed / 261 Total)
+$env:E2E_REQUIRE_LIVE="1"; $env:E2E_REQUIRE_UI="1"
+.\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini e2e -v
 ```
 
-**Total Test Coverage: 58 / 58 Unit & UI Tests Passing (100%), 0 Failures Across Full 261 E2E Suite**
+> [!NOTE]
+> The 5 skipped live E2E cases query Flagsmith Org 2 (`FlagAtlas Self-Flags`) using Org 1's `FLAGSMITH_MASTER_API_KEY`; self-flag gating, stale/error handling, and multi-org token resolution are verified directly in `backend/tests/test_self_flags_and_docker.py` and `backend/tests/test_v3_features.py`.
+
+**Total Post-Edit Verification: 52/52 Unit & App Tests Passed, 17/17 Playwright UI Tests Passed, 256/261 Live E2E Tests Passed (5 Expected Org-Scoped Skips, 0 Failures)**
 
 ---
 
 ## 📚 Project Documentation
 
+- [V3 Demo Flow Guide](docs/DEMO_FLOW.md): Step-by-step beginner walkthrough verified end-to-end against the live stack (Parts A–G, glossary, troubleshooting).
+- [Flagsmith 101 Guide](docs/FLAGSMITH_101.md): One-page beginner primer with Flagsmith UI screenshots mapped to FlagAtlas modules.
 - [Master Demo Script](docs/DEMO_SCRIPT.md): 3-minute spoken demo walkthrough and 90-second speed-cut script.
 - [Devpost Submission Document](docs/DEVPOST.md): Official hackathon writeup covering inspiration, architecture, and accomplishments.
 - [Feature Status Matrix](docs/FEATURE_STATUS.md): Exhaustive breakdown of features F1 through F16.
-- [Milestone Progress Tracker](docs/PROGRESS.md): Detailed verification log for Milestones M1, M2, M3, and M4.
+- [Milestone Progress Tracker](docs/PROGRESS.md): Detailed verification log for Milestones M1, M2, M3, M4, V2, and V3.
 - [Architecture Diagram Source](docs/architecture.mmd): Raw Mermaid source file.
 
 ---

@@ -14,8 +14,12 @@ from app.self_flags import set_self_flag_state
 
 @pytest.fixture
 def auth_client() -> TestClient:
+    import os
+    from app.config import settings
     client = TestClient(app)
-    resp = client.post("/api/auth/login", json={"username": "admin", "password": "FlagAtlasDashDemoPass123!"})
+    username = os.environ.get("FLAGATLAS_ADMIN_USERNAME", "admin")
+    password = os.environ.get("FLAGATLAS_ADMIN_PASSWORD") or settings.flagatlas_admin_password
+    resp = client.post("/api/auth/login", json={"username": username, "password": password})
     assert resp.status_code == 200
     token = resp.json()["token"]
     client.headers.update({"Authorization": f"Bearer {token}"})
