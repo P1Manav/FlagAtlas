@@ -270,7 +270,7 @@ if (-not $SkipFlagAtlas) {
             $beBatContent = @"
 @echo off
 set PYTHONDONTWRITEBYTECODE=1
-set PYTHONPATH=$RootDir
+set PYTHONPATH=$BackendDir;$RootDir
 cd /d "$BackendDir"
 "$VenvPython" -B -m uvicorn app.main:app --host 127.0.0.1 --port 8100 > "$RuntimeDir\flagatlas-backend.log" 2> "$RuntimeDir\flagatlas-backend.err.log"
 "@

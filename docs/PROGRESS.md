@@ -4,10 +4,10 @@
 
 | Milestone | Scope | Status | Verification |
 |---|---|---|---|
-| **M1** | Security Blockers & Core Hardening (`auth`, `ledger`, `actions`, `policy`, `collector`, `sandbox`, flag consistency) | **COMPLETE** | `12/12` backend security & tamper tests passing + `20/20` `demo-shop` tests passing + clean local commit |
-| **M2** | Real Data Derivation & AI Service Hardening (`flow`, `attack_surface`, `constellation`, `access_graph`, `targeting`, `risk`, `incidents`, `gatekeeper`, `scanner`, `ai`) | **IN PROGRESS** | AST code parsing, mtime cache, BM25 indexing, Ollama config, migration table checks |
-| **M3** | Complete React Frontend (`frontend/` Vite + TypeScript + Tailwind, P0/P1/P2 views, Action Drawer) | **PLANNED** | Vite build + component unit tests + Playwright UI tests |
-| **M4** | Packaging, Dockerfiles, Native Scripts & Final Documentation | **PLANNED** | Dockerfiles, `start_local.sh`, `README.md`, `docs/FEATURE_STATUS.md`, `docs/DEMO_SCRIPT.md` |
+| **M1** | Security Blockers & Core Hardening (`auth`, `ledger`, `actions`, `policy`, `collector`, `sandbox`, flag consistency) | **COMPLETE** (`da4ca70`) | `12/12` backend security & tamper tests passing + `20/20` `demo-shop` tests passing + clean local commit |
+| **M2** | Real Data Derivation & AI Service Hardening (`flow`, `attack_surface`, `constellation`, `access_graph`, `targeting`, `risk`, `incidents`, `gatekeeper`, `scanner`, `ai`) | **COMPLETE** (`c35bf97`) | AST code parsing, mtime cache, BM25 indexing, Ollama config, migration table checks |
+| **M3** | Complete React Frontend (`frontend/` Vite + TypeScript + Tailwind, P0/P1/P2 views, Action Drawer) | **COMPLETE** | 15/15 dashboards built, 15 high-res screenshots captured, 17/17 `@pytest.mark.ui` Playwright tests passing |
+| **M4** | Packaging, Dockerfiles, Native Scripts & Final Documentation | **COMPLETE** | Multi-service Dockerfiles, `start_local.sh`, `start_local.ps1`, `LICENSE`, `README.md`, `docs/FEATURE_STATUS.md`, `docs/DEMO_SCRIPT.md`, `docs/DEVPOST.md` |
 
 ---
 
@@ -45,3 +45,78 @@
    - **Action Service (`actions/service.py`):** Replaced `assert` with explicit verification raising `HTTPException(500, detail="APPLY_VERIFY_FAILED")` and logging `APPLY_VERIFY_FAILED` to ledger. Added drift check to `undo_action`. Added preview TTL (900s) and status checks. Enforced non-policy approver != system actor. Added partial failure compensation handling.
    - **Webhook & Collector (`routers/collector.py`, `collector/collector.py`):** Implemented dual HMAC verification (raw request bytes first, then canonical JSON). Added SHA-256 payload digest replay protection. Configurable `settings.flagsmith_project_id`. Added deletion handling recording `FLAG_REMOVED` in ledger.
    - **Sandbox (`sandbox/runner.py`):** Disabled redirect following via custom `NoRedirectHandler`. Bounded request counts and execution timeouts. Ensured flag restoration via Action Service in `finally`.
+
+---
+
+## M2 Deliverables Completed (Commit `c35bf97`)
+
+1. **AST Code Scanner (`analyzers/code_scanner.py`):**
+   - Multi-language AST scanning (Python `ast`, Regex for JS/TS/Jinja).
+   - In-memory `mtime`-based caching for low latency.
+   - Scans all files across `demo-shop/` dynamically, extracting endpoints, HTTP methods, and governing flags.
+
+2. **Real Data Derivations in Routers:**
+   - **Flow Routes (`routers/flow.py`):** Dynamic derivation of route nodes and edges from AST scanner; real `vulnerable` state when route is active without its guard flag.
+   - **3D Constellation (`routers/constellation.py`):** Eliminated arbitrary topology links; connections derived strictly from shared files, dependency pairs, and policy requirements.
+   - **Attack Surface (`routers/attack_surface.py`):** Multi-tier flags -> files -> endpoints graph scanning all application files; live misuse probe detects UI-hidden / API-open flaws.
+   - **Access Graph (`routers/access_graph.py`):** Real Flagsmith Admin API queries for users, groups, and keys; honest `null` + `oss_limitation` for unexposed fields (`last_used`).
+   - **Targeting & Audience (`analyzers/targeting_analyzer.py`):** Evaluated from synthetic identities and segment rules; sensitive PII trait detection across segment names, descriptions, and rule conditions.
+   - **Incident Correlator (`analyzers/incident_correlator.py`):** Temporal proximity + AST callgraph weights for accurate suspect ranking.
+   - **Migration Gatekeeper (`analyzers/migration_gatekeeper.py`):** Audits SQLite `schema_migrations` table before permitting flag activation.
+
+3. **Local AI Service Hardening (`ai/service.py`):**
+   - In-memory BM25 index over flag metadata, dossier, and AST references.
+   - Configurable local Ollama endpoint (`FLAGATLAS_OLLAMA_MODEL`, default `llama3.2:3b` fitting in ~6 GB VRAM).
+   - Strict read-only system prompt; returns clickable `file:line` citation badges.
+   - Automatic template fallback when Ollama is offline or unavailable.
+
+---
+
+## M3 Deliverables Completed (Frontend & Visual Dashboard)
+
+1. **Vite + React 19 + TypeScript + Tailwind Frontend (`frontend/`):**
+   - Responsive layout with Sidebar navigation, environment badge, and status pill.
+   - Unified API client (`src/api/client.ts`) with credentials support, error interceptor, and typed models.
+   - High-performance visual libraries: `@xyflow/react` for flow routing, `react-force-graph-2d` for constellation topology, Recharts for timeline and incident charts, `lucide-react` icons.
+
+2. **All P0, P1, P2 Dashboards Implemented:**
+   - **Login (`Login.tsx`):** Bcrypt credential verification, rate-limit visual feedback.
+   - **Inventory (`Inventory.tsx`):** Filterable/sortable table, risk badges, environment toggle switches, slide-out Flag Dossier.
+   - **Flag Dossier (`FlagDossier.tsx`):** AST code refs with `file:line`, what it protects, failure mode, effect of absence, leak status, policy violations, and ledger history.
+   - **The Action Drawer (`ActionDrawer.tsx`):** Hero 4-step workflow: Preview Diff -> Approve exact `diff_hash` -> Apply with live drift check & verify -> Safe Undo.
+   - **Flow Routes (`FlowRoutes.tsx`):** Interactive React Flow canvas with active, blocked, unreachable, and vulnerable states; interactive simulated overrides.
+   - **Attack Surface (`AttackSurface.tsx`):** Multi-tier flags -> files -> endpoints graph; live flaw probe highlighting UI-hidden / API-open routes.
+   - **Change Timeline (`Timeline.tsx`):** Scrub bar with play/pause controls; **Verify Ledger Chain** hero button validating SHA-256 block digests.
+   - **Leak Radar (`LeakRadar.tsx`):** Client vs server key exposure with strictly masked values (`sk_test_***`).
+   - **Policy Board (`PolicyBoard.tsx`):** Rule violations with auto-revert / loop-guard badges and "Fix with Action Service" integration.
+   - **AI Copilot (`AIChat.tsx`):** Local copilot with clickable `file:line` citations, mode badge (Ollama / Template), and read-only notice.
+   - **Incidents View (`Incidents.tsx`):** Error surge correlation with suspect flag ranking and rollback proposal button.
+   - **3D Constellation (`Constellation.tsx`):** Force-directed graph with risk coloring, ownerless hollow rings, and click-through to dossier.
+   - **Access Graph (`AccessGraph.tsx`):** User roles and API keys with honest OSS limitation callout box.
+   - **Targeting & Audience (`Targeting.tsx`):** Audience breakdown and sensitive PII trait radar.
+   - **Lab & Gatekeeper (`LabAndGatekeeper.tsx`):** Sandbox misuse simulator, Postman diff, staging preview, and database migration gatekeeper.
+
+3. **Visual Assets & Verification:**
+   - Captured 15 high-resolution PNG screenshots into `docs/screenshots/`.
+   - **17/17 `@pytest.mark.ui` Playwright tests passing** via `scripts/run_ui_tests.py`.
+
+---
+
+## M4 Deliverables Completed (Packaging, Scripts & Documentation)
+
+1. **Docker Containerization:**
+   - `backend/Dockerfile`: Multi-stage Python 3.11-slim container with curl health check.
+   - `frontend/Dockerfile`: Multi-stage Node.js build + Nginx Alpine static server.
+   - `demo-shop/Dockerfile`: Lightweight Python Flask test shop container.
+   - Cleaned root `docker-compose.yml` build configurations.
+
+2. **Native Cross-Platform Scripts:**
+   - `scripts/start_local.ps1`: Automated Windows setup and launcher (Flagsmith, Postgres, virtualenv, frontend, demo-shop).
+   - `scripts/start_local.sh`: Automated Linux/macOS setup and launcher with terminal multiplexing.
+
+3. **Complete Documentation Suite:**
+   - `LICENSE`: Apache 2.0 open-source license.
+   - `README.md`: High-impact project README with embedded Mermaid architecture diagram, quickstart guides, screenshots gallery, and honest OSS limitations disclosure.
+   - `docs/FEATURE_STATUS.md`: Full audit and status matrix of features F1–F16.
+   - `docs/DEMO_SCRIPT.md`: Timestamped 3-minute video demo script and 90-second speed-cut version.
+   - `docs/DEVPOST.md`: Official hackathon submission document.

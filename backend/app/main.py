@@ -88,6 +88,20 @@ app.include_router(preview.router)
 app.include_router(migrations.router)
 
 
+from pathlib import Path
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+if FRONTEND_DIST.exists() and (FRONTEND_DIST / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="frontend-assets")
+
+    @app.get("/app", tags=["frontend"])
+    @app.get("/app/{full_path:path}", tags=["frontend"])
+    def serve_frontend_app(full_path: str = "") -> FileResponse:
+        return FileResponse(FRONTEND_DIST / "index.html")
+
+
 @app.get("/health", tags=["system"])
 def health_check() -> dict[str, str]:
     return {"status": "ok", "app": "FlagAtlas Control Plane", "version": "1.0.0"}
@@ -95,4 +109,4 @@ def health_check() -> dict[str, str]:
 
 @app.get("/", tags=["system"])
 def root() -> dict[str, str]:
-    return {"message": "Welcome to FlagAtlas Control Plane API", "docs": "/docs"}
+    return {"message": "Welcome to FlagAtlas Control Plane API", "docs": "/docs", "dashboard": "/app"}

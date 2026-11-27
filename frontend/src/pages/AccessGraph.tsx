@@ -1,0 +1,173 @@
+import React, { useEffect, useState } from 'react'
+import { api } from '../api/client'
+import {
+  Users2,
+  KeyRound,
+  ShieldAlert,
+  AlertTriangle,
+  Info,
+  Clock,
+  UserCheck,
+  CheckCircle2,
+  RefreshCw,
+} from 'lucide-react'
+
+export const AccessGraph: React.FC = () => {
+  const [data, setData] = useState<{
+    users: any[]
+    groups: any[]
+    keys: any[]
+    edges: any[]
+    oss_limitations: string[]
+  } | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const loadAccess = async () => {
+    setLoading(true)
+    try {
+      const res = await api.getAccessGraph()
+      setData(res)
+    } catch (err: any) {
+      console.error('Failed to load access graph:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadAccess()
+  }, [])
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center space-x-2">
+            <Users2 className="w-6 h-6 text-cyan-400" />
+            <span>Access, Roles & Master Key Governance</span>
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Real user accounts, role bindings, and master API credentials audited from Flagsmith Admin API.
+          </p>
+        </div>
+
+        <button
+          onClick={loadAccess}
+          className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
+          <span>Audit Access API</span>
+        </button>
+      </div>
+
+      {/* Honest OSS Flagsmith Limitations Notice */}
+      <div className="p-4 bg-slate-900 border-2 border-indigo-900/60 rounded-xl space-y-2 text-xs">
+        <div className="flex items-center space-x-2 text-indigo-400 font-bold uppercase tracking-wider">
+          <Info className="w-4 h-4" />
+          <span>OSS Flagsmith Architecture & Governance Reality</span>
+        </div>
+        <p className="text-slate-300 leading-relaxed">
+          In open-source self-hosted Flagsmith:
+        </p>
+        <ul className="list-disc list-inside text-slate-400 space-y-1">
+          <li>
+            <strong>Single Project:</strong> Flagsmith OSS is scoped to a single organization project without cross-tenant isolation.
+          </li>
+          <li>
+            <strong>Key Usage Timestamps:</strong> Flagsmith OSS does not log <code className="text-cyan-300">last_used</code> timestamps for Server/Client keys. FlagAtlas reports these honestly as <code className="text-amber-300">null</code> rather than fabricating access dates.
+          </li>
+          <li>
+            <strong>Change Requests & Audit Log:</strong> Native RBAC change approval workflows are enterprise-only in Flagsmith. FlagAtlas fills this gap via its external cryptographic Action Service and immutable SQLite ledger.
+          </li>
+        </ul>
+      </div>
+
+      {/* Three Columns: Users, Groups, API Keys */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Column 1: Users */}
+        <div className="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
+          <h2 className="text-xs font-bold uppercase text-cyan-400 flex items-center space-x-1.5 pb-2 border-b border-slate-800">
+            <UserCheck className="w-4 h-4" />
+            <span>Audited Users ({data?.users.length || 0})</span>
+          </h2>
+          <div className="space-y-2">
+            {data?.users.map((u: any, idx: number) => (
+              <div
+                key={idx}
+                className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs space-y-1"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-bold text-white">{u.email || u.username}</span>
+                  {u.role === 'ADMIN' && (
+                    <span className="px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold">
+                      ADMIN
+                    </span>
+                  )}
+                </div>
+                {u.is_over_privileged && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800 text-[10px] font-bold block mt-1">
+                    Over-Privileged Role
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Column 2: User Groups */}
+        <div className="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
+          <h2 className="text-xs font-bold uppercase text-indigo-400 flex items-center space-x-1.5 pb-2 border-b border-slate-800">
+            <Users2 className="w-4 h-4" />
+            <span>Permission Groups ({data?.groups.length || 0})</span>
+          </h2>
+          <div className="space-y-2">
+            {data?.groups.map((g: any, idx: number) => (
+              <div
+                key={idx}
+                className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs space-y-1"
+              >
+                <div className="font-bold text-white">{g.name}</div>
+                <div className="text-[11px] text-slate-500">
+                  Members: {g.member_count ?? 'N/A'} • Role: {g.role || 'Member'}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Column 3: Master & Server API Keys */}
+        <div className="bg-slate-900 rounded-xl border border-slate-800 p-4 space-y-3">
+          <h2 className="text-xs font-bold uppercase text-amber-400 flex items-center space-x-1.5 pb-2 border-b border-slate-800">
+            <KeyRound className="w-4 h-4" />
+            <span>API Master Keys ({data?.keys.length || 0})</span>
+          </h2>
+          <div className="space-y-2">
+            {data?.keys.map((k: any, idx: number) => (
+              <div
+                key={idx}
+                className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs space-y-1.5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-bold text-white text-[11px]">{k.name || k.prefix}</span>
+                  {k.is_stale && (
+                    <span className="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800 text-[10px] font-bold">
+                      Stale (&gt;90d)
+                    </span>
+                  )}
+                </div>
+                <div className="text-[10px] text-slate-500 font-mono">
+                  Created: {k.created_date ? new Date(k.created_date).toLocaleDateString() : 'N/A'}
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  Last Used:{' '}
+                  <span className="text-slate-400 italic">null (Flagsmith OSS limitation)</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

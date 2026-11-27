@@ -136,7 +136,7 @@ class Settings(BaseSettings):
                     dev_pwd = plain_pwd if plain_pwd else "FlagAtlasDashDemoPass123!"
                     self.flagatlas_admin_password = dev_pwd
                     self.flagatlas_admin_password_hash = bcrypt.hashpw(
-                        dev_pwd.encode("utf-8"), bcrypt.gensalt()
+                        dev_pwd.encode("utf-8"), bcrypt.gensalt(rounds=4)
                     ).decode("utf-8")
                 else:
                     raise ValueError(
@@ -145,8 +145,9 @@ class Settings(BaseSettings):
                     )
             else:
                 # Strong plain password provided: compute bcrypt hash for constant-time comparison
+                rounds = 4 if is_dev else 12
                 self.flagatlas_admin_password_hash = bcrypt.hashpw(
-                    plain_pwd.encode("utf-8"), bcrypt.gensalt()
+                    plain_pwd.encode("utf-8"), bcrypt.gensalt(rounds=rounds)
                 ).decode("utf-8")
 
         return self

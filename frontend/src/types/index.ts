@@ -1,0 +1,213 @@
+export interface FlagState {
+  enabled: boolean
+  value: string | number | boolean | null
+}
+
+export interface FlagItem {
+  id: number
+  feature_id: number
+  name: string
+  description?: string
+  type: string
+  tags: string[]
+  owners: string[]
+  states: Record<string, FlagState>
+  created_date?: string
+  risk_score?: number
+  risk_level?: 'low' | 'medium' | 'high' | 'critical'
+  is_ownerless?: boolean
+  stale_days?: number
+}
+
+export interface CodeReference {
+  flag: string
+  file: string
+  line: number
+  code_snippet?: string
+  ast_type?: string
+}
+
+export interface FlagDossier {
+  flag_name: string
+  importance: 'critical' | 'high' | 'medium' | 'low'
+  what_it_protects: string
+  effect_of_absence: string
+  owners: string[]
+  tags: string[]
+  states: Record<string, FlagState>
+  code_references: CodeReference[]
+  dependencies: {
+    depends_on: string[]
+    depended_on_by: string[]
+  }
+  vulnerabilities: string[]
+  leak_findings: {
+    exposed_in_client_key: boolean
+    locations: string[]
+  }
+  policy_violations: {
+    rule_id: string
+    severity: string
+    message: string
+  }[]
+  history: LedgerEntry[]
+}
+
+export interface LedgerEntry {
+  seq: number
+  prev_hash: string
+  entry_hash: string
+  timestamp: string
+  event_type: string
+  actor: string
+  flag_name: string
+  environment: string
+  details: Record<string, any>
+}
+
+export interface LedgerVerifyResult {
+  valid: boolean
+  total_entries: number
+  head_hash: string
+  genesis_hash: string
+  message: string
+  verified_at: string
+}
+
+export interface LeakFinding {
+  flag_name: string
+  key_type: 'client' | 'server'
+  leak_type: 'api_exposure' | 'client_key_secret' | 'stale_credential'
+  severity: 'critical' | 'high' | 'medium' | 'low'
+  masked_value: string
+  environment: string
+  endpoint?: string
+  description: string
+  remediation: string
+}
+
+export interface PolicyViolation {
+  id: string
+  rule_id: string
+  severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'
+  flag_name: string
+  environment: string
+  message: string
+  status: 'ACTIVE' | 'RESOLVED'
+  auto_reverted: boolean
+  loop_guarded: boolean
+  first_seen: string
+  last_seen: string
+}
+
+export interface ActionPreviewRequest {
+  flag_name: string
+  environment: string
+  target_state: {
+    enabled: boolean
+    value?: string | number | boolean | null
+  }
+  reason?: string
+}
+
+export interface ActionPreviewResponse {
+  token: string
+  diff_hash: string
+  flag_name: string
+  environment: string
+  current_state: FlagState
+  target_state: FlagState
+  diff_summary: string
+  expires_in_seconds: number
+  migration_check: {
+    status: 'pass' | 'block' | 'warn'
+    unapplied_migrations: string[]
+    message: string
+  }
+}
+
+export interface FlowNode {
+  id: string
+  label: string
+  type: string
+  endpoint?: string
+  guard_flag?: string
+  status: 'active' | 'blocked' | 'unreachable' | 'vulnerable'
+  position: { x: number; y: number }
+}
+
+export interface FlowEdge {
+  id: string
+  source: string
+  target: string
+  label?: string
+  animated?: boolean
+}
+
+export interface AttackSurfaceNode {
+  id: string
+  label: string
+  type: 'flag' | 'file' | 'endpoint'
+  category?: 'auth' | 'payment' | 'admin' | 'public'
+  status?: string
+}
+
+export interface AttackSurfaceEdge {
+  source: string
+  target: string
+  label?: string
+}
+
+export interface AttackSurfaceResponse {
+  nodes: AttackSurfaceNode[]
+  edges: AttackSurfaceEdge[]
+  critical_flaws: {
+    id: string
+    title: string
+    severity: string
+    endpoint: string
+    flag: string
+    description: string
+    live_probe_status: string
+  }[]
+}
+
+export interface AIChatCitation {
+  flag: string
+  file: string
+  line: number
+}
+
+export interface AIChatResponse {
+  answer: string
+  citations: AIChatCitation[]
+  mode: 'ollama' | 'template_fallback'
+  action_note?: string
+}
+
+export interface AISuggestion {
+  id: string
+  type: string
+  flag_name: string
+  title: string
+  description: string
+  actionable: boolean
+  evidence: string
+}
+
+export interface Incident {
+  id: string
+  title: string
+  severity: string
+  status: string
+  started_at: string
+  ended_at?: string
+  error_count: number
+  affected_endpoint: string
+  suspect_flags: {
+    flag_name: string
+    score: number
+    reason: string
+    time_delta_seconds: number
+  }[]
+}

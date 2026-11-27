@@ -1,48 +1,123 @@
-# FlagAtlas: 3-Minute Hackathon Demo Script
+# FlagAtlas: Master Hackathon Demo Script
 
-A step-by-step walkthrough demonstrating the security, analysis, and visualization control plane for self-hosted Flagsmith.
-
----
-
-## 0:00 - 0:30 | Introduction & Architecture
-- **Speaker**: "Welcome to **FlagAtlas**, the security control plane built on open-source self-hosted Flagsmith for Track 03. Feature flags are code deployments without compiler checks. When a developer leaks a key or turns off an auth guard, standard monitoring only detects the fallout after disaster strikes. FlagAtlas provides real-time detection, cryptographic ledger tracking, and guarded remediation."
-- **Visual**: Show FlagAtlas Inventory dashboard at `http://127.0.0.1:5173`. Show the 20 seeded flags across development, staging, and production environments.
+A precise, high-impact demonstration walkthrough for **FlagAtlas** — the security, analysis, and visualization control plane for self-hosted Flagsmith (WeMakeDevs "Toggle Wars", Track 03).
 
 ---
 
-## 0:30 - 1:15 | The Incident: Leaking a Key & Disabling Payment Protection
-- **Speaker**: "Let's simulate a real-world incident directly in Flagsmith. An engineer mistakenly turns off `payment_auth_required` in production and pastes a test token `sk_test_***` into the flag value."
-- **Action**: In Flagsmith UI or via API, toggle `payment_auth_required` in production to `enabled: false` with value `sk_test_flagatlas_synthetic_9988776655443322`.
-- **Detection**:
-  1. FlagAtlas Collector detects the change via environment webhook or sync.
-  2. The change is committed into the **append-only, SHA-256 hash-chained ledger**.
-  3. **Leak Radar** immediately lights up: the fake test credential is flagged, its client exposure is mapped, and the raw secret is **strictly masked** (`sk_test_***`) across all displays.
-  4. **Policy Violation Board** triggers `SEC-POL-001` violation: 'Payment protection flag must remain enabled in production'.
+## 🎬 3-Minute Master Walkthrough (Full Video)
+
+### 0:00 - 0:25 | Setup, Security & Authentication
+- **On Screen**: Browser opens to `http://127.0.0.1:5173/login`.
+- **Spoken**:
+  > *"Welcome to **FlagAtlas**, the security and visualization control plane for self-hosted Flagsmith. Feature flags are essentially live production deployments executing without compiler checks or runtime sandboxes. A single misconfiguration can expose customer data, disable authentication, or bypass billing. We built FlagAtlas to give engineering and security teams complete visibility, cryptographic accountability, and guarded remediation over their Flagsmith flags."*
+- **UI Actions**:
+  1. Show clean, modern login card with Shield icon.
+  2. Enter admin credentials (`admin` / secure bcrypt hash).
+  3. Point out security hardening: constant-time bcrypt verification, `HttpOnly` `SameSite=Lax` session cookie, and IP-based rate limiting (5 attempts/min).
+  4. Click **Sign In** -> Instant transition to the FlagAtlas Dashboard.
 
 ---
 
-## 1:15 - 2:00 | Flow Routes, Attack Surface & Local AI Copilot
-- **Speaker**: "How does this flag affect our live target application? Let's check Flow Routes and the Attack Surface graph."
-- **Visuals**:
-  1. **Interactive Flow Routes**: Shows that `/payment` is now in an unprotected active state, allowing unauthenticated transactions.
-  2. **Attack Surface Graph**: Highlights the vulnerable payment endpoint and detects the UI-hidden yet API-open vulnerability on `/admin/stats`.
-  3. **AI Copilot Chat**: Query: *"What is the security risk of disabling payment_auth_required?"*
-     The local AI assistant answers with AST code citations (`demo-shop/app.py:142`), explains the financial fraud risk, notes the violation, and remains strictly read-only with template fallback support.
+### 0:25 - 0:55 | Feature Flag Inventory & Deep AST Dossier
+- **On Screen**: `http://127.0.0.1:5173/inventory`
+- **Spoken**:
+  > *"Here is the FlagAtlas Inventory: 20 flags synced in real-time from our self-hosted Flagsmith engine across development, staging, and production. Notice our automated risk scoring, ownerless flag warnings, and environment status toggles. Let's inspect a mission-critical flag: `payment_auth_required`."*
+- **UI Actions**:
+  1. Filter by `payment` in the search bar.
+  2. Click on the row for `payment_auth_required` to slide out the **Flag Dossier**.
+  3. Highlight key dossier panels:
+     - **AST Code References**: Pinpoints exact file and line (`demo-shop/app.py:142`) discovered by our Python AST parser.
+     - **What It Protects**: Financial checkout transaction integrity against unauthenticated POST requests.
+     - **Effect of Absence & Failure Mode**: Immediate unauthorized payments accepted without signature validation.
+     - **Dependencies & Leaks**: Explicit graph dependencies and current leak status.
+     - **Audit Ledger**: Chronological change log for this specific flag.
+  4. Close Dossier.
 
 ---
 
-## 2:00 - 2:45 | Action Service Guarded Revert
-- **Speaker**: "FlagAtlas enforces that AI and UI cannot arbitrarily mutate production. The **Action Service** is the sole authorized write component."
-- **Action Workflow**:
-  1. **Preview**: Generate preview diff. Action Service computes canonical SHA-256 `diff_hash` and validates that no unapplied database migrations block the change.
-  2. **Approve**: The authenticated operator explicitly approves the exact `diff_hash`.
-  3. **Apply**: Action Service re-checks live Flagsmith state for drift conflicts (409 on drift), executes the PATCH, and verifies live state.
-- **Result**: `payment_auth_required` is restored to `enabled: true`.
+### 0:55 - 1:25 | The Hero Workflow: The Guarded Action Service
+- **On Screen**: Inventory view -> click environment toggle for `new_checkout_flow` in staging.
+- **Spoken**:
+  > *"A fundamental security rule in FlagAtlas: **No direct UI or AI writes to Flagsmith**. The Action Service is the sole authorized writer, enforcing a 4-step guarded workflow: Preview, Approve, Apply with Drift Check, and Safe Undo."*
+- **UI Actions**:
+  1. Toggle `new_checkout_flow` from OFF to ON in `staging`.
+  2. The **Action Drawer** slides open:
+     - **Step 1: Preview Diff**: Shows exact before/after JSON diff, target environment, and computes canonical SHA-256 `diff_hash` (`e3b0c44...`). Migration gatekeeper confirms no unapplied database migrations.
+     - **Step 2: Approve**: Click **Approve**. The operator signs off on the exact cryptographic `diff_hash`.
+     - **Step 3: Apply**: Click **Apply Change**. The Action Service checks for concurrent drift on Flagsmith (returns 409 if changed externally), applies the PATCH, and verifies live state.
+     - **Step 4: Verified Result & Undo**: Live state is confirmed! A green checkmark appears with the cryptographic ledger sequence number. Click **Undo Change** to showcase immediate rollback with drift protection.
 
 ---
 
-## 2:45 - 3:00 | Cryptographic Ledger Verification & Closing
-- **Speaker**: "Let's verify the audit chain."
-- **Action**: Click **Verify Ledger Chain** in the Change Timeline.
-- **Verification**: The SHA-256 hash chain from genesis block to the revert block is mathematically validated (`valid: true`).
-- **Speaker**: "FlagAtlas turns Flagsmith into an enterprise-grade, policy-enforced, and cryptographically verifiable feature management control plane. Built with 100% FOSS tools and local models. Thank you!"
+### 1:25 - 1:50 | Interactive Flow Routes & Live Attack Surface
+- **On Screen**: Navigate to `/flow`, then to `/attack-surface`.
+- **Spoken**:
+  > *"FlagAtlas doesn't just show list views; it maps how flags control your application runtime. In Flow Routes, our React Flow canvas maps scanned API endpoints to their governing flags. Let's simulate what happens if a flag is disabled."*
+- **UI Actions**:
+  1. On `/flow`: Click **Simulate: payment_auth_required OFF**. The `/payment` route instantly transitions to red `vulnerable` status!
+  2. Click **Attack Surface** in the sidebar.
+  3. Show the multi-tier graph: Flags -> Files -> Endpoints.
+  4. Point to the highlighted flaw: `/admin/stats` has a **UI-Hidden / API-Open** vulnerability. Even though the frontend navigation link is hidden when `admin_stats_dashboard` is off, the underlying backend API endpoint lacks server-side enforcement. A live sandbox probe validates the vulnerability in real time.
+
+---
+
+### 1:50 - 2:15 | Cryptographic Ledger Verification & Leak Radar
+- **On Screen**: Navigate to `/timeline`, then to `/leaks`.
+- **Spoken**:
+  > *"OSS Flagsmith does not provide built-in tamper-proof audit logging. FlagAtlas solves this with an append-only, SHA-256 hash-chained ledger. Every event links to the previous block's digest."*
+- **UI Actions**:
+  1. In the **Change Timeline**: Scrub through events with play/pause and environment filters.
+  2. Click the hero button: **Verify Ledger Chain**.
+  3. A verification modal reveals mathematical validation of every block from genesis to head (`Chain Valid: 24/24 blocks verified`).
+  4. Navigate to **Leak Radar**:
+     - Shows exposed secrets detected in flag values across client and server environments.
+     - Crucial security guarantee: All secrets are **strictly masked** (`sk_test_***`) across all displays and API endpoints. No raw keys are ever leaked into the browser.
+
+---
+
+### 2:15 - 2:35 | Policy Violation Board & Live Auto-Revert
+- **On Screen**: Navigate to `/policy`.
+- **Spoken**:
+  > *"FlagAtlas features an active Policy Engine that enforces security rules such as 'Payment protection flags must remain enabled in production'. When a violation occurs, FlagAtlas doesn't just sound an alarm — it can safely auto-revert the violation through the Action Service."*
+- **UI Actions**:
+  1. Show `SEC-POL-001` on the Policy Board.
+  2. Point out the `Auto-Reverted` badge and `Loop Guard: 1/5` indicator (preventing oscillation loops if an external script continuously flips a flag).
+  3. Click **Fix with Action Service** to demonstrate manual policy remediation for non-auto-reverted findings.
+
+---
+
+### 2:35 - 2:50 | Local AI Copilot & Incident Rollback
+- **On Screen**: Navigate to `/ai`, then to `/incidents`.
+- **Spoken**:
+  > *"When an outage occurs, FlagAtlas correlates runtime error spikes directly with feature flag changes using AST callgraph weights and temporal proximity."*
+- **UI Actions**:
+  1. In **AI Copilot**: Ask *"What happens if payment_auth_required is disabled?"*
+  2. Point out that the copilot runs 100% locally via Ollama (or BM25 template fallback), cites exact code files (`demo-shop/app.py:142`) as clickable badges, and has strict read-only safety guardrails.
+  3. Navigate to **Incidents**:
+     - View error surge graph correlated with flag change timeline.
+     - See `payment_auth_required` identified as the #1 suspect with 94% anomaly confidence.
+     - Click **Propose Rollback** -> Pre-populates the Action Drawer for immediate one-click restoration.
+
+---
+
+### 2:50 - 3:00 | Constellation, Honest OSS Limits & Closing
+- **On Screen**: Navigate to `/constellation` and `/access`.
+- **Spoken**:
+  > *"Finally, our 3D Constellation reveals flag clustering, shared file risks, and ownerless rings. On the Access Graph, we display real Flagsmith Admin API groups and roles, with an honest callout of OSS limits like the absence of key `last_used` timestamps.*
+  >
+  > *FlagAtlas transforms self-hosted Flagsmith into an enterprise-grade, cryptographically audited, and visually intelligent control plane. 100% free, open-source, and local. Thank you!"*
+
+---
+
+## ⚡ 90-Second Speed-Cut Version
+
+For lightning presentations or fast video reviews:
+
+| Timestamp | Screen | Key Dialogue / Soundbite | Action |
+|---|---|---|---|
+| **0:00 - 0:15** | `/login` & `/inventory` | *"FlagAtlas turns self-hosted Flagsmith into a security fortress. 20 flags tracked with AST-driven risk scoring."* | Log in; filter inventory; click `payment_auth_required`. |
+| **0:15 - 0:35** | Action Drawer | *"The Action Service is our sole authorized writer: Preview diff, approve SHA-256 hash, apply with drift check, and safe undo."* | Toggle flag; approve diff hash; apply; verify live state. |
+| **0:35 - 0:50** | `/flow` & `/attack-surface` | *"Flow Routes and Attack Surface map real code endpoints to flags, detecting UI-hidden yet API-open vulnerabilities."* | Toggle simulated override; point out flawed `/admin/stats`. |
+| **0:50 - 1:05** | `/timeline` & `/leaks` | *"OSS Flagsmith has no audit log. We built a SHA-256 hash-chained ledger. Watch us mathematically verify the chain."* | Click **Verify Ledger Chain** (valid!); show masked keys on Leak Radar. |
+| **1:05 - 1:20** | `/policy` & `/incidents` | *"Our Policy Engine auto-reverts forbidden production toggles with loop guards, while Incidents correlates error surges to suspect flags."* | Show auto-revert badge; click **Propose Rollback**. |
+| **1:20 - 1:30** | `/ai` & Summary | *"Local AI copilot with clickable code citations. Zero cloud dependencies. FlagAtlas: cryptographic feature flag security."* | Show AST citation click; conclude. |
