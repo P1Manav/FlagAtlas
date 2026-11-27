@@ -57,7 +57,7 @@ def get_attack_surface(current_user: str = Depends(get_current_user)) -> dict[st
         "admin_api_guard",
         "legacy_checkout_bypass",
         "debug_mode",
-        "new_checkout_pipeline",
+        "new_checkout_flow",
     ]
     for fname in key_flags:
         f_info = flags_map.get(fname, {})
@@ -73,7 +73,7 @@ def get_attack_surface(current_user: str = Depends(get_current_user)) -> dict[st
     edges.append({"source": "flag:admin_panel_ui", "target": "endpoint:/admin", "relation": "renders_ui"})
     edges.append({"source": "flag:admin_api_guard", "target": "endpoint:/admin/stats", "relation": "guards_api"})
     edges.append({"source": "flag:legacy_checkout_bypass", "target": "endpoint:/checkout/legacy", "relation": "controls"})
-    edges.append({"source": "flag:new_checkout_pipeline", "target": "endpoint:/checkout/new", "relation": "controls"})
+    edges.append({"source": "flag:new_checkout_flow", "target": "endpoint:/checkout/new", "relation": "controls"})
 
     # Specific flaws analysis
     flaws: list[dict[str, Any]] = []

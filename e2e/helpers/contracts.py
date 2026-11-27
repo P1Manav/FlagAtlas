@@ -147,7 +147,7 @@ def load_e2e_config(env_path: Path | None = None) -> E2EConfig:
         demo_shop_server_key=pick("DEMO_SHOP_SERVER_KEY", ""),
         flagatlas_self_env_key=pick("FLAGATLAS_SELF_ENV_KEY", ""),
         flagatlas_username=pick("FLAGATLAS_ADMIN_USER", pick("FLAGATLAS_USERNAME", "admin")),
-        flagatlas_password=pick("FLAGATLAS_ADMIN_PASSWORD", pick("FLAGATLAS_PASSWORD", "admin123")),
+        flagatlas_password=pick("FLAGATLAS_ADMIN_PASSWORD", pick("FLAGATLAS_PASSWORD", "FlagAtlasDashDemoPass123!")),
     )
 
 

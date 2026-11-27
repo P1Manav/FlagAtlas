@@ -35,13 +35,13 @@ def decode_access_token(token: str) -> dict[str, Any]:
 def get_current_user(
     request: Request,
     bearer: HTTPAuthorizationCredentials | None = Depends(security_bearer),
-) -> dict[str, Any]:
-    """Dependency for authenticated endpoints; accepts Bearer token or cookie."""
+) -> str:
+    """Dependency for authenticated endpoints; accepts Bearer token or HttpOnly cookie."""
     token: str | None = None
     if bearer and bearer.credentials:
         token = bearer.credentials.strip()
     elif "access_token" in request.cookies:
-        token = request.cookies.get("access_token")
+        token = request.cookies.get("access_token", "").strip()
 
     if not token:
         raise HTTPException(

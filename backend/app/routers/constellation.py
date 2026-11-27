@@ -93,11 +93,11 @@ def get_constellation(current_user: str = Depends(get_current_user)) -> dict[str
 
     # Pre-defined dependency links
     dep_pairs = [
-        ("promo_discount_engine", "new_checkout_pipeline"),
-        ("new_checkout_pipeline", "order_ledger_v2_migration"),
+        ("promo_discount_engine", "new_checkout_flow"),
+        ("new_checkout_flow", "order_ledger_v2_migration"),
         ("admin_panel_ui", "admin_api_guard"),
         ("payment_auth_required", "legacy_checkout_bypass"),
-        ("payment_auth_required", "new_checkout_pipeline"),
+        ("payment_auth_required", "new_checkout_flow"),
     ]
 
     for src_name, tgt_name in dep_pairs:

@@ -1,4 +1,4 @@
-"""Timeline Router for Hash-Chained Ledger Verification and Playback."""
+"""Timeline Router for Hash-Chained Ledger Verification, Pagination, and Playback."""
 
 from __future__ import annotations
 
@@ -19,39 +19,52 @@ def get_timeline(
     limit: int = Query(50),
     environment: str | None = Query(None),
     env: str | None = Query(None),
+    before_seq: int | None = Query(None),
+    after_seq: int | None = Query(None),
     current_user: str = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """Return ordered hash-chained ledger events with prev_hash -> entry_hash linkage."""
+    """Return latest hash-chained ledger events in chronological order, with SQL environment filtering and pagination."""
     if limit <= 0:
-        return {"entries": [], "timeline": [], "events": [], "count": 0}
+        return {"entries": [], "timeline": [], "events": [], "items": [], "count": 0}
 
     target_env = (environment or env or "").strip().lower()
+
+    where_clauses: list[str] = []
+    params: list[Any] = []
+
+    if target_env:
+        where_clauses.append("(LOWER(environment) = ? OR LOWER(environment) IN ('multiple', 'all') OR environment IS NULL)")
+        params.append(target_env)
+
+    if before_seq is not None:
+        where_clauses.append("seq < ?")
+        params.append(before_seq)
+
+    if after_seq is not None:
+        where_clauses.append("seq > ?")
+        params.append(after_seq)
+
+    where_sql = f"WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
+    query = f"SELECT * FROM ledger {where_sql} ORDER BY seq DESC LIMIT ?"
+    params.append(limit)
 
     conn = get_connection()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT * FROM ledger ORDER BY seq ASC LIMIT ?", (limit,))
-        rows = [dict(r) for r in cur.fetchall()]
+        cur.execute(query, tuple(params))
+        desc_rows = [dict(r) for r in cur.fetchall()]
     finally:
         conn.close()
 
+    # Reverse rows to chronological order (seq ascending) for timeline playback
+    chrono_rows = list(reversed(desc_rows))
+
     entries: list[dict[str, Any]] = []
-    for r in rows:
+    for r in chrono_rows:
         try:
             det = json.loads(r["details"])
         except Exception:
             det = {}
-
-        row_env = str(r.get("environment") or "").lower()
-        if target_env:
-            # Check if environment matches
-            env_in_details = False
-            if isinstance(det, dict):
-                states = det.get("states") or det.get("new_states") or {}
-                if target_env in [str(k).lower() for k in states.keys()]:
-                    env_in_details = True
-            if row_env != target_env and not env_in_details:
-                continue
 
         entries.append(
             {
@@ -75,11 +88,13 @@ def get_timeline(
         "events": entries,
         "items": entries,
         "count": len(entries),
+        "oldest_seq": entries[0]["seq"] if entries else None,
+        "newest_seq": entries[-1]["seq"] if entries else None,
     }
 
 
 @router.post("/verify")
 def verify_timeline(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
-    """Cryptographically verify SHA-256 hash chain integrity from genesis block."""
+    """Cryptographically verify SHA-256 hash chain integrity across all columns from genesis block."""
     result = verify_ledger_chain()
     return result

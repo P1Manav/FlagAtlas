@@ -19,7 +19,7 @@ FLOW_NODES = [
     {"id": "products", "label": "Product Catalog", "route": "/products", "type": "feature", "flag": "products_list_enabled"},
     {"id": "product_detail", "label": "Product Detail", "route": "/products/{id}", "type": "feature", "flag": "products_list_enabled"},
     {"id": "checkout_legacy", "label": "Legacy Checkout", "route": "/checkout/legacy", "type": "checkout", "flag": "legacy_checkout_bypass"},
-    {"id": "checkout_new", "label": "New Checkout", "route": "/checkout/new", "type": "checkout", "flag": "new_checkout_pipeline"},
+    {"id": "checkout_new", "label": "New Checkout", "route": "/checkout/new", "type": "checkout", "flag": "new_checkout_flow"},
     {"id": "payment", "label": "Payment Processing", "route": "/payment", "type": "payment", "flag": "payment_auth_required"},
     {"id": "admin_ui", "label": "Admin Panel UI", "route": "/admin", "type": "admin", "flag": "admin_panel_ui"},
     {"id": "admin_stats", "label": "Admin Stats API", "route": "/admin/stats", "type": "admin", "flag": "admin_api_guard"},
@@ -60,7 +60,7 @@ def simulate_flow(req: SimulateRequest, current_user: str = Depends(get_current_
     conn = get_connection()
     flag_states: dict[str, bool] = {
         "products_list_enabled": True,
-        "new_checkout_pipeline": True,
+        "new_checkout_flow": True,
         "legacy_checkout_bypass": False,
         "payment_auth_required": True,
         "admin_panel_ui": False,
@@ -115,7 +115,7 @@ def simulate_flow(req: SimulateRequest, current_user: str = Depends(get_current_
     # Checkout new
     if route_statuses.get("products") == "blocked":
         route_statuses["checkout_new"] = "unreachable"
-    elif flag_states.get("new_checkout_pipeline", True):
+    elif flag_states.get("new_checkout_flow", True):
         route_statuses["checkout_new"] = "active"
     else:
         route_statuses["checkout_new"] = "blocked"

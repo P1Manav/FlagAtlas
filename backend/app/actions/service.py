@@ -17,6 +17,8 @@ from app.migrations_gatekeeper.checker import is_flag_migration_safe
 
 admin_client = FlagsmithAdminClient()
 
+PREVIEW_TTL_SECONDS = 900.0  # 15 minutes TTL for previewed action diffs
+
 
 def _canonical_json(data: Any) -> str:
     return json.dumps(data, sort_keys=True, separators=(",", ":"), default=str)
@@ -27,14 +29,24 @@ def compute_diff_hash(payload: dict[str, Any]) -> str:
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
+def _is_expired(created_at_iso: str) -> bool:
+    try:
+        created = datetime.fromisoformat(created_at_iso)
+        age = (datetime.now(timezone.utc) - created).total_seconds()
+        return age > PREVIEW_TTL_SECONDS
+    except Exception:
+        return False
+
+
 def preview_action(
     feature_state_id: int,
     environment: str,
     enabled: bool,
     feature_state_value: Any = None,
     reason: str = "",
+    actor: str = "system",
 ) -> dict[str, Any]:
-    """Generate preview diff without mutating Flagsmith."""
+    """Generate preview diff without mutating Flagsmith and log to ledger."""
     try:
         live = admin_client.get_feature_state(environment, feature_state_id)
     except Exception as exc:
@@ -91,6 +103,22 @@ def preview_action(
     finally:
         conn.close()
 
+    # Log ACTION_PREVIEWED to append-only ledger
+    append_ledger_entry(
+        event_type="ACTION_PREVIEWED",
+        actor=actor,
+        environment=environment,
+        flag_name=flag_name,
+        details={
+            "action_id": diff_id,
+            "diff_hash": diff_hash,
+            "before": before,
+            "after": after,
+            "reason": reason,
+        },
+        timestamp=now_ts,
+    )
+
     safe, mig_msg = is_flag_migration_safe(flag_name, enabled)
     migration_check = {
         "blocked": not safe,
@@ -113,7 +141,14 @@ def preview_action(
 
 
 def approve_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any]:
-    """Bind authenticated approval to the exact diff hash."""
+    """Bind authenticated approval to the exact diff hash, checking TTL and status."""
+    # Enforce approver != system actor for manual actions
+    if username == "system" or (username.startswith("system:") and not username.startswith("policy:")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="System actor cannot approve non-policy action requests. Operator approval required.",
+        )
+
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -121,6 +156,32 @@ def approve_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any
         row = cur.fetchone()
         if not row:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Action diff_id not found")
+
+        curr_status = row["status"]
+        if curr_status == "applied":
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Action diff has already been applied")
+        if curr_status == "approved":
+            return {
+                "diff_id": diff_id,
+                "action_id": diff_id,
+                "diff_hash": diff_hash,
+                "approved": True,
+                "approved_by": row["approved_by"] or username,
+                "approved_at": row["approved_at"],
+            }
+        if curr_status != "previewed":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Cannot approve action in status '{curr_status}'",
+            )
+
+        if _is_expired(row["created_at"]):
+            with conn:
+                conn.execute("UPDATE action_requests SET status = 'expired' WHERE id = ?", (diff_id,))
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Action diff {diff_id} has expired (TTL {int(PREVIEW_TTL_SECONDS)}s exceeded). Please generate a new preview.",
+            )
 
         stored_hash = row["diff_hash"]
         if diff_hash != stored_hash:
@@ -139,6 +200,21 @@ def approve_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any
                 """,
                 (username, now_ts, diff_id),
             )
+
+        # Log ACTION_APPROVED to append-only ledger
+        append_ledger_entry(
+            event_type="ACTION_APPROVED",
+            actor=username,
+            environment=row["environment"],
+            flag_name=row["flag_name"],
+            details={
+                "action_id": diff_id,
+                "diff_hash": diff_hash,
+                "approved_by": username,
+            },
+            timestamp=now_ts,
+        )
+
         return {
             "diff_id": diff_id,
             "action_id": diff_id,
@@ -152,7 +228,7 @@ def approve_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any
 
 
 def apply_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any]:
-    """Execute pre-check, apply change to Flagsmith, verify live state, and log to ledger."""
+    """Execute pre-check, apply change to Flagsmith, verify live state without assert, and log to ledger."""
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -161,10 +237,24 @@ def apply_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any]:
         if not row:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Action diff_id not found")
 
+        if row["status"] == "applied":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Action {diff_id} has already been applied",
+            )
+
         if row["status"] != "approved":
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Action {diff_id} must be approved prior to apply (current status: {row['status']})",
+            )
+
+        if _is_expired(row["created_at"]):
+            with conn:
+                conn.execute("UPDATE action_requests SET status = 'expired' WHERE id = ?", (diff_id,))
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Action diff {diff_id} has expired prior to apply.",
             )
 
         if diff_hash != row["diff_hash"]:
@@ -198,44 +288,89 @@ def apply_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any]:
         if not safe:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=msg)
 
-        # 3. Apply change
-        admin_client.patch_feature_state(
-            env_api_key=env,
-            feature_state_id=fs_id,
-            enabled=after_state["enabled"],
-            feature_state_value=after_state.get("feature_state_value"),
-        )
-
-        # 4. Immediate verification
-        verified_live = admin_client.get_feature_state(env, fs_id)
-        assert bool(verified_live["enabled"]) == after_state["enabled"]
-
-        # 5. Log to ledger
-        now_ts = datetime.now(timezone.utc).isoformat()
-        append_ledger_entry(
-            event_type="ACTION_APPLIED",
-            actor=username,
-            environment=env,
-            flag_name=flag_name,
-            details={
-                "action_id": diff_id,
-                "diff_hash": diff_hash,
-                "before": before_state,
-                "after": after_state,
-                "reason": row["reason"],
-            },
-            timestamp=now_ts,
-        )
-
-        with conn:
-            conn.execute(
-                """
-                UPDATE action_requests
-                SET applied_at = ?, status = 'applied'
-                WHERE id = ?
-                """,
-                (now_ts, diff_id),
+        # 3. Apply change to Flagsmith
+        patch_ok = False
+        try:
+            admin_client.patch_feature_state(
+                env_api_key=env,
+                feature_state_id=fs_id,
+                enabled=after_state["enabled"],
+                feature_state_value=after_state.get("feature_state_value"),
             )
+            patch_ok = True
+        except Exception as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Flagsmith PATCH mutation failed: {exc}",
+            ) from exc
+
+        # 4. Immediate verification: explicit check (NOT assert, which can be stripped under python -O)
+        verified_live = admin_client.get_feature_state(env, fs_id)
+        verified_enabled = bool(verified_live.get("enabled", False))
+        if verified_enabled != after_state["enabled"]:
+            now_ts = datetime.now(timezone.utc).isoformat()
+            append_ledger_entry(
+                event_type="APPLY_VERIFY_FAILED",
+                actor=username,
+                environment=env,
+                flag_name=flag_name,
+                details={
+                    "action_id": diff_id,
+                    "expected": after_state,
+                    "actual": verified_live,
+                    "reason": "Live state mismatch after PATCH execution",
+                },
+                timestamp=now_ts,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"APPLY_VERIFY_FAILED: Flagsmith state was patched but live verification failed (expected enabled={after_state['enabled']}, actual={verified_enabled})",
+            )
+
+        # 5. Log ACTION_APPLIED to ledger with partial-failure compensation guard
+        now_ts = datetime.now(timezone.utc).isoformat()
+        try:
+            append_ledger_entry(
+                event_type="ACTION_APPLIED",
+                actor=username,
+                environment=env,
+                flag_name=flag_name,
+                details={
+                    "action_id": diff_id,
+                    "diff_hash": diff_hash,
+                    "before": before_state,
+                    "after": after_state,
+                    "reason": row["reason"],
+                },
+                timestamp=now_ts,
+            )
+            with conn:
+                conn.execute(
+                    """
+                    UPDATE action_requests
+                    SET applied_at = ?, status = 'applied'
+                    WHERE id = ?
+                    """,
+                    (now_ts, diff_id),
+                )
+        except Exception as exc:
+            # Compensating ledger entry on partial database failure
+            append_ledger_entry(
+                event_type="ACTION_PARTIAL_FAILURE",
+                actor=username,
+                environment=env,
+                flag_name=flag_name,
+                details={
+                    "action_id": diff_id,
+                    "error": str(exc),
+                    "note": "Flagsmith was mutated successfully but local DB update encountered error",
+                },
+                timestamp=now_ts,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Action applied to Flagsmith but local ledger record encountered partial failure: {exc}",
+            ) from exc
 
         return {
             "action_id": diff_id,
@@ -252,7 +387,7 @@ def apply_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any]:
 
 
 def undo_action(action_id: str, username: str) -> dict[str, Any]:
-    """Revert an applied action in Flagsmith and record to ledger."""
+    """Revert an applied action in Flagsmith after drift verification, and record to ledger."""
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -264,13 +399,23 @@ def undo_action(action_id: str, username: str) -> dict[str, Any]:
         if row["status"] != "applied":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Action '{action_id}' cannot be undone because status is '{row['status']}'",
+                detail=f"Action '{action_id}' cannot be undone because current status is '{row['status']}'",
             )
 
         env = row["environment"]
         fs_id = row["feature_state_id"]
         flag_name = row["flag_name"]
         before_state = json.loads(row["before_state"])
+        after_state = json.loads(row["after_state"])
+
+        # Drift Check prior to undo: verify live Flagsmith state still matches the applied state
+        live = admin_client.get_feature_state(env, fs_id)
+        live_enabled = bool(live.get("enabled", False))
+        if live_enabled != after_state["enabled"]:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Cannot undo: Flagsmith live state drifted since action was applied. Live enabled={live_enabled}, expected={after_state['enabled']}",
+            )
 
         # Revert in Flagsmith
         admin_client.patch_feature_state(
@@ -279,6 +424,14 @@ def undo_action(action_id: str, username: str) -> dict[str, Any]:
             enabled=before_state["enabled"],
             feature_state_value=before_state.get("feature_state_value"),
         )
+
+        # Verify live reverted state without assert
+        verified_live = admin_client.get_feature_state(env, fs_id)
+        if bool(verified_live.get("enabled", False)) != before_state["enabled"]:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="APPLY_VERIFY_FAILED: Undo verification failed to match target before-state",
+            )
 
         now_ts = datetime.now(timezone.utc).isoformat()
         append_ledger_entry(

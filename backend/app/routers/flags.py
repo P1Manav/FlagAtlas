@@ -19,8 +19,8 @@ router = APIRouter(prefix="/api", tags=["flags"])
 admin_client = FlagsmithAdminClient()
 
 KNOWN_DEPENDENCIES = {
-    "promo_discount_engine": [{"flag": "new_checkout_pipeline", "reason": "Requires new checkout pipeline for calculation"}],
-    "new_checkout_pipeline": [{"flag": "order_ledger_v2_migration", "reason": "Requires partitioned database schema"}],
+    "promo_discount_engine": [{"flag": "new_checkout_flow", "reason": "Requires new checkout flow for calculation"}],
+    "new_checkout_flow": [{"flag": "order_ledger_v2_migration", "reason": "Requires partitioned database schema"}],
     "order_ledger_v2_migration": [],
 }
 

@@ -149,12 +149,12 @@ class AIService:
         # Case: Payment / Checkout protection
         if "payment" in q_lower or "checkout" in q_lower:
             citations.append({"flag": "payment_auth_required", "file": "demo-shop/app.py", "line": 142})
-            citations.append({"flag": "new_checkout_pipeline", "file": "demo-shop/app.py", "line": 115})
+            citations.append({"flag": "new_checkout_flow", "file": "demo-shop/app.py", "line": 115})
             ans = (
                 "Payment and checkout flows in demo-shop are protected by multiple feature flags:\n\n"
                 "1. **`payment_auth_required`**: Enforces user authentication and token verification on the `/payment` endpoint "
                 "(demo-shop/app.py). Disabling this flag allows unauthenticated transactions, exposing the system to financial fraud.\n"
-                "2. **`new_checkout_pipeline`**: Controls access to the updated checkout pipeline at `/checkout/new` "
+                "2. **`new_checkout_flow`**: Controls access to the updated checkout flow at `/checkout/new` "
                 "(demo-shop/app.py). If enabled without required ledger migrations or when dependencies are missing, checkout failures occur.\n\n"
                 "Security policy 'SEC-POL-001' strictly mandates that `payment_auth_required` must remain ENABLED in production."
             )

@@ -3,15 +3,32 @@
 from __future__ import annotations
 
 import os
+import secrets
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import bcrypt
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 ENV_FILE = WORKSPACE_ROOT / ".env"
 
 LOCALHOST_ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]"})
+
+INSECURE_JWT_PLACEHOLDERS = frozenset({
+    "flagatlas-demo-jwt-secret-local-only-not-for-prod",
+    "secret",
+    "changeme",
+    "jwt_secret",
+})
+
+INSECURE_PASSWORD_PLACEHOLDERS = frozenset({
+    "FlagAtlasDashDemoPass123!",
+    "admin",
+    "password",
+    "changeme",
+})
 
 
 def is_localhost_url(url: str) -> bool:
@@ -43,6 +60,9 @@ def validate_target_url(url: str, label: str = "target_url") -> str:
 class Settings(BaseSettings):
     """FlagAtlas Application Settings."""
 
+    # Environment
+    flagatlas_env: str = "dev"
+
     # Flagsmith Target
     flagsmith_url: str = "http://127.0.0.1:8000"
     flagsmith_admin_email: str = "admin@flagatlas.example.invalid"
@@ -71,8 +91,9 @@ class Settings(BaseSettings):
     flagatlas_api_url: str = "http://127.0.0.1:8100"
     flagatlas_frontend_url: str = "http://127.0.0.1:5173"
     flagatlas_admin_username: str = "admin"
-    flagatlas_admin_password: str = "FlagAtlasDashDemoPass123!"
-    flagatlas_jwt_secret: str = "flagatlas-demo-jwt-secret-local-only-not-for-prod"
+    flagatlas_admin_password: str = ""
+    flagatlas_admin_password_hash: str = ""
+    flagatlas_jwt_secret: str = ""
     flagatlas_db_path: str = str(WORKSPACE_ROOT / ".runtime" / "flagatlas.db")
     flagatlas_poll_interval_seconds: int = 5
     flagatlas_sandbox_allowlist: str = "127.0.0.1,localhost"
@@ -87,6 +108,48 @@ class Settings(BaseSettings):
         "env_file_encoding": "utf-8",
         "extra": "ignore",
     }
+
+    @model_validator(mode="after")
+    def validate_security(self) -> Settings:
+        is_dev = self.flagatlas_env.lower() in ("dev", "development")
+
+        # JWT Secret validation
+        jwt_sec = (self.flagatlas_jwt_secret or "").strip()
+        if not jwt_sec or jwt_sec in INSECURE_JWT_PLACEHOLDERS:
+            if is_dev:
+                # Generate a secure per-run secret in development mode
+                self.flagatlas_jwt_secret = secrets.token_hex(32)
+            else:
+                raise ValueError(
+                    "Security Startup Failure: FLAGATLAS_JWT_SECRET is unset or using a known placeholder. "
+                    "Configure a strong secret in .env or set FLAGATLAS_ENV=dev for automatic per-run secret generation."
+                )
+
+        # Admin Password / Hash validation
+        has_hash = bool((self.flagatlas_admin_password_hash or "").strip())
+        plain_pwd = (self.flagatlas_admin_password or "").strip()
+
+        if not has_hash:
+            if not plain_pwd or plain_pwd in INSECURE_PASSWORD_PLACEHOLDERS:
+                if is_dev:
+                    # In dev mode with placeholder/missing password, default to a hashed demo password
+                    dev_pwd = plain_pwd if plain_pwd else "FlagAtlasDashDemoPass123!"
+                    self.flagatlas_admin_password = dev_pwd
+                    self.flagatlas_admin_password_hash = bcrypt.hashpw(
+                        dev_pwd.encode("utf-8"), bcrypt.gensalt()
+                    ).decode("utf-8")
+                else:
+                    raise ValueError(
+                        "Security Startup Failure: FLAGATLAS_ADMIN_PASSWORD_HASH must be configured with a bcrypt hash. "
+                        "Run `python scripts/make_admin_hash.py` or set FLAGATLAS_ENV=dev."
+                    )
+            else:
+                # Strong plain password provided: compute bcrypt hash for constant-time comparison
+                self.flagatlas_admin_password_hash = bcrypt.hashpw(
+                    plain_pwd.encode("utf-8"), bcrypt.gensalt()
+                ).decode("utf-8")
+
+        return self
 
 
 settings = Settings()

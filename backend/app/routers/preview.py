@@ -23,7 +23,7 @@ PREVIEW_COMPONENTS = [
     {
         "id": "new_checkout",
         "name": "Streamlined 2-Step Checkout",
-        "flag_name": "new_checkout_pipeline",
+        "flag_name": "new_checkout_flow",
         "component": "NewCheckoutView",
         "default_state": True,
         "preview_html": "<div class='border p-6 rounded shadow'><h3>Streamlined Checkout Pipeline</h3><button class='bg-emerald-600 text-white px-4 py-2 mt-4'>Instant Pay</button></div>",

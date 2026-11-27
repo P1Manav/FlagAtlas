@@ -33,6 +33,7 @@ def init_db() -> None:
                 """
                 CREATE TABLE IF NOT EXISTS ledger (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    version TEXT NOT NULL DEFAULT 'v2',
                     seq INTEGER NOT NULL UNIQUE,
                     timestamp TEXT NOT NULL,
                     event_type TEXT NOT NULL,
@@ -103,6 +104,27 @@ def init_db() -> None:
                     flag_name TEXT NOT NULL,
                     environment TEXT NOT NULL,
                     timestamp REAL NOT NULL
+                );
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS policy_violations (
+                    id TEXT PRIMARY KEY,
+                    rule_id TEXT NOT NULL,
+                    rule_name TEXT NOT NULL,
+                    severity TEXT NOT NULL,
+                    flag_name TEXT NOT NULL,
+                    environment TEXT NOT NULL,
+                    message TEXT NOT NULL,
+                    first_seen TEXT NOT NULL,
+                    last_seen TEXT NOT NULL,
+                    resolved_at TEXT,
+                    status TEXT NOT NULL,
+                    auto_revert INTEGER DEFAULT 0,
+                    auto_reverted INTEGER DEFAULT 0,
+                    loop_guarded INTEGER DEFAULT 0,
+                    remediation TEXT
                 );
                 """
             )

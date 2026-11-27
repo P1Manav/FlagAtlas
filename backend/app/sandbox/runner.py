@@ -1,4 +1,4 @@
-"""Sandbox Lab: Safe Localhost Attack & Resilience Test Runner."""
+"""Sandbox Lab: Safe Localhost Attack & Resilience Test Runner with Redirect and Rate Controls."""
 
 from __future__ import annotations
 
@@ -16,12 +16,31 @@ from app.config import is_localhost_url
 
 admin_client = FlagsmithAdminClient()
 
+MAX_BURST_COUNT = 50
+MAX_REQUEST_TIMEOUT = 5.0
+
+
+class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Custom HTTP redirect handler that refuses redirect following for security."""
+
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> None:
+        # Strictly refuse to follow redirects to prevent redirecting off-box or infinite loops
+        return None
+
+
+def _get_safe_opener() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(NoRedirectHandler)
+
 
 def _safe_fetch(url: str, headers: dict[str, str] | None = None, data: bytes | None = None) -> tuple[int, str]:
-    """Safely fetch a localhost URL returning (status_code, response_text)."""
+    """Safely fetch a localhost URL returning (status_code, response_text) with redirects disabled."""
+    if not is_localhost_url(url):
+        return 400, "Refused: Target is not a verified localhost address"
+
     req = urllib.request.Request(url, data=data, headers=headers or {})
+    opener = _get_safe_opener()
     try:
-        with urllib.request.urlopen(req, timeout=5.0) as resp:
+        with opener.open(req, timeout=MAX_REQUEST_TIMEOUT) as resp:
             body = resp.read().decode("utf-8", errors="replace")
             return resp.status, body
     except urllib.error.HTTPError as exc:
@@ -52,7 +71,11 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
     if t_type == "misuse":
         # Probe unauthenticated access to admin and payment
         admin_status, admin_body = _safe_fetch(f"{base}/admin/stats")
-        pay_status, pay_body = _safe_fetch(f"{base}/payment", headers={"Content-Type": "application/json"}, data=b'{"amount": 100}')
+        pay_status, pay_body = _safe_fetch(
+            f"{base}/payment",
+            headers={"Content-Type": "application/json"},
+            data=b'{"amount": 100}',
+        )
         findings = []
 
         if admin_status == 200:
@@ -118,11 +141,13 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
         }
 
     elif t_type == "rate_limit":
-        # Test bounded burst
-        burst_count = 10
+        # Test bounded burst capped at MAX_BURST_COUNT
+        burst_count = min(15, MAX_BURST_COUNT)
         statuses = []
         start_time = time.time()
         for _ in range(burst_count):
+            if time.time() - start_time > MAX_REQUEST_TIMEOUT:
+                break
             sc, _ = _safe_fetch(f"{base}/products")
             statuses.append(sc)
         elapsed = time.time() - start_time
@@ -131,7 +156,7 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
         return {
             "test_type": "rate_limit",
             "target_url": target_url,
-            "burst_count": burst_count,
+            "burst_count": len(statuses),
             "elapsed_seconds": round(elapsed, 4),
             "status_distribution": {str(code): statuses.count(code) for code in set(statuses)},
             "rate_limited": has_429,
@@ -149,7 +174,7 @@ def run_sandbox_postman(
     environment: str,
     username: str = "sandbox",
 ) -> dict[str, Any]:
-    """Diff target endpoint behavior with flag ON vs OFF, restoring original state via Action Service."""
+    """Diff target endpoint behavior with flag ON vs OFF, strictly restoring original state via Action Service in finally."""
     if not is_localhost_url(target_url):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -196,13 +221,14 @@ def run_sandbox_postman(
             enabled=toggled_enabled,
             feature_state_value=orig_val,
             reason=f"Sandbox Postman diff: toggle {flag_name} to {toggled_enabled}",
+            actor=username,
         )
         approve_action(preview["diff_id"], preview["diff_hash"], username=username)
         applied = apply_action(preview["diff_id"], preview["diff_hash"], username=username)
         applied_action_id = applied["action_id"]
 
-        # Small pause to allow Flagsmith / demoshop cache propagation if any
-        time.sleep(0.1)
+        # Small pause for state propagation
+        time.sleep(0.05)
 
         # 4. Capture response in toggled state
         status_toggled, body_toggled = _safe_fetch(full_url)
@@ -212,15 +238,27 @@ def run_sandbox_postman(
             try:
                 undo_action(applied_action_id, username=username)
             except Exception:
-                # Fallback: re-apply original state if undo fails
-                pass
+                # Fallback: re-apply original state via Action Service preview/approve/apply if undo drifted
+                try:
+                    restore_prev = preview_action(
+                        feature_state_id=fs_id,
+                        environment=environment,
+                        enabled=orig_enabled,
+                        feature_state_value=orig_val,
+                        reason="Sandbox Postman fallback restoration",
+                        actor=username,
+                    )
+                    approve_action(restore_prev["diff_id"], restore_prev["diff_hash"], username=username)
+                    apply_action(restore_prev["diff_id"], restore_prev["diff_hash"], username=username)
+                except Exception:
+                    pass
 
     return {
         "target_url": target_url,
         "endpoint": endpoint,
         "flag_name": flag_name,
         "environment": environment,
-        "baseline_state": {"enabled": orig_enabled, "status_code": status_before, "body_preview": body_before[:200]},
+        "baseline_state": {"enabled": orig_enabled, "status_code": status_before, "body_preview": str(body_before or "")[:200]},
         "toggled_state": {"enabled": toggled_enabled, "status_code": status_toggled, "body_preview": str(body_toggled or "")[:200]},
         "diff_detected": (status_before != status_toggled or body_before != body_toggled),
         "restored": True,

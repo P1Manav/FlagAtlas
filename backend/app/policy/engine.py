@@ -1,15 +1,17 @@
-"""YAML Policy Engine with Loop-Guarded Auto-Revert."""
+"""YAML Policy Engine with Live Action Service Auto-Revert and Violation Persistence."""
 
 from __future__ import annotations
 
 import fnmatch
 import json
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from app.actions.service import apply_action, approve_action, preview_action
 from app.analyzers.leak_radar import check_denylist, scan_for_leaks
 from app.config import WORKSPACE_ROOT
 from app.db.ledger import append_ledger_entry
@@ -72,6 +74,73 @@ def can_auto_revert(
         conn.close()
 
 
+def persist_violations(active_violations: list[dict[str, Any]]) -> None:
+    """Persist current policy violations to policy_violations table with first_seen/last_seen history."""
+    now_ts = datetime.now(timezone.utc).isoformat()
+    conn = get_connection()
+    try:
+        with conn:
+            cur = conn.cursor()
+            cur.execute("SELECT id, status FROM policy_violations")
+            existing = {r["id"]: r["status"] for r in cur.fetchall()}
+
+            active_ids = set()
+            for v in active_violations:
+                v_id = f"{v['rule_id']}:{v['flag_name']}:{v['environment']}"
+                v["violation_id"] = v_id
+                active_ids.add(v_id)
+                status = "resolved" if v.get("auto_reverted") else "open"
+                remed = json.dumps(v.get("remediation") or {})
+
+                if v_id in existing:
+                    cur.execute(
+                        """
+                        UPDATE policy_violations
+                        SET last_seen = ?, status = ?, auto_reverted = ?, loop_guarded = ?
+                        WHERE id = ?
+                        """,
+                        (now_ts, status, 1 if v.get("auto_reverted") else 0, 1 if v.get("loop_guarded") else 0, v_id),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO policy_violations
+                        (id, rule_id, rule_name, severity, flag_name, environment, message, first_seen, last_seen, status, auto_revert, auto_reverted, loop_guarded, remediation)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            v_id,
+                            v["rule_id"],
+                            v["rule_name"],
+                            v["severity"],
+                            v["flag_name"],
+                            v["environment"],
+                            v["message"],
+                            now_ts,
+                            now_ts,
+                            status,
+                            1 if v.get("auto_revert") else 0,
+                            1 if v.get("auto_reverted") else 0,
+                            1 if v.get("loop_guarded") else 0,
+                            remed,
+                        ),
+                    )
+
+            # Mark previously open violations as resolved if no longer detected
+            for old_id, old_status in existing.items():
+                if old_id not in active_ids and old_status == "open":
+                    cur.execute(
+                        """
+                        UPDATE policy_violations
+                        SET status = 'resolved', resolved_at = ?
+                        WHERE id = ?
+                        """,
+                        (now_ts, old_id),
+                    )
+    finally:
+        conn.close()
+
+
 def evaluate_policies(auto_revert_enabled: bool = True) -> dict[str, Any]:
     """Evaluate all YAML policy rules against current database flag snapshots."""
     config = load_policy_config()
@@ -109,12 +178,45 @@ def evaluate_policies(auto_revert_enabled: bool = True) -> dict[str, Any]:
                         if env_name.lower() in rule_envs and st.get("enabled"):
                             # Violation detected!
                             reverted = False
+                            revert_failed = False
+                            revert_fail_reason = ""
                             loop_guarded = False
-                            if auto_revert and auto_revert_enabled:
+                            fs_id = st.get("id")
+
+                            if auto_revert and auto_revert_enabled and fs_id:
                                 if can_auto_revert(rule_id, fname, env_name, max_reverts, window_sec):
-                                    # Execute auto-revert
-                                    record_revert_attempt(rule_id, fname, env_name)
-                                    reverted = True
+                                    # Execute verified live auto-revert via Action Service
+                                    try:
+                                        actor_name = f"policy:{rule_id}"
+                                        prev = preview_action(
+                                            feature_state_id=fs_id,
+                                            environment=env_name,
+                                            enabled=False,
+                                            feature_state_value=st.get("feature_state_value"),
+                                            reason=f"Policy auto-revert triggered by rule '{rule_id}'",
+                                            actor=actor_name,
+                                        )
+                                        approve_action(prev["diff_id"], prev["diff_hash"], username=actor_name)
+                                        apply_action(prev["diff_id"], prev["diff_hash"], username=actor_name)
+                                        record_revert_attempt(rule_id, fname, env_name)
+                                        reverted = True
+
+                                        append_ledger_entry(
+                                            event_type="POLICY_AUTO_REVERT",
+                                            actor=actor_name,
+                                            environment=env_name,
+                                            flag_name=fname,
+                                            details={
+                                                "rule_id": rule_id,
+                                                "rule_name": name,
+                                                "action_id": prev["diff_id"],
+                                                "diff_hash": prev["diff_hash"],
+                                                "message": f"Auto-reverted {fname} in {env_name} to enabled=False",
+                                            },
+                                        )
+                                    except Exception as exc:
+                                        revert_failed = True
+                                        revert_fail_reason = str(exc)
                                 else:
                                     loop_guarded = True
 
@@ -127,6 +229,8 @@ def evaluate_policies(auto_revert_enabled: bool = True) -> dict[str, Any]:
                                     "environment": env_name,
                                     "auto_revert": auto_revert,
                                     "auto_reverted": reverted,
+                                    "auto_revert_failed": revert_failed,
+                                    "auto_revert_fail_reason": revert_fail_reason,
                                     "loop_guarded": loop_guarded,
                                     "message": f"Debug flag '{fname}' is enabled in {env_name}",
                                     "remediation": rule.get("remediation"),
@@ -134,7 +238,7 @@ def evaluate_policies(auto_revert_enabled: bool = True) -> dict[str, Any]:
                             )
 
         # Rule 2: requires_flag (B needs A: promo_discount_engine requires new_checkout_flow)
-        elif rule_type == "requires_flag":
+        elif rule_type in ("requires_flag", "invalid_state"):
             target_flag = rule.get("flag")
             req_flag = rule.get("requires")
             if target_flag in flags_by_name and req_flag in flags_by_name:
@@ -162,7 +266,15 @@ def evaluate_policies(auto_revert_enabled: bool = True) -> dict[str, Any]:
 
         # Rule 3: require_approval_and_enabled (payment_auth_required must stay enabled in prod)
         elif rule_type == "require_approval_and_enabled":
-            must_be_enabled = rule.get("must_be_enabled_flags", [])
+            must_be_enabled = list(rule.get("must_be_enabled_flags", []))
+            rule_tags = [t.lower() for t in rule.get("tags", [])]
+            # Check tagged flags
+            if rule_tags:
+                for f in flags:
+                    f_tags = [t.lower() for t in (json.loads(f["tags"]) if f["tags"] else [])]
+                    if any(t in f_tags for t in rule_tags) and f["name"] not in must_be_enabled:
+                        must_be_enabled.append(f["name"])
+
             for fname in must_be_enabled:
                 if fname in flags_by_name:
                     states = json.loads(flags_by_name[fname]["states"]) if flags_by_name[fname]["states"] else {}
@@ -285,6 +397,8 @@ def evaluate_policies(auto_revert_enabled: bool = True) -> dict[str, Any]:
                                     "remediation": {"assign_owner": True},
                                 }
                             )
+
+    persist_violations(violations)
 
     return {
         "disclosure": DISCLOSURE_TEXT,

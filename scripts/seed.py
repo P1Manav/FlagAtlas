@@ -260,6 +260,17 @@ DEMOSHOP_FLAGS: list[dict[str, Any]] = [
         "description": "Benign UI palette toggle for DemoShop storefront and Component Preview.",
         "envs": {"development": True, "staging": True, "production": True},
     },
+    {
+        "name": "unapplied_db_schema_gate",
+        "type": "STANDARD",
+        "is_server_key_only": True,
+        "owned": True,
+        "tags": ["migration"],
+        "default_enabled": False,
+        "initial_value": '{"requires_migration": "0003_future_unapplied_table"}',
+        "description": "Gates unapplied schema table 0003_future_unapplied_table for Migration Gatekeeper.",
+        "envs": {"development": False, "staging": False, "production": False},
+    },
 ]
 
 SEGMENTS: list[dict[str, Any]] = [
