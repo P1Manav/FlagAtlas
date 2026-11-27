@@ -16,8 +16,13 @@ from app.analyzers.leak_radar import (
 from app.auth import get_current_user
 from app.config import WORKSPACE_ROOT
 from app.db.session import get_connection
+from app.self_flags import require_self_flag
 
-router = APIRouter(prefix="/api/leaks", tags=["leaks"])
+router = APIRouter(
+    prefix="/api/leaks",
+    tags=["leaks"],
+    dependencies=[Depends(require_self_flag("flagatlas_leak_radar"))],
+)
 
 
 @router.get("")

@@ -49,6 +49,16 @@ def get_current_user(
             detail="Authentication required",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    # CSRF defence: Cookie-authenticated state mutations (POST/PUT/DELETE/PATCH) must supply a custom CSRF header
+    if request.method in ("POST", "PUT", "DELETE", "PATCH") and not (bearer and bearer.credentials):
+        csrf_header = request.headers.get("X-FlagAtlas-CSRF") or request.headers.get("X-Requested-With")
+        if not csrf_header:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="CSRF validation failed: cookie-authenticated mutating requests require 'X-FlagAtlas-CSRF' or 'X-Requested-With' header",
+            )
+
     payload = decode_access_token(token)
     username = payload.get("sub") or payload.get("username")
     if not username:

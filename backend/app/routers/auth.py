@@ -96,7 +96,7 @@ def login(req: LoginRequest, request: Request, response: Response) -> dict[str, 
         value=token,
         httponly=True,
         samesite="lax",
-        secure=False,  # Localhost HTTP
+        secure=bool(settings.flagatlas_cookie_secure),
         path="/",
         max_age=86400,
     )

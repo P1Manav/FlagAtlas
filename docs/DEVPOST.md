@@ -1,7 +1,7 @@
 # FlagAtlas: Cryptographic Security & Visual Control Plane for Self-Hosted Flagsmith
 
 > **Track 03 Submission: "Toggle Wars" — WeMakeDevs Hackathon (Nov 2026)**
-> **Tagline:** Turning self-hosted Flagsmith into an enterprise security fortress with live attack surface discovery, a cryptographic SHA-256 audit ledger, policy auto-revert, deep AST code tracing, and a local AI copilot.
+> **Tagline:** Turning self-hosted Flagsmith into a verifiable security, analysis, and visualization control plane with live attack surface discovery, a cryptographic SHA-256 audit ledger, policy auto-revert, code tracing, and a local AI copilot.
 
 ---
 
@@ -75,14 +75,14 @@ FlagAtlas is architected as a modular, high-performance security platform:
   - Dynamic AST code scanner indexing Python decorators, route definitions, and flag evaluation points.
   - Constant-time bcrypt password hashing with IP rate limiting and `HttpOnly` `SameSite=Lax` cookies.
 - **Frontend (React 19 / TypeScript / Vite / Tailwind CSS)**:
-  - 15 comprehensive views built with modern UX: `@xyflow/react` for flow routing, `react-force-graph-2d` for 3D/2D constellation visualization, and Recharts for metrics and timelines.
+  - 15 comprehensive views built with modern UX: `@xyflow/react` for flow routing, `react-force-graph-2d` for constellation map visualization, and Recharts for metrics and timelines.
   - Reusable **Action Drawer** enabling seamless 4-step approvals across all screens.
   - Global error, loading, and empty state patterns with zero external CDN dependencies.
 - **Demo Target Application (`demo-shop`)**:
-  - A realistic e-commerce application built with Flask and SQLite, consuming Flagsmith flags to control checkout pipelines, payment gateways, and admin dashboards.
+  - A realistic e-commerce application built with FastAPI and SQLite, consuming Flagsmith flags to control checkout pipelines, payment gateways, and admin dashboards.
 - **Infrastructure & Testing**:
   - Docker Compose orchestrating Flagsmith, PostgreSQL, FlagAtlas Backend, Frontend, and Demo Shop.
-  - Comprehensive automated test suite: **32 backend/app tests** and **17 Playwright E2E UI tests** running headlessly in CI/CD.
+  - Comprehensive automated test suite: **41 backend and demo-shop tests**, **17 Playwright E2E UI tests**, and **54 offline architectural invariant tests** (with 207 live-daemon skips, 0 failures across the full 261-test suite).
 
 ---
 
@@ -90,7 +90,7 @@ FlagAtlas is architected as a modular, high-performance security platform:
 
 1. **Zero Secret Leaks**: All synthetic API keys and credentials are systematically masked (`sk_test_***`) across all API responses, logs, and frontend interfaces.
 2. **100% Free & Open-Source**: Zero paid services, zero external API keys, zero proprietary SDKs.
-3. **Rigorous Test Coverage**: 100% pass rate across 32 core backend/security tests and 17 end-to-end Playwright UI automation tests.
+3. **Rigorous Test Coverage**: 100% pass rate across 41 core backend/app tests and 17 end-to-end Playwright UI automation tests.
 4. **Hero Action Service Workflow**: Solved concurrent race conditions and drift conflicts during feature flag updates with canonical hash binding and live state verification.
 5. **Real Derived Data**: Replaced all static and mock values with real AST-derived code graphs, live Flagsmith Admin API entities, and real SQLite migration gatekeeper checks.
 
@@ -132,5 +132,7 @@ FlagAtlas is architected as a modular, high-performance security platform:
 ```bash
 docker compose up -d --build
 ```
+
+*(Note: Docker Compose configuration features multi-stage builds and healthchecks; native scripts above provide the verified local runtime on developer workstations).*
 
 Access the FlagAtlas dashboard at `http://127.0.0.1:5173` (or port 80 in Docker) with credentials `admin` / `FlagAtlasDemo2026!`.

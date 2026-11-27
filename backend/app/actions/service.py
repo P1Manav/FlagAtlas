@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import HTTPException, status
+import httpx
 
 from app.collector.client import FlagsmithAdminClient
 from app.db.ledger import append_ledger_entry
@@ -16,6 +17,26 @@ from app.db.session import get_connection
 from app.migrations_gatekeeper.checker import is_flag_migration_safe
 
 admin_client = FlagsmithAdminClient()
+
+
+def patch_feature_state(
+    env_api_key: str,
+    feature_state_id: int,
+    enabled: bool,
+    feature_state_value: Any = None,
+) -> dict[str, Any]:
+    """Execute raw Flagsmith featurestate PATCH write. Authorized exclusively in Action Service."""
+    with httpx.Client(base_url=admin_client.base_url, timeout=10.0) as client:
+        payload: dict[str, Any] = {"enabled": enabled}
+        if feature_state_value is not None:
+            payload["feature_state_value"] = feature_state_value
+        resp = client.patch(
+            f"/api/v1/environments/{env_api_key}/featurestates/{feature_state_id}/",
+            json=payload,
+            headers=admin_client._headers(),
+        )
+        resp.raise_for_status()
+        return resp.json()
 
 PREVIEW_TTL_SECONDS = 900.0  # 15 minutes TTL for previewed action diffs
 
@@ -291,7 +312,7 @@ def apply_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any]:
         # 3. Apply change to Flagsmith
         patch_ok = False
         try:
-            admin_client.patch_feature_state(
+            patch_feature_state(
                 env_api_key=env,
                 feature_state_id=fs_id,
                 enabled=after_state["enabled"],
@@ -418,7 +439,7 @@ def undo_action(action_id: str, username: str) -> dict[str, Any]:
             )
 
         # Revert in Flagsmith
-        admin_client.patch_feature_state(
+        patch_feature_state(
             env_api_key=env,
             feature_state_id=fs_id,
             enabled=before_state["enabled"],

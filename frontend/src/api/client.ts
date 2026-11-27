@@ -21,6 +21,8 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   const token = localStorage.getItem('flagatlas_token')
   const headers = new Headers(options.headers || {})
   headers.set('Content-Type', 'application/json')
+  headers.set('X-FlagAtlas-CSRF', '1')
+  headers.set('X-Requested-With', 'XMLHttpRequest')
   if (token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`)
   }
@@ -217,7 +219,7 @@ export const api = {
     return apiFetch('/api/incidents')
   },
 
-  // 3D Constellation
+  // Constellation Map
   async getConstellation(): Promise<{ nodes: any[]; links: any[] }> {
     return apiFetch('/api/constellation')
   },
@@ -244,7 +246,21 @@ export const api = {
 
   // Self Flags (Module toggles)
   async getSelfFlags(): Promise<Record<string, boolean>> {
-    return apiFetch('/api/self-flags')
+    const data = await apiFetch<any>('/api/self-flags')
+    const result: Record<string, boolean> = {}
+    if (data && typeof data === 'object') {
+      if (data.flags && typeof data.flags === 'object') {
+        for (const [k, v] of Object.entries(data.flags)) {
+          result[k] = typeof v === 'object' && v !== null ? (v as any).enabled !== false : Boolean(v)
+        }
+      }
+      for (const [k, v] of Object.entries(data)) {
+        if (k !== 'flags') {
+          result[k] = typeof v === 'object' && v !== null ? (v as any).enabled !== false : Boolean(v)
+        }
+      }
+    }
+    return result
   },
 
   // Collector Sync

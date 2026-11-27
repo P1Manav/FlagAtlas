@@ -139,25 +139,6 @@ class FlagsmithAdminClient:
             data = resp.json()
             return data.get("results", data) if isinstance(data, dict) else data
 
-    def patch_feature_state(
-        self,
-        env_api_key: str,
-        feature_state_id: int,
-        enabled: bool,
-        feature_state_value: Any = None,
-    ) -> dict[str, Any]:
-        with httpx.Client(base_url=self.base_url, timeout=10.0) as client:
-            payload: dict[str, Any] = {"enabled": enabled}
-            if feature_state_value is not None:
-                payload["feature_state_value"] = feature_state_value
-            resp = client.patch(
-                f"/api/v1/environments/{env_api_key}/featurestates/{feature_state_id}/",
-                json=payload,
-                headers=self._headers(),
-            )
-            resp.raise_for_status()
-            return resp.json()
-
     def get_feature_state(self, env_api_key: str, feature_state_id: int) -> dict[str, Any]:
         with httpx.Client(base_url=self.base_url, timeout=10.0) as client:
             resp = client.get(

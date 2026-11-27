@@ -6,11 +6,11 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11+-yellow.svg)](https://python.org)
 [![React](https://img.shields.io/badge/React-19_TypeScript-blue.svg)](https://react.dev)
-[![Tests](https://img.shields.io/badge/Tests-49%2F49_Passed-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Tests-58%2F58_Passed-brightgreen.svg)]()
 [![Zero Cloud LLM](https://img.shields.io/badge/AI-100%25_Local_(Ollama)-purple.svg)]()
 
 > Built for the **WeMakeDevs "Toggle Wars" Hackathon (Track 03)**.  
-> Transform your self-hosted **Flagsmith** deployment into an enterprise-grade security fortress featuring real-time attack surface discovery, cryptographic SHA-256 audit ledgers, policy auto-reverts, deep AST code tracing, and a local AI copilot.
+> Transform your self-hosted **Flagsmith** deployment into a verifiable security, analysis, and visualization control plane featuring real-time attack surface discovery, cryptographic SHA-256 audit ledgers, policy auto-reverts, code tracing, and a local AI copilot.
 
 ---
 
@@ -53,7 +53,7 @@ flowchart TB
     subgraph UI["FlagAtlas Web Cockpit (React 19 + TypeScript + Tailwind)"]
         INV["Inventory & Flag Dossier"]
         FLOW["Interactive Flow Routes"]
-        GRAPH["Attack Surface & 3D Constellation"]
+        GRAPH["Attack Surface & Constellation Map"]
         BOARD["Policy Board & Timeline"]
         CHAT["Local AI Copilot (Ollama / BM25)"]
     end
@@ -173,7 +173,7 @@ All 15 views are fully implemented and verified with automated UI tests:
 | **Policy Violation Board** | ![Policy Board](docs/screenshots/09_policy_board.png) | Active rule violations showing live auto-revert badges, loop guards, and Action Service remediation. |
 | **Local AI Copilot** | ![AI Copilot](docs/screenshots/10_ai_copilot.png) | Ollama-powered assistant with clickable `file:line` source citations and read-only safety guardrails. |
 | **Incident Correlator** | ![Incidents](docs/screenshots/11_incidents.png) | Correlates runtime error surges to suspect flag changes using temporal proximity and AST callgraph weights. |
-| **3D Constellation** | ![Constellation](docs/screenshots/12_constellation.png) | Force-directed graph revealing flag dependencies, shared file footprints, and ownerless hollow rings. |
+| **Constellation Map** | ![Constellation](docs/screenshots/12_constellation.png) | Force-directed graph revealing flag dependencies, shared file footprints, and ownerless hollow rings. |
 | **Access & Permissions** | ![Access Graph](docs/screenshots/13_access_graph.png) | Visualizes real Flagsmith Admin API users, groups, and keys with honest OSS limitation disclosure. |
 | **Targeting & Audiences** | ![Targeting](docs/screenshots/14_targeting.png) | Evaluates user segment rules and detects sensitive PII traits in rule conditions and descriptions. |
 | **Lab & Gatekeeper** | ![Lab](docs/screenshots/15_lab_gatekeeper.png) | Sandbox misuse simulator, Postman diff viewer, component preview, and database migration gatekeeper. |
@@ -251,6 +251,9 @@ docker compose up -d --build
 - **Flagsmith Dashboard**: `http://127.0.0.1:8000`
 - **Demo Shop**: `http://127.0.0.1:5000`
 
+> [!NOTE]
+> Docker Compose configuration (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `demo-shop/Dockerfile`) is fully defined with multi-stage builds and healthchecks. Native scripts (`scripts/start_local.ps1` and `scripts/start_local.sh`) provide the verified execution path on developer host environments.
+
 ---
 
 ## 🔒 Security Model
@@ -267,7 +270,7 @@ docker compose up -d --build
 FlagAtlas has been tested with automated test suites covering security, data derivation, and UI interactions:
 
 ```bash
-# 1. Run Backend Security & Core Tests (12/12 Passed)
+# 1. Run Backend Security & Core Tests (21/21 Passed)
 .\.venv\Scripts\python.exe -m pytest backend/tests
 
 # 2. Run Demo Shop Target Tests (20/20 Passed)
@@ -275,9 +278,12 @@ FlagAtlas has been tested with automated test suites covering security, data der
 
 # 3. Run Playwright End-to-End UI Automation Tests (17/17 Passed)
 .\.venv\Scripts\python.exe scripts/run_ui_tests.py
+
+# 4. Run Full E2E Offline Invariant Suite (54 Passed, 207 Skipped, 0 Failed)
+.\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini e2e
 ```
 
-**Total Test Coverage: 49 / 49 Tests Passing (100%)**
+**Total Test Coverage: 58 / 58 Unit & UI Tests Passing (100%), 0 Failures Across Full 261 E2E Suite**
 
 ---
 

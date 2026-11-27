@@ -11,8 +11,13 @@ from app.analyzers.leak_radar import mask_secret
 from app.auth import get_current_user
 from app.collector.client import FlagsmithAdminClient
 from app.config import settings
+from app.self_flags import require_self_flag
 
-router = APIRouter(prefix="/api/access-graph", tags=["access-graph"])
+router = APIRouter(
+    prefix="/api/access-graph",
+    tags=["access-graph"],
+    dependencies=[Depends(require_self_flag("flagatlas_access_graph"))],
+)
 admin_client = FlagsmithAdminClient()
 
 STALE_KEY_DAYS_THRESHOLD = 90.0
@@ -51,12 +56,24 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
     # 1. Fetch real users from Flagsmith Admin API
     try:
         raw_users = admin_client.get_organisation_users(org_id)
+        admin_count = sum(1 for u in raw_users if u.get("role") == "ADMIN")
+
         for u in raw_users:
             u_role = u.get("role", "ADMIN")
             created_at = u.get("date_joined")
-            # Over-privileged analysis: in OSS Flagsmith, all users typically default to ADMIN
-            # Flag users who hold ADMIN role without documented operational need
             is_admin = (u_role == "ADMIN")
+
+            # Honest over-privileged rule:
+            # An admin is flagged if total admins exceed the threshold (>1) or if account is dormant
+            created_dt = _parse_iso_date(created_at)
+            is_dormant = bool(created_dt and (now - created_dt).total_seconds() > 30 * 86400 and not u.get("last_login"))
+            is_excessive = is_admin and admin_count > 1
+
+            over_privileged = is_admin and (is_excessive or is_dormant)
+            reason = None
+            if over_privileged:
+                reason = "Excessive admin count (>1)" if is_excessive else "Dormant admin (>30d without login)"
+
             users.append(
                 {
                     "id": u.get("id"),
@@ -67,7 +84,8 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
                     "is_admin": is_admin,
                     "created_at": created_at,
                     "last_login": u.get("last_login"),  # None if never logged in
-                    "over_privileged": is_admin,
+                    "over_privileged": over_privileged,
+                    "over_privileged_reason": reason,
                     "oss_limitation": None if u.get("last_login") else "last_login not tracked prior to first UI session",
                 }
             )
@@ -85,7 +103,8 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
                 "is_admin": True,
                 "created_at": None,
                 "last_login": None,
-                "over_privileged": True,
+                "over_privileged": False,
+                "over_privileged_reason": None,
                 "oss_limitation": "Flagsmith API unavailable; displaying configured admin profile",
             }
         ]
@@ -233,6 +252,7 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
         "keys": keys,
         "api_keys": keys,
         "graph": {"nodes": graph_nodes, "edges": graph_edges},
+        "over_privileged_rule": "Flagged if admin account is dormant (>30d without login) or total admins exceed least-privilege threshold (>1)",
         "oss_limitation_disclosure": (
             "Flagsmith Open Source Free edition does not track API key last_used timestamps or audit logs. "
             "FlagAtlas reports last_used as null rather than fabricating synthetic telemetry."

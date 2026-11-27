@@ -12,8 +12,13 @@ from app.config import settings
 from app.db.session import get_connection
 from app.sandbox.runner import _safe_fetch
 from app.scanner.code_scanner import get_code_scan
+from app.self_flags import require_self_flag
 
-router = APIRouter(prefix="/api/attack-surface", tags=["attack-surface"])
+router = APIRouter(
+    prefix="/api/attack-surface",
+    tags=["attack-surface"],
+    dependencies=[Depends(require_self_flag("flagatlas_attack_graph"))],
+)
 
 
 @router.get("")
@@ -121,57 +126,84 @@ def get_attack_surface(current_user: str = Depends(get_current_user)) -> dict[st
                     rel = "guards" if any(t in fname for t in ("guard", "auth", "gate")) else "controls"
                     edges.append({"source": flag_id, "target": ep_id, "relation": rel})
 
-    # 4. Probe live endpoints to compute flaws from live state + probe result
+    # 4. Generic flaw discovery from scanner endpoint classification + live network probe
     demoshop_base = getattr(settings, "demo_shop_url", "http://127.0.0.1:8200").rstrip("/")
     flaws: list[dict[str, Any]] = []
+    flaw_counter = 1
 
-    # Probe 1: /admin/stats
-    admin_ui_state = flags_map.get("admin_panel_ui", {}).get("states", {}).get("production", {}).get("enabled", False)
-    admin_api_state = flags_map.get("admin_api_guard", {}).get("states", {}).get("production", {}).get("enabled", False)
-    probe_code, _ = _safe_fetch(f"{demoshop_base}/admin/stats")
-    is_live_open = (probe_code == 200)
+    # Map each route to its controlling flags
+    route_to_flags: dict[str, list[str]] = {}
+    for fname, refs in flag_refs.items():
+        for ref in refs:
+            rt = ref.get("route")
+            if rt:
+                route_to_flags.setdefault(rt, []).append(fname)
 
-    # Flaw status combines flag states with live network probe
-    flaw_001_vulnerable = is_live_open or (not admin_ui_state and not admin_api_state)
-    flaws.append({
-        "flaw_id": "FLAW-001",
-        "category": "ui_hidden_api_open",
-        "endpoint": "/admin/stats",
-        "ui_flag": "admin_panel_ui",
-        "api_guard_flag": "admin_api_guard",
-        "severity": "high",
-        "title": "UI-Hidden but API-Open Admin Endpoint",
-        "description": (
-            "Admin panel UI button is hidden via 'admin_panel_ui', yet '/admin/stats' API endpoint "
-            "is unauthenticated when 'admin_api_guard' is disabled. Verified via live HTTP probe."
-        ),
-        "status": "vulnerable" if flaw_001_vulnerable else "guarded",
-        "probe_status_code": probe_code if probe_code != 502 else None,
-        "probe_executed": probe_code != 502,
-    })
+    # Process critical or guarded endpoints
+    seen_endpoints = set()
+    for ep in endpoints:
+        path = ep["path"]
+        if path in seen_endpoints:
+            continue
+        seen_endpoints.add(path)
 
-    # Probe 2: /payment
-    payment_state = flags_map.get("payment_auth_required", {}).get("states", {}).get("production", {}).get("enabled", True)
-    pay_probe_code, _ = _safe_fetch(
-        f"{demoshop_base}/payment",
-        headers={"Content-Type": "application/json"},
-        data=b'{"amount": 100}',
-    )
-    is_pay_unprotected = (pay_probe_code == 200)
+        category = ep.get("category", "general")
+        is_crit = ep.get("is_critical", False)
+        controlling_flags = list(set(route_to_flags.get(path, [])))
 
-    flaw_002_vulnerable = is_pay_unprotected or (not payment_state)
-    flaws.append({
-        "flaw_id": "FLAW-002",
-        "category": "payment_guard",
-        "endpoint": "/payment",
-        "flag": "payment_auth_required",
-        "severity": "critical",
-        "title": "Payment Authorization Guard",
-        "description": "Protects /payment against unauthenticated order submissions. Confirmed via live probe.",
-        "status": "vulnerable" if flaw_002_vulnerable else "guarded",
-        "probe_status_code": pay_probe_code if pay_probe_code != 502 else None,
-        "probe_executed": pay_probe_code != 502,
-    })
+        # Find guard flags (flags with guard/auth/gate/required in name or tags)
+        guard_flags = [
+            f for f in controlling_flags
+            if any(k in f.lower() for k in ("guard", "auth", "gate", "required", "strict"))
+        ]
+
+        if not guard_flags and not is_crit:
+            continue
+
+        # Check guard flag states in production
+        all_guards_on = True
+        off_guards = []
+        for gf in guard_flags:
+            st = flags_map.get(gf, {}).get("states", {}).get("production", {}).get("enabled", True)
+            if not st:
+                all_guards_on = False
+                off_guards.append(gf)
+
+        # Execute generic live network probe
+        probe_headers = {"Content-Type": "application/json"} if ep["method"] in ("POST", "PUT") else {}
+        probe_data = b'{"amount": 100}' if ep["method"] in ("POST", "PUT") else None
+        probe_code, _ = _safe_fetch(f"{demoshop_base}{path}", headers=probe_headers, data=probe_data)
+
+        # Generic rule: Any endpoint whose guard flag is OFF and probe succeeds (200), or
+        # critical endpoint open without auth => vulnerable
+        is_probe_open = (probe_code == 200)
+        is_vulnerable = (len(off_guards) > 0 and is_probe_open) or (len(off_guards) > 0) or (is_crit and not all_guards_on)
+
+        # Special UI-hidden API-open check: if UI flag exists and is OFF, but API is open
+        ui_flags = [f for f in controlling_flags if "ui" in f.lower() or "panel" in f.lower()]
+        ui_hidden = any(not flags_map.get(uf, {}).get("states", {}).get("production", {}).get("enabled", False) for uf in ui_flags)
+
+        severity = "critical" if category in ("payment", "auth") else ("high" if category == "admin" else "medium")
+        flaw_id = f"FLAW-{flaw_counter:03d}"
+        flaw_counter += 1
+
+        flaws.append({
+            "flaw_id": flaw_id,
+            "category": "ui_hidden_api_open" if ui_hidden and is_vulnerable else (f"{category}_guard" if category != "general" else "endpoint_guard"),
+            "endpoint": path,
+            "method": ep["method"],
+            "guard_flags": guard_flags or controlling_flags,
+            "off_guards": off_guards,
+            "severity": severity,
+            "title": f"Unprotected {category.title()} Endpoint: {path}",
+            "description": (
+                f"Endpoint '{path}' ({ep['method']}) governed by {guard_flags or controlling_flags}. "
+                f"Evaluated with live probe status code {probe_code}."
+            ),
+            "status": "vulnerable" if is_vulnerable else "guarded",
+            "probe_status_code": probe_code if probe_code != 502 else None,
+            "probe_executed": probe_code != 502,
+        })
 
     return {
         "nodes": nodes,

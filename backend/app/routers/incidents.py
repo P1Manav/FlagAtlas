@@ -12,8 +12,13 @@ from pydantic import BaseModel
 from app.auth import get_current_user
 from app.db.session import get_connection
 from app.scanner.code_scanner import get_code_scan
+from app.self_flags import require_self_flag
 
-router = APIRouter(prefix="/api/incidents", tags=["incidents"])
+router = APIRouter(
+    prefix="/api/incidents",
+    tags=["incidents"],
+    dependencies=[Depends(require_self_flag("flagatlas_incidents"))],
+)
 
 CORRELATION_DISCLAIMER = (
     "All suspect rankings represent statistical, AST-derived, and temporal correlations, not definitive causality. "

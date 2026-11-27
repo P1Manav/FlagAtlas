@@ -10,8 +10,13 @@ from fastapi import APIRouter, Depends, Query
 from app.auth import get_current_user
 from app.db.session import get_connection
 from app.policy.engine import DISCLOSURE_TEXT, evaluate_policies, load_policy_config
+from app.self_flags import require_self_flag
 
-router = APIRouter(prefix="/api/policies", tags=["policies"])
+router = APIRouter(
+    prefix="/api/policies",
+    tags=["policies"],
+    dependencies=[Depends(require_self_flag("flagatlas_policy_engine"))],
+)
 
 
 def get_stored_violations(include_resolved: bool = True) -> list[dict[str, Any]]:

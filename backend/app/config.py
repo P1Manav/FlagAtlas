@@ -11,7 +11,7 @@ import bcrypt
 from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
-WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
+WORKSPACE_ROOT = Path(os.environ.get("WORKSPACE_ROOT", str(Path(__file__).resolve().parents[2]))).resolve()
 ENV_FILE = WORKSPACE_ROOT / ".env"
 
 LOCALHOST_ALLOWED_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "[::1]"})
@@ -98,9 +98,11 @@ class Settings(BaseSettings):
     flagatlas_poll_interval_seconds: int = 5
     flagatlas_sandbox_allowlist: str = "127.0.0.1,localhost"
 
+    flagatlas_cookie_secure: bool | None = None
+
     # Local AI
     ollama_base_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "qwen2.5:7b-instruct-q4_K_M"
+    ollama_model: str = "llama3.2:3b"
     flagatlas_enable_embeddings: bool = True
 
     model_config = {
@@ -112,6 +114,9 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_security(self) -> Settings:
         is_dev = self.flagatlas_env.lower() in ("dev", "development")
+
+        if self.flagatlas_cookie_secure is None:
+            self.flagatlas_cookie_secure = not is_dev
 
         # JWT Secret validation
         jwt_sec = (self.flagatlas_jwt_secret or "").strip()

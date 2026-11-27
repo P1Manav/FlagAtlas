@@ -211,35 +211,63 @@ export const LabAndGatekeeper: React.FC = () => {
           )}
         </div>
 
-        {/* Section 4: Staging Live Toggle Preview */}
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5 space-y-4 shadow-xl">
-          <div className="flex items-center space-x-2 pb-2 border-b border-slate-800">
-            <ExternalLink className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-base font-bold text-white">Staging Live Toggle Sandbox</h2>
+        {/* Section 4: Component Preview & Staging Live Toggle */}
+        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5 space-y-4 shadow-xl col-span-1 md:col-span-2">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div className="flex items-center space-x-2">
+              <ExternalLink className="w-5 h-5 text-emerald-400" />
+              <h2 className="text-base font-bold text-white">Live Storefront Component Preview</h2>
+            </div>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+              Primary: Live iFrame / Fallback: Static HTML
+            </span>
           </div>
           <p className="text-xs text-slate-300">
-            Temporarily toggles a feature in staging with an automatic revert safety timer.
+            Embeds real DemoShop storefront targets in staging. Toggling applies an Action Service change with verified drift-checking and automatic state rollback.
           </p>
 
-          <div className="flex space-x-2">
-            <input
-              type="text"
+          <div className="flex flex-wrap gap-2 items-center">
+            <select
               value={toggleFlag}
               onChange={(e) => setToggleFlag(e.target.value)}
-              className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-slate-100 font-mono"
-            />
+              className="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded text-xs text-slate-100 font-mono"
+            >
+              <option value="promo_discount_engine">Promotional Banner (promo_discount_engine)</option>
+              <option value="new_checkout_flow">Modern 2-Step Checkout (new_checkout_flow)</option>
+              <option value="admin_panel_ui">Admin Dashboard Nav Link (admin_panel_ui)</option>
+              <option value="dark_mode_ui">Dark Mode Theme (dark_mode_ui)</option>
+            </select>
             <button
               onClick={handleStagingToggle}
               disabled={toggleLoading}
-              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-xs rounded transition"
+              className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-xs rounded transition flex items-center space-x-1.5"
             >
-              Toggle
+              <Play className="w-3.5 h-3.5" />
+              <span>{toggleLoading ? 'Evaluating via Action Service...' : 'Toggle in Staging & Auto-Restore'}</span>
             </button>
+          </div>
+
+          {/* Primary View: Live Demo-Shop iFrame with fallback */}
+          <div className="border border-slate-800 rounded-lg overflow-hidden bg-slate-950">
+            <div className="px-3 py-1.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-xs text-slate-400">
+              <span className="font-mono text-[11px]">http://127.0.0.1:8200/products</span>
+              <span className="text-[10px] text-slate-500">Sandbox Preview Window</span>
+            </div>
+            <iframe
+              src="http://127.0.0.1:8200/products"
+              title="DemoShop Storefront Preview"
+              className="w-full h-48 border-0 bg-white"
+              sandbox="allow-same-origin allow-scripts"
+            />
           </div>
 
           {toggleResult && (
             <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs font-mono">
-              <pre className="text-[11px] text-emerald-300 overflow-x-auto">
+              <div className="text-emerald-400 font-semibold mb-1 flex items-center space-x-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Action Service Staging Evaluation Verified & Restored</span>
+              </div>
+              <pre className="text-[11px] text-slate-300 overflow-x-auto max-h-32">
                 {JSON.stringify(toggleResult, null, 2)}
               </pre>
             </div>

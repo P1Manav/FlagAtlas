@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.ai.service import ai_service
 from app.auth import get_current_user
+from app.self_flags import require_self_flag
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
 
@@ -23,7 +24,7 @@ def health() -> dict[str, Any]:
     return ai_service.check_health()
 
 
-@router.get("/suggestions")
+@router.get("/suggestions", dependencies=[Depends(require_self_flag("flagatlas_ai_chat"))])
 def suggestions(
     flag_name: str | None = None,
     current_user: str = Depends(get_current_user),
@@ -32,7 +33,7 @@ def suggestions(
     return {"suggestions": ai_service.suggest_improvements(flag_name=flag_name)}
 
 
-@router.post("/chat")
+@router.post("/chat", dependencies=[Depends(require_self_flag("flagatlas_ai_chat"))])
 def chat(req: ChatRequest, current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Provide grounded, read-only AI answers with file:line citations and template fallback."""
     q = (req.question or "").strip()

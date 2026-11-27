@@ -8,7 +8,7 @@ Every external component, Python package, database, and local AI model used by F
 |---|---|---|---|---|
 | Flagsmith (OSS) | `2.295.2` | `https://github.com/Flagsmith/flagsmith` / `docker.flagsmith.com/flagsmith/flagsmith:latest` | `BSD-3-Clause` | Self-hosted feature flag platform (strictly read-only sibling checkout in `flagsmith/`) |
 | PostgreSQL | `17.2` (Windows local binaries) / `15.5-alpine` (Docker) | `https://www.postgresql.org/` | `PostgreSQL` | Flagsmith relational datastore (local PGDATA isolated in `.runtime/pgdata/`) |
-| Ollama Model (`qwen2.5:7b-instruct-q4_K_M`) | `7b-instruct-q4_K_M` | `https://ollama.com/library/qwen2.5` | `Apache-2.0` | Local quantized instruct LLM for read-only explanations & suggestions (with deterministic template fallback) |
+| Ollama Model (`llama3.2:3b`) | `3b-instruct-q4_K_M` | `https://ollama.com/library/llama3.2` | `Llama3.2` | Local instruct LLM (~2.0 GB VRAM) for read-only explanations & suggestions (with deterministic template fallback) |
 
 ## 2. Direct Python Dependencies (`requirements.txt`, Python `3.11.9`)
 
@@ -23,13 +23,8 @@ Verified directly from installed `.venv` package metadata (`importlib.metadata`)
 | `pydantic-settings` | `2.16.3` | `https://pypi.org/project/pydantic-settings/2.16.3/` | `MIT` |
 | `python-dotenv` | `1.2.4` | `https://pypi.org/project/python-dotenv/1.2.4/` | `BSD-3-Clause` |
 | `pyyaml` | `6.0.4` | `https://pypi.org/project/PyYAML/6.0.4/` | `MIT` |
-| `tree-sitter` | `0.27.0` | `https://pypi.org/project/tree-sitter/0.27.0/` | `MIT` |
-| `tree-sitter-python` | `0.25.0` | `https://pypi.org/project/tree-sitter-python/0.25.0/` | `MIT` |
-| `tree-sitter-typescript` | `0.23.2` | `https://pypi.org/project/tree-sitter-typescript/0.23.2/` | `MIT` |
-| `tree-sitter-javascript` | `0.25.0` | `https://pypi.org/project/tree-sitter-javascript/0.25.0/` | `MIT` |
 | `detect-secrets` | `1.5.0` | `https://pypi.org/project/detect-secrets/1.5.0/` | `Apache-2.0` |
 | `rank-bm25` | `0.2.2` | `https://pypi.org/project/rank-bm25/0.2.2/` | `Apache-2.0` |
-| `sentence-transformers` | `6.3.0` | `https://pypi.org/project/sentence-transformers/6.3.0/` | `Apache-2.0` |
 | `pytest` | `9.2.0` | `https://pypi.org/project/pytest/9.2.0/` | `MIT` |
 | `pytest-asyncio` | `1.5.0` | `https://pypi.org/project/pytest-asyncio/1.5.0/` | `Apache-2.0` |
 | `jinja2` | `3.1.6` | `https://pypi.org/project/Jinja2/3.1.6/` | `BSD-3-Clause` |

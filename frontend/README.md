@@ -12,7 +12,7 @@ The web control plane for **FlagAtlas**, built with Vite, React 19, TypeScript, 
 - **Leak Radar**: Secret credential exposure detection across client and server keys with strictly masked values (`sk_test_***`).
 - **Policy Board**: Active rule violations showing live auto-revert badges, loop guards, and Action Service remediation.
 - **Local AI Copilot**: Ollama-powered assistant with clickable `file:line` source citations and read-only safety guardrails.
-- **3D Constellation**: Force-directed graph powered by `react-force-graph-2d` showing flag dependencies and ownerless rings.
+- **Constellation Map**: Force-directed graph powered by `react-force-graph-2d` showing flag dependencies and ownerless rings.
 
 ## Development
 

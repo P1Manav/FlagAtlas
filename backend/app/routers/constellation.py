@@ -1,4 +1,4 @@
-"""3D Constellation Graph Router: Derived Strictly from Real Relations (Dependencies, Shared Files/Endpoints, and Tags)."""
+"""Constellation Map Graph Router: Derived Strictly from Real Relations (Dependencies, Shared Files/Endpoints, and Tags)."""
 
 from __future__ import annotations
 
@@ -12,13 +12,18 @@ from app.auth import get_current_user
 from app.db.session import get_connection
 from app.policy.engine import load_policy_config
 from app.scanner.code_scanner import get_code_scan
+from app.self_flags import require_self_flag
 
-router = APIRouter(prefix="/api/constellation", tags=["constellation"])
+router = APIRouter(
+    prefix="/api/constellation",
+    tags=["constellation"],
+    dependencies=[Depends(require_self_flag("flagatlas_constellation_3d"))],
+)
 
 
 @router.get("")
 def get_constellation(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
-    """Return 3D/2D force-directed constellation graph with risk coloring and real evidence-based relations only."""
+    """Return 2D force-directed constellation graph with risk coloring and real evidence-based relations only."""
     conn = get_connection()
     try:
         cur = conn.cursor()

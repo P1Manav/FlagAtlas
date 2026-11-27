@@ -12,17 +12,84 @@ from app.analyzers.leak_radar import sanitize_data
 from app.analyzers.risk_analyzer import evaluate_flag_risk
 from app.auth import get_current_user
 from app.collector.client import FlagsmithAdminClient
+from app.config import settings
 from app.db.session import get_connection
 from app.scanner.code_scanner import get_code_scan
+from app.self_flags import (
+    CANONICAL_SELF_FLAGS,
+    is_self_flag_enabled,
+    set_self_flag_state,
+)
 
 router = APIRouter(prefix="/api", tags=["flags"])
 admin_client = FlagsmithAdminClient()
 
-KNOWN_DEPENDENCIES = {
+# Static fallback labeled clearly if neither Flagsmith dependencies API nor Policy Engine rules return dependencies
+KNOWN_DEPENDENCIES_FALLBACK: dict[str, list[dict[str, Any]]] = {
     "promo_discount_engine": [{"flag": "new_checkout_flow", "reason": "Requires new checkout flow for calculation"}],
     "new_checkout_flow": [{"flag": "order_ledger_v2_migration", "reason": "Requires partitioned database schema"}],
     "order_ledger_v2_migration": [],
 }
+
+
+def get_resolved_dependencies(
+    feature_name: str,
+    feature_id: int | None = None,
+    env_key: str | None = None,
+) -> list[dict[str, Any]]:
+    """Derive dependencies from Flagsmith Admin API, Policy Engine rules, or fallback."""
+    deps: list[dict[str, Any]] = []
+
+    # 1. Flagsmith dependencies API
+    target_env = env_key or settings.flagsmith_prod_env_key or settings.flagsmith_dev_env_key
+    if feature_id and target_env:
+        try:
+            api_deps = admin_client.get_feature_dependencies(target_env, int(feature_id))
+            for d in api_deps:
+                dep_feat = d.get("depends_on_feature", {})
+                d_name = dep_feat.get("name") if isinstance(dep_feat, dict) else str(dep_feat)
+                if d_name:
+                    deps.append({
+                        "flag": d_name,
+                        "reason": f"Flagsmith API dependency ({d.get('rule', 'ACTIVE')})",
+                        "source": "flagsmith_api",
+                    })
+        except Exception:
+            pass
+
+    # 2. Derive from Policy Engine requires_flag / invalid_state rules
+    try:
+        from app.policy.engine import load_policy_config
+        rules = load_policy_config().get("rules", [])
+        for p in rules:
+            if p.get("flag") == feature_name and p.get("requires"):
+                req_flag = p["requires"]
+                if not any(x["flag"] == req_flag for x in deps):
+                    deps.append({
+                        "flag": req_flag,
+                        "reason": f"Policy rule {p.get('id', '')}: requires {req_flag}",
+                        "source": "policy_rule",
+                    })
+            if p.get("rule_type") == "invalid_state" and p.get("flag") == feature_name and p.get("prerequisite"):
+                prereq = p["prerequisite"]
+                if not any(x["flag"] == prereq for x in deps):
+                    deps.append({
+                        "flag": prereq,
+                        "reason": f"Policy invalid-state rule {p.get('id', '')}: requires {prereq}",
+                        "source": "policy_rule",
+                    })
+    except Exception:
+        pass
+
+    # 3. Labelled fallback if neither API nor policies returned dependencies
+    if not deps and feature_name in KNOWN_DEPENDENCIES_FALLBACK:
+        for fallback_dep in KNOWN_DEPENDENCIES_FALLBACK[feature_name]:
+            deps.append({
+                **fallback_dep,
+                "source": "static_fallback",
+            })
+
+    return deps
 
 
 @router.get("/flags")
@@ -75,7 +142,7 @@ def list_flags(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
                 age_days = 0.0
 
         refs = flag_refs.get(name, [])
-        deps = KNOWN_DEPENDENCIES.get(name, [])
+        deps = get_resolved_dependencies(name, fid)
 
         risk_eval = evaluate_flag_risk(
             flag_name=name,
@@ -172,7 +239,7 @@ def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)
 
     scan = get_code_scan()
     refs = scan.get("flag_refs", {}).get(name, [])
-    deps = KNOWN_DEPENDENCIES.get(name, [])
+    deps = get_resolved_dependencies(name, fid)
 
     risk_eval = evaluate_flag_risk(
         flag_name=name,
@@ -236,16 +303,8 @@ def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)
 def get_self_flags(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Return control flags for FlagAtlas itself, synced live from Flagsmith self-flags project."""
     flags: dict[str, Any] = {
-        "flagatlas_leak_radar": {"enabled": True, "value": None},
-        "flagatlas_policy_engine": {"enabled": True, "value": None},
-        "flagatlas_flow_routes": {"enabled": True, "value": None},
-        "flagatlas_attack_graph": {"enabled": True, "value": None},
-        "flagatlas_ai_chat": {"enabled": True, "value": None},
-        "flagatlas_incidents": {"enabled": True, "value": None},
-        "flagatlas_constellation_3d": {"enabled": True, "value": None},
-        "flagatlas_access_graph": {"enabled": True, "value": None},
-        "flagatlas_targeting_check": {"enabled": True, "value": None},
-        "flagatlas_sandbox_lab": {"enabled": True, "value": None},
+        name: {"enabled": is_self_flag_enabled(name), "value": None}
+        for name in CANONICAL_SELF_FLAGS
     }
 
     try:
@@ -260,14 +319,17 @@ def get_self_flags(current_user: str = Depends(get_current_user)) -> dict[str, A
                     feat = st.get("feature") or {}
                     fname = feat.get("name") if isinstance(feat, dict) else st.get("feature_name")
                     if fname and fname in flags:
+                        is_en = bool(st.get("enabled", False))
+                        set_self_flag_state(fname, is_en)
                         flags[fname] = {
-                            "enabled": bool(st.get("enabled", False)),
+                            "enabled": is_en,
                             "value": st.get("feature_state_value"),
                         }
     except Exception:
         pass
 
+    bool_map = {k: v["enabled"] for k, v in flags.items()}
     return {
         "flags": flags,
-        **flags,
+        **bool_map,
     }

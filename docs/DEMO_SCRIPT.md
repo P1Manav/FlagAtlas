@@ -103,7 +103,7 @@ A precise, high-impact demonstration walkthrough for **FlagAtlas** — the secur
 ### 2:50 - 3:00 | Constellation, Honest OSS Limits & Closing
 - **On Screen**: Navigate to `/constellation` and `/access`.
 - **Spoken**:
-  > *"Finally, our 3D Constellation reveals flag clustering, shared file risks, and ownerless rings. On the Access Graph, we display real Flagsmith Admin API groups and roles, with an honest callout of OSS limits like the absence of key `last_used` timestamps.*
+  > *"Finally, our Constellation Map reveals flag clustering, shared file risks, and ownerless rings. On the Access Graph, we display real Flagsmith Admin API groups and roles, with an honest callout of OSS limits like the absence of key `last_used` timestamps.*
   >
   > *FlagAtlas transforms self-hosted Flagsmith into an enterprise-grade, cryptographically audited, and visually intelligent control plane. 100% free, open-source, and local. Thank you!"*
 
@@ -115,7 +115,7 @@ For lightning presentations or fast video reviews:
 
 | Timestamp | Screen | Key Dialogue / Soundbite | Action |
 |---|---|---|---|
-| **0:00 - 0:15** | `/login` & `/inventory` | *"FlagAtlas turns self-hosted Flagsmith into a security fortress. 20 flags tracked with AST-driven risk scoring."* | Log in; filter inventory; click `payment_auth_required`. |
+| **0:00 - 0:15** | `/login` & `/inventory` | *"FlagAtlas turns self-hosted Flagsmith into a verifiable security control plane. 20 flags tracked with AST-driven risk scoring."* | Log in; filter inventory; click `payment_auth_required`. |
 | **0:15 - 0:35** | Action Drawer | *"The Action Service is our sole authorized writer: Preview diff, approve SHA-256 hash, apply with drift check, and safe undo."* | Toggle flag; approve diff hash; apply; verify live state. |
 | **0:35 - 0:50** | `/flow` & `/attack-surface` | *"Flow Routes and Attack Surface map real code endpoints to flags, detecting UI-hidden yet API-open vulnerabilities."* | Toggle simulated override; point out flawed `/admin/stats`. |
 | **0:50 - 1:05** | `/timeline` & `/leaks` | *"OSS Flagsmith has no audit log. We built a SHA-256 hash-chained ledger. Watch us mathematically verify the chain."* | Click **Verify Ledger Chain** (valid!); show masked keys on Leak Radar. |

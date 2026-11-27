@@ -11,8 +11,13 @@ from app.analyzers.targeting_analyzer import analyze_segment_targeting
 from app.auth import get_current_user
 from app.collector.client import FlagsmithAdminClient
 from app.config import settings
+from app.self_flags import require_self_flag
 
-router = APIRouter(prefix="/api/targeting", tags=["targeting"])
+router = APIRouter(
+    prefix="/api/targeting",
+    tags=["targeting"],
+    dependencies=[Depends(require_self_flag("flagatlas_targeting_check"))],
+)
 admin_client = FlagsmithAdminClient()
 
 SEEDED_SEGMENTS = [

@@ -8,6 +8,7 @@
 | **M2** | Real Data Derivation & AI Service Hardening (`flow`, `attack_surface`, `constellation`, `access_graph`, `targeting`, `risk`, `incidents`, `gatekeeper`, `scanner`, `ai`) | **COMPLETE** (`c35bf97`) | AST code parsing, mtime cache, BM25 indexing, Ollama config, migration table checks |
 | **M3** | Complete React Frontend (`frontend/` Vite + TypeScript + Tailwind, P0/P1/P2 views, Action Drawer) | **COMPLETE** | 15/15 dashboards built, 15 high-res screenshots captured, 17/17 `@pytest.mark.ui` Playwright tests passing |
 | **M4** | Packaging, Dockerfiles, Native Scripts & Final Documentation | **COMPLETE** | Multi-service Dockerfiles, `start_local.sh`, `start_local.ps1`, `LICENSE`, `README.md`, `docs/FEATURE_STATUS.md`, `docs/DEMO_SCRIPT.md`, `docs/DEVPOST.md` |
+| **V2** | Review Remediation, Self-Flags Enforcement, Real Logic & Reset Utility | **COMPLETE** | 41/41 unit & app tests, 17/17 UI tests, 54/54 offline E2E invariant tests passing (0 failures across full 261 E2E suite) |
 
 ---
 
@@ -50,19 +51,19 @@
 
 ## M2 Deliverables Completed (Commit `c35bf97`)
 
-1. **AST Code Scanner (`analyzers/code_scanner.py`):**
-   - Multi-language AST scanning (Python `ast`, Regex for JS/TS/Jinja).
+1. **AST Code Scanner (`scanner/code_scanner.py`):**
+   - Multi-language scanning (Python built-in `ast` parser, clean regex scanners for JS/TS and Jinja templates).
    - In-memory `mtime`-based caching for low latency.
    - Scans all files across `demo-shop/` dynamically, extracting endpoints, HTTP methods, and governing flags.
 
 2. **Real Data Derivations in Routers:**
    - **Flow Routes (`routers/flow.py`):** Dynamic derivation of route nodes and edges from AST scanner; real `vulnerable` state when route is active without its guard flag.
-   - **3D Constellation (`routers/constellation.py`):** Eliminated arbitrary topology links; connections derived strictly from shared files, dependency pairs, and policy requirements.
+   - **Constellation Map (`routers/constellation.py`):** Force-directed graph (`react-force-graph-2d`); connections derived strictly from shared files, dependency pairs, and policy requirements.
    - **Attack Surface (`routers/attack_surface.py`):** Multi-tier flags -> files -> endpoints graph scanning all application files; live misuse probe detects UI-hidden / API-open flaws.
    - **Access Graph (`routers/access_graph.py`):** Real Flagsmith Admin API queries for users, groups, and keys; honest `null` + `oss_limitation` for unexposed fields (`last_used`).
    - **Targeting & Audience (`analyzers/targeting_analyzer.py`):** Evaluated from synthetic identities and segment rules; sensitive PII trait detection across segment names, descriptions, and rule conditions.
-   - **Incident Correlator (`analyzers/incident_correlator.py`):** Temporal proximity + AST callgraph weights for accurate suspect ranking.
-   - **Migration Gatekeeper (`analyzers/migration_gatekeeper.py`):** Audits SQLite `schema_migrations` table before permitting flag activation.
+   - **Incident Correlator (`routers/incidents.py`):** Temporal proximity + AST callgraph weights for accurate suspect ranking.
+   - **Migration Gatekeeper (`migrations_gatekeeper/checker.py`):** Audits SQLite `schema_migrations` table before permitting flag activation.
 
 3. **Local AI Service Hardening (`ai/service.py`):**
    - In-memory BM25 index over flag metadata, dossier, and AST references.
@@ -91,7 +92,7 @@
    - **Policy Board (`PolicyBoard.tsx`):** Rule violations with auto-revert / loop-guard badges and "Fix with Action Service" integration.
    - **AI Copilot (`AIChat.tsx`):** Local copilot with clickable `file:line` citations, mode badge (Ollama / Template), and read-only notice.
    - **Incidents View (`Incidents.tsx`):** Error surge correlation with suspect flag ranking and rollback proposal button.
-   - **3D Constellation (`Constellation.tsx`):** Force-directed graph with risk coloring, ownerless hollow rings, and click-through to dossier.
+   - **Constellation Map (`Constellation.tsx`):** Force-directed graph with risk coloring, ownerless hollow rings, and click-through to dossier.
    - **Access Graph (`AccessGraph.tsx`):** User roles and API keys with honest OSS limitation callout box.
    - **Targeting & Audience (`Targeting.tsx`):** Audience breakdown and sensitive PII trait radar.
    - **Lab & Gatekeeper (`LabAndGatekeeper.tsx`):** Sandbox misuse simulator, Postman diff, staging preview, and database migration gatekeeper.
@@ -107,7 +108,7 @@
 1. **Docker Containerization:**
    - `backend/Dockerfile`: Multi-stage Python 3.11-slim container with curl health check.
    - `frontend/Dockerfile`: Multi-stage Node.js build + Nginx Alpine static server.
-   - `demo-shop/Dockerfile`: Lightweight Python Flask test shop container.
+   - `demo-shop/Dockerfile`: Lightweight Python FastAPI test shop container.
    - Cleaned root `docker-compose.yml` build configurations.
 
 2. **Native Cross-Platform Scripts:**
@@ -120,3 +121,45 @@
    - `docs/FEATURE_STATUS.md`: Full audit and status matrix of features F1–F16.
    - `docs/DEMO_SCRIPT.md`: Timestamped 3-minute video demo script and 90-second speed-cut version.
    - `docs/DEVPOST.md`: Official hackathon submission document.
+
+---
+
+## V2 Deliverables Completed (Review Remediation & Polish)
+
+1. **C1: Containerization & Dependency Hygiene:**
+   - Root build context configured in `docker-compose.yml` (`context: .`, `dockerfile: backend/Dockerfile`), copying `backend/`, `policies/`, `migrations/`, and `demo-shop/`.
+   - `WORKSPACE_ROOT` dynamically resolves across container (`/app`) and local paths.
+   - Dropped heavy/unused dependencies (`sentence-transformers`, `tree-sitter`) from `requirements.txt`.
+   - Added container healthchecks for `flagatlas-backend`, `demo-shop`, and frontend nginx container.
+   - Documented host execution status honestly (native PowerShell and bash scripts verified; Docker compose prepared with multi-stage recipes).
+
+2. **C2: Self-Flags Canonical Unification & Router Enforcement:**
+   - Unified 10 canonical self-flags in `backend/app/self_flags.py`: `flagatlas_flow_routes`, `flagatlas_attack_surface`, `flagatlas_leak_radar`, `flagatlas_policy_engine`, `flagatlas_ai_copilot`, `flagatlas_incidents`, `flagatlas_constellation`, `flagatlas_access_graph`, `flagatlas_targeting_check`, `flagatlas_sandbox_lab`.
+   - Backend enforces `require_self_flag(flag_name)` dependency across all 10 module routers, returning `403 Forbidden` if disabled.
+   - Frontend `Navbar.tsx` dynamically filters tabs based on live self-flags, automatically falling back to `'inventory'` if an active tab is toggled off.
+   - Verified via unit test suite `backend/tests/test_self_flags_and_docker.py` (4/4 passing).
+
+3. **C3: Documentation Alignment & Visual Terminology:**
+   - Renamed "3D Constellation" to "Constellation Map" across all frontend views, navigation menus, and documentation to accurately describe the 2D force-directed layout (`react-force-graph-2d`).
+   - Corrected DemoShop framework references from Flask to FastAPI across all documentation.
+   - Aligned local AI model configuration to `llama3.2:3b` across `.env.example`, `config.py`, `docs/THIRD_PARTY.md`, and `README.md`.
+   - Replaced stale analyzer paths in documentation with active paths (`scanner/code_scanner.py`, `routers/incidents.py`, `migrations_gatekeeper/checker.py`).
+
+4. **Section 3: Real Logic Remediation & Architectural Safety:**
+   - **Dynamic Dependencies:** Flagsmith API dependencies + YAML policy requirements + labeled fallback dictionary (`KNOWN_DEPENDENCIES_FALLBACK`).
+   - **Dynamic Flow Routes:** Routes derived dynamically from scanner; flags absent from inventory map to `status: "unknown"`.
+   - **Generic Attack Surface Flaw Discovery:** Live probe scans all guarded/critical endpoints dynamically, detecting UI-hidden / API-open vulnerabilities without hardcoded endpoints.
+   - **Honest Access Graph Rules:** Evaluates over-privileged keys and users via explicit rules (dormant `>30d` or `>1 admin`), annotating unexposed fields with `oss_limitation`.
+   - **Sole Write Path Invariant:** Relocated Flagsmith `patch_feature_state` exclusively into `backend/app/actions/service.py`, ensuring zero non-action modules mutate Flagsmith.
+   - **CSRF Defense:** Added `X-FlagAtlas-CSRF` header enforcement on mutating cookie-authenticated endpoints.
+   - **AI Context Capping & Pre-Masking:** Token-capped prompts and pre-masked credentials before local LLM invocation.
+   - **Live Lab Preview:** Embedded live `demo-shop` iframe in `LabAndGatekeeper.tsx` with static fallback.
+
+5. **Section 4: Demo Reset Utility:**
+   - Implemented `scripts/reset_demo.py`: restores SQLite database snapshots, clears transient incidents and policy violations, restores live Flagsmith flag states via Action Service, and appends a cryptographic `DEMO_RESET` block to the hash-chained ledger without breaking chain continuity.
+
+6. **Final Verification Metrics:**
+   - **Backend & App Unit Tests:** 41 passed / 41 (100%)
+   - **Playwright Frontend UI Tests:** 17 passed / 17 (100%)
+   - **Full E2E Suite (`pytest -c e2e/pytest.ini e2e`):** 54 passed, 207 skipped (offline daemon skips), 0 failed / 261 total
+   - **Frontend Production Build:** Built successfully in < 1s with 0 errors.

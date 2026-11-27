@@ -72,19 +72,32 @@ export const Navbar: React.FC<NavbarProps> = ({
     // P0
     { id: 'inventory', label: 'Inventory', icon: SlidersHorizontal },
     { id: 'flow', label: 'Flow Routes', icon: GitFork, flagKey: 'flagatlas_flow_routes' },
-    { id: 'attack', label: 'Attack Surface', icon: Shield, flagKey: 'flagatlas_attack_surface' },
+    { id: 'attack', label: 'Attack Surface', icon: Shield, flagKey: 'flagatlas_attack_graph' },
     { id: 'timeline', label: 'Change Timeline', icon: Layers },
     { id: 'leaks', label: 'Leak Radar', icon: Radio, flagKey: 'flagatlas_leak_radar' },
-    { id: 'policies', label: 'Policy Board', icon: FileCheck2 },
+    { id: 'policies', label: 'Policy Board', icon: FileCheck2, flagKey: 'flagatlas_policy_engine' },
     // P1
-    { id: 'ai', label: 'AI Copilot', icon: Cpu, flagKey: 'flagatlas_ai_copilot' },
-    { id: 'incidents', label: 'Incidents', icon: Flame },
-    { id: 'constellation', label: '3D Constellation', icon: Globe2, flagKey: 'flagatlas_3d_constellation' },
-    { id: 'access', label: 'Access Graph', icon: Users2 },
-    { id: 'targeting', label: 'Targeting', icon: Target },
+    { id: 'ai', label: 'AI Copilot', icon: Cpu, flagKey: 'flagatlas_ai_chat' },
+    { id: 'incidents', label: 'Incidents', icon: Flame, flagKey: 'flagatlas_incidents' },
+    { id: 'constellation', label: 'Constellation Map', icon: Globe2, flagKey: 'flagatlas_constellation_3d' },
+    { id: 'access', label: 'Access Graph', icon: Users2, flagKey: 'flagatlas_access_graph' },
+    { id: 'targeting', label: 'Targeting', icon: Target, flagKey: 'flagatlas_targeting_check' },
     // P2
-    { id: 'lab', label: 'Preview & Lab', icon: FlaskConical },
+    { id: 'lab', label: 'Preview & Lab', icon: FlaskConical, flagKey: 'flagatlas_sandbox_lab' },
   ]
+
+  // Fallback to inventory if the currently active tab's self-flag is toggled off
+  useEffect(() => {
+    const activeItem = navItems.find((item) => item.id === activeTab)
+    if (activeItem?.flagKey && selfFlags[activeItem.flagKey] === false) {
+      onSelectTab('inventory')
+    }
+  }, [selfFlags, activeTab, onSelectTab])
+
+  const visibleNavItems = navItems.filter((item) => {
+    if (!item.flagKey) return true
+    return selfFlags[item.flagKey] !== false
+  })
 
   return (
     <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
@@ -158,10 +171,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Navigation Tabs Bar */}
       <div className="border-t border-slate-800 bg-slate-950/60 overflow-x-auto scrollbar-none">
         <div className="max-w-7xl mx-auto px-4 flex space-x-1">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon
             const isActive = activeTab === item.id
-            const isSelfFlagDisabled = item.flagKey && selfFlags[item.flagKey] === false
 
             return (
               <button
@@ -175,11 +187,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-cyan-400' : 'text-slate-500'}`} />
                 <span>{item.label}</span>
-                {isSelfFlagDisabled && (
-                  <span className="text-[9px] px-1 bg-amber-950 text-amber-300 rounded border border-amber-800">
-                    Off
-                  </span>
-                )}
               </button>
             )
           })}

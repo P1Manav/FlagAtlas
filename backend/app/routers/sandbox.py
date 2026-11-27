@@ -9,8 +9,13 @@ from pydantic import BaseModel
 
 from app.auth import get_current_user
 from app.sandbox.runner import run_sandbox_postman, run_sandbox_test
+from app.self_flags import require_self_flag
 
-router = APIRouter(prefix="/api/sandbox", tags=["sandbox"])
+router = APIRouter(
+    prefix="/api/sandbox",
+    tags=["sandbox"],
+    dependencies=[Depends(require_self_flag("flagatlas_sandbox_lab"))],
+)
 
 
 class SandboxRunRequest(BaseModel):
