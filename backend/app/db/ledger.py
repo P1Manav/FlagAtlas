@@ -51,9 +51,12 @@ def append_ledger_entry(
     else:
         conn = get_connection()
         close_when_done = True
+    started_tx = False
     try:
         # Wrap append in BEGIN IMMEDIATE to prevent race conditions and chain forking
-        conn.execute("BEGIN IMMEDIATE")
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+            started_tx = True
         cur = conn.cursor()
         cur.execute("SELECT seq, entry_hash FROM ledger ORDER BY seq DESC LIMIT 1")
         last_row = cur.fetchone()
@@ -87,7 +90,8 @@ def append_ledger_entry(
             """,
             (LEDGER_VERSION, seq, ts, event_type, actor, environment, flag_name, details_str, prev_hash, entry_hash),
         )
-        conn.commit()
+        if close_when_done or started_tx:
+            conn.commit()
         entry_id = cur.lastrowid
         return {
             "id": entry_id,
@@ -103,7 +107,8 @@ def append_ledger_entry(
             "entry_hash": entry_hash,
         }
     except Exception:
-        conn.rollback()
+        if close_when_done or started_tx:
+            conn.rollback()
         raise
     finally:
         if close_when_done:
@@ -143,16 +148,32 @@ def get_ledger_entries(limit: int = 1000, ascending: bool = True) -> list[dict[s
         conn.close()
 
 
-def verify_ledger_chain() -> dict[str, Any]:
+def verify_ledger_chain(db_path: str | None = None) -> dict[str, Any]:
     """Verify cryptographic SHA-256 chain linkage and content integrity across all columns."""
-    conn = get_connection()
+    import sqlite3
+    if db_path:
+        conn = sqlite3.connect(db_path, timeout=20.0)
+        conn.row_factory = sqlite3.Row
+    else:
+        conn = get_connection()
+    now_iso = datetime.now(timezone.utc).isoformat()
     try:
         cur = conn.cursor()
         cur.execute("SELECT * FROM ledger ORDER BY seq ASC")
         rows = cur.fetchall()
         if not rows:
-            return {"valid": True, "count": 0, "head": None}
+            return {
+                "valid": True,
+                "count": 0,
+                "total_entries": 0,
+                "head": None,
+                "head_hash": "",
+                "genesis_hash": GENESIS_HASH,
+                "message": "Ledger is empty (0 entries).",
+                "verified_at": now_iso,
+            }
 
+        genesis_entry_hash = rows[0]["entry_hash"]
         expected_prev = GENESIS_HASH
         for idx, row in enumerate(rows):
             seq = row["seq"]
@@ -169,10 +190,17 @@ def verify_ledger_chain() -> dict[str, Any]:
             version = row["version"] if "version" in row_keys else LEDGER_VERSION
 
             if prev_hash != expected_prev:
+                msg = f"Chain link broken at seq {seq}: prev_hash={prev_hash} != expected={expected_prev}"
                 return {
                     "valid": False,
-                    "error": f"Chain link broken at seq {seq}: prev_hash={prev_hash} != expected={expected_prev}",
+                    "error": msg,
+                    "message": msg,
                     "broken_at_seq": seq,
+                    "count": len(rows),
+                    "total_entries": len(rows),
+                    "genesis_hash": genesis_entry_hash,
+                    "head_hash": expected_prev,
+                    "verified_at": now_iso,
                 }
 
             recomputed = compute_entry_hash(
@@ -192,14 +220,30 @@ def verify_ledger_chain() -> dict[str, Any]:
                 legacy_payload = f"{seq}:{prev_hash}:{event_type}:{actor}:{details_str}"
                 legacy_hash = hashlib.sha256(legacy_payload.encode("utf-8")).hexdigest()
                 if legacy_hash != entry_hash:
+                    msg = f"Block content tampered at seq {seq}: computed={recomputed} != recorded={entry_hash}"
                     return {
                         "valid": False,
-                        "error": f"Block content tampered at seq {seq}: computed={recomputed} != recorded={entry_hash}",
+                        "error": msg,
+                        "message": msg,
                         "broken_at_seq": seq,
+                        "count": len(rows),
+                        "total_entries": len(rows),
+                        "genesis_hash": genesis_entry_hash,
+                        "head_hash": expected_prev,
+                        "verified_at": now_iso,
                     }
 
             expected_prev = entry_hash
 
-        return {"valid": True, "count": len(rows), "head": expected_prev}
+        return {
+            "valid": True,
+            "count": len(rows),
+            "total_entries": len(rows),
+            "head": expected_prev,
+            "head_hash": expected_prev,
+            "genesis_hash": genesis_entry_hash,
+            "message": f"All {len(rows)} ledger blocks verified cleanly from genesis to head.",
+            "verified_at": now_iso,
+        }
     finally:
         conn.close()

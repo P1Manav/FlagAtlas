@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
+import { PageHelpButton } from '../components/HelpAndGlossary'
 import {
   Target,
   AlertTriangle,
@@ -48,13 +49,16 @@ export const Targeting: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={loadTargeting}
-          className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
-          <span>Re-evaluate Segments</span>
-        </button>
+        <div className="flex items-center space-x-2">
+          <PageHelpButton tabId="targeting" />
+          <button
+            onClick={loadTargeting}
+            className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
+            <span>Re-evaluate Segments</span>
+          </button>
+        </div>
       </div>
 
       {/* Sensitive Trait Scanner Hero Alert */}
@@ -87,7 +91,13 @@ export const Targeting: React.FC = () => {
         ) : (
           <div className="p-4 bg-emerald-950/30 border border-emerald-900 rounded-lg text-emerald-300 text-xs">
             <CheckCircle2 className="w-4 h-4 inline mr-1" />
-            <span>Zero sensitive PII traits (SSN, medical, salary, etc.) detected in targeting rules.</span>
+            <span>
+              Zero sensitive PII traits detected in targeting rules. Open{' '}
+              <a href="http://127.0.0.1:8200/lab" target="_blank" rel="noopener noreferrer" className="underline text-cyan-300">
+                Scenario Lab
+              </a>{' '}
+              and run Scenario 6 to add a sensitive demographic segment.
+            </span>
           </div>
         )}
       </div>

@@ -10,6 +10,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import { api } from '../api/client'
 import type { FlowNode, FlowEdge } from '../types'
+import { PageHelpButton } from '../components/HelpAndGlossary'
 import { GitFork, RotateCcw, AlertTriangle, ShieldCheck, ShieldAlert, Sparkles } from 'lucide-react'
 
 export const FlowRoutes: React.FC = () => {
@@ -141,15 +142,18 @@ export const FlowRoutes: React.FC = () => {
           </p>
         </div>
 
-        {Object.keys(simulatedOverrides).length > 0 && (
-          <button
-            onClick={loadFlow}
-            className="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs rounded transition flex items-center space-x-1.5 shadow"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Simulation ({Object.keys(simulatedOverrides).length} overrides active)</span>
-          </button>
-        )}
+        <div className="flex items-center space-x-2">
+          <PageHelpButton tabId="flow" />
+          {Object.keys(simulatedOverrides).length > 0 && (
+            <button
+              onClick={loadFlow}
+              className="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs rounded transition flex items-center space-x-1.5 shadow"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Simulation ({Object.keys(simulatedOverrides).length} overrides active)</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Legend Bar */}

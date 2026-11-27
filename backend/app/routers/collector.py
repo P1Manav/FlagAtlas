@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -14,6 +15,7 @@ from app.auth import get_current_user
 from app.collector.collector import sync_flagsmith_state
 from app.config import settings
 from app.policy.engine import evaluate_policies
+from app.self_flags import refresh_self_flags
 
 router = APIRouter(prefix="/api", tags=["collector"])
 
@@ -41,8 +43,10 @@ def check_replay_attack(payload_hash: str) -> bool:
 def trigger_sync(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Manually poll Flagsmith Admin API, diff states, update ledger, and evaluate policies."""
     res = sync_flagsmith_state(actor=current_user)
+    refresh_self_flags()
     # Evaluate policies after sync
     evaluate_policies(auto_revert_enabled=True)
+    res["synced_flags"] = res.get("flags_synced", 0)
     return res
 
 
@@ -103,18 +107,20 @@ async def receive_flagsmith_webhook(
 
     event_type = data.get("event_type", "FLAG_UPDATED") if isinstance(data, dict) else "UNKNOWN"
 
+    def _process_webhook(actor: str) -> dict[str, Any]:
+        sync_res_inner = sync_flagsmith_state(actor=actor)
+        refresh_self_flags()
+        evaluate_policies(auto_revert_enabled=True)
+        return sync_res_inner
+
     # If payload is empty {} (Flagsmith FLAG_DELETED quirk), respond gracefully
     if not data:
-        sync_res = sync_flagsmith_state(actor="webhook:flagsmith")
-        evaluate_policies(auto_revert_enabled=True)
+        sync_res = await asyncio.to_thread(_process_webhook, "webhook:flagsmith")
         return {"status": "ok", "message": "Empty webhook payload processed", "sync_result": sync_res}
 
-    # Trigger collector state synchronization
+    # Trigger collector state synchronization + self-flags refresh off the event loop
     actor_name = f"webhook:{data.get('changed_by', 'flagsmith')}"
-    sync_res = sync_flagsmith_state(actor=actor_name)
-
-    # Automatically evaluate policy violations post-webhook
-    evaluate_policies(auto_revert_enabled=True)
+    sync_res = await asyncio.to_thread(_process_webhook, actor_name)
 
     return {
         "status": "processed",

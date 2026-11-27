@@ -84,4 +84,27 @@ def get_targeting_analysis(current_user: str = Depends(get_current_user)) -> dic
     result = analyze_segment_targeting(segments=segments, identities=identities if identities else None)
     result["segments"] = segments
     result["affected_environments"] = ["development", "staging", "production"]
+    # Align UI keys expected by Targeting.tsx
+    result["sensitive_traits"] = [
+        {
+            "trait_key": s.get("property") or s.get("matched_keyword") or s.get("segment_name"),
+            "reason": s.get("description", ""),
+            "location": f"{s.get('segment_name')} ({s.get('source', 'segment')})",
+            "severity": s.get("severity", "high"),
+        }
+        for s in result.get("sensitive_segments", [])
+    ]
+    if result.get("segment_membership"):
+        result["audience_breakdown"] = [
+            *result["segment_membership"],
+            *[
+                {
+                    "segment_name": f"Tier: {a['tier']}",
+                    "matched_identities": a["count"],
+                    "count": a["count"],
+                    "percentage": a["percentage"],
+                }
+                for a in result.get("audience_breakdown", [])
+            ],
+        ]
     return sanitize_data(result)

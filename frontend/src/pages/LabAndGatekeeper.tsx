@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { api } from '../api/client'
+import { PageHelpButton } from '../components/HelpAndGlossary'
 import {
   FlaskConical,
   Layers,
@@ -84,14 +85,17 @@ export const LabAndGatekeeper: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-white flex items-center space-x-2">
-          <FlaskConical className="w-6 h-6 text-cyan-400" />
-          <span>Security Sandbox Lab & Migration Gatekeeper</span>
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Specialized diagnostic utilities: intentional misuse simulations, database migration safety gates, and Postman drift verification.
-        </p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center space-x-2">
+            <FlaskConical className="w-6 h-6 text-cyan-400" />
+            <span>Security Sandbox Lab & Migration Gatekeeper</span>
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Specialized diagnostic utilities: intentional misuse simulations, database migration safety gates, and Postman drift verification.
+          </p>
+        </div>
+        <PageHelpButton tabId="lab" />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -219,7 +223,7 @@ export const LabAndGatekeeper: React.FC = () => {
               <h2 className="text-base font-bold text-white">Live Storefront Component Preview</h2>
             </div>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-              Primary: Live iFrame / Fallback: Static HTML
+              Primary: Live DemoShop iFrame
             </span>
           </div>
           <p className="text-xs text-slate-300">

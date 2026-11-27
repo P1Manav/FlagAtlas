@@ -57,6 +57,8 @@ def get_attack_surface(current_user: str = Depends(get_current_user)) -> dict[st
     def add_node(node_id: str, payload: dict[str, Any]) -> None:
         if node_id not in node_ids:
             payload["id"] = node_id
+            if "label" not in payload and "name" in payload:
+                payload["label"] = payload["name"]
             nodes.append(payload)
             node_ids.add(node_id)
 
@@ -205,10 +207,25 @@ def get_attack_surface(current_user: str = Depends(get_current_user)) -> dict[st
             "probe_executed": probe_code != 502,
         })
 
+    critical_flaws = [
+        {
+            "id": f["flaw_id"],
+            "title": f["title"],
+            "severity": f["severity"],
+            "endpoint": f["endpoint"],
+            "flag": ", ".join(f.get("off_guards") or f.get("guard_flags") or []),
+            "description": f["description"],
+            "live_probe_status": f"HTTP {f['probe_status_code']} ({f['status'].upper()})" if f.get("probe_status_code") else f["status"].upper(),
+        }
+        for f in flaws
+        if f.get("status") == "vulnerable"
+    ]
+
     return {
         "nodes": nodes,
         "edges": edges,
         "flaws": flaws,
+        "critical_flaws": critical_flaws,
         "findings": flaws,
         "critical_endpoints": critical_endpoints,
         "scanned_files": sorted(scanned_files),

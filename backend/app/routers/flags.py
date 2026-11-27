@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
 
@@ -17,12 +19,48 @@ from app.db.session import get_connection
 from app.scanner.code_scanner import get_code_scan
 from app.self_flags import (
     CANONICAL_SELF_FLAGS,
+    get_self_flag_status,
     is_self_flag_enabled,
+    refresh_self_flags,
     set_self_flag_state,
 )
 
 router = APIRouter(prefix="/api", tags=["flags"])
 admin_client = FlagsmithAdminClient()
+_DEPS_CACHE: dict[tuple[str, int], tuple[float, list[dict[str, Any]]]] = {}
+_DEPS_CACHE_TTL_SECONDS = 3600.0
+
+
+def warm_deps_cache(force: bool = False) -> None:
+    """Concurrently pre-warm Flagsmith dependency lookups so GET /api/flags stays sub-second."""
+    target_env = settings.flagsmith_prod_env_key or settings.flagsmith_dev_env_key
+    if not target_env:
+        return
+    conn = get_connection()
+    try:
+        rows = conn.execute("SELECT feature_id FROM flag_snapshots").fetchall()
+        fids = [int(r["feature_id"]) for r in rows]
+    finally:
+        conn.close()
+    now_m = time.monotonic()
+    if not force:
+        fids = [
+            fid for fid in fids
+            if (str(target_env), fid) not in _DEPS_CACHE
+            or (now_m - _DEPS_CACHE[(str(target_env), fid)][0]) >= _DEPS_CACHE_TTL_SECONDS
+        ]
+    if not fids:
+        return
+
+    def _fetch(fid: int) -> None:
+        try:
+            deps = admin_client.get_feature_dependencies(str(target_env), fid)
+            _DEPS_CACHE[(str(target_env), fid)] = (time.monotonic(), deps)
+        except Exception:
+            pass
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(_fetch, fids))
 
 # Static fallback labeled clearly if neither Flagsmith dependencies API nor Policy Engine rules return dependencies
 KNOWN_DEPENDENCIES_FALLBACK: dict[str, list[dict[str, Any]]] = {
@@ -40,11 +78,18 @@ def get_resolved_dependencies(
     """Derive dependencies from Flagsmith Admin API, Policy Engine rules, or fallback."""
     deps: list[dict[str, Any]] = []
 
-    # 1. Flagsmith dependencies API
+    # 1. Flagsmith dependencies API (short-TTL cached to avoid N+1 Flagsmith calls on inventory loads)
     target_env = env_key or settings.flagsmith_prod_env_key or settings.flagsmith_dev_env_key
     if feature_id and target_env:
         try:
-            api_deps = admin_client.get_feature_dependencies(target_env, int(feature_id))
+            cache_k = (str(target_env), int(feature_id))
+            now_m = time.monotonic()
+            cached = _DEPS_CACHE.get(cache_k)
+            if cached and (now_m - cached[0]) < _DEPS_CACHE_TTL_SECONDS:
+                api_deps = cached[1]
+            else:
+                api_deps = admin_client.get_feature_dependencies(target_env, int(feature_id))
+                _DEPS_CACHE[cache_k] = (now_m, api_deps)
             for d in api_deps:
                 dep_feat = d.get("depends_on_feature", {})
                 d_name = dep_feat.get("name") if isinstance(dep_feat, dict) else str(dep_feat)
@@ -108,6 +153,7 @@ def list_flags(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
 
     scan = get_code_scan()
     flag_refs = scan.get("flag_refs", {})
+    warm_deps_cache(force=False)
 
     flags: list[dict[str, Any]] = []
     now = datetime.now(timezone.utc)
@@ -156,6 +202,7 @@ def list_flags(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
         )
 
         ownerless = not owners or len(owners) == 0
+        updated_at_str = r.get("updated_at")
 
         flag_item = {
             "id": fid,
@@ -174,8 +221,8 @@ def list_flags(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
             "env_states": states,
             "risk_score": risk_eval["risk_score"],
             "risk_level": risk_eval["risk_level"],
-            "risk_reasons": risk_eval["reasons"],
-            "reasons": risk_eval["reasons"],
+            "risk_reasons": risk_eval.get("risk_reasons", risk_eval.get("reasons", [])),
+            "reasons": risk_eval.get("risk_reasons", risk_eval.get("reasons", [])),
             "dependencies": deps,
             "requires": [d["flag"] for d in deps],
             "code_refs": refs,
@@ -197,19 +244,15 @@ def list_flags(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
 
 @router.get("/flags/{flag_id}/dossier")
 def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)) -> dict[str, Any]:
-    """Return exhaustive security dossier for a specific flag."""
-    try:
-        fid = int(flag_id)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Invalid flag ID '{flag_id}': ID must be an integer",
-        )
-
+    """Return exhaustive security dossier for a specific flag (by integer feature_id or string name)."""
     conn = get_connection()
     try:
         cur = conn.cursor()
-        cur.execute("SELECT * FROM flag_snapshots WHERE feature_id = ?", (fid,))
+        try:
+            fid_int = int(flag_id)
+            cur.execute("SELECT * FROM flag_snapshots WHERE feature_id = ?", (fid_int,))
+        except ValueError:
+            cur.execute("SELECT * FROM flag_snapshots WHERE name = ?", (flag_id,))
         r = cur.fetchone()
     finally:
         conn.close()
@@ -217,10 +260,11 @@ def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)
     if not r:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Flag with ID {fid} not found in inventory",
+            detail=f"Flag '{flag_id}' not found in inventory",
         )
 
     row = dict(r)
+    fid = int(row["feature_id"])
     name = row["name"]
     desc = row.get("description") or f"Feature flag controlling {name} in target applications."
 
@@ -270,17 +314,76 @@ def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)
     if row.get("is_server_key_only"):
         protections.append("Server-key only: hidden from client SDK evaluation")
 
-    vulnerabilities = risk_eval["reasons"] or [
+    vulnerabilities = risk_eval.get("risk_reasons", risk_eval.get("reasons", [])) or [
         "Disabling in production can cause service disruption or degrade security controls.",
         "Unauthenticated client state manipulation if exposed on client SDK key.",
+    ]
+
+    # Collect reverse dependencies, active policy violations, and ledger history
+    conn = get_connection()
+    depended_on_by: list[str] = []
+    policy_violations: list[dict[str, Any]] = []
+    history: list[dict[str, Any]] = []
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT name FROM flag_snapshots")
+        all_names = [x["name"] for x in cur.fetchall()]
+        cur.execute(
+            "SELECT rule_id, severity, message FROM policy_violations WHERE flag_name = ? AND status = 'open'",
+            (name,),
+        )
+        policy_violations = [dict(x) for x in cur.fetchall()]
+        cur.execute(
+            "SELECT seq, prev_hash, entry_hash, timestamp, event_type, actor, flag_name, environment, details "
+            "FROM ledger WHERE flag_name = ? ORDER BY seq DESC LIMIT 25",
+            (name,),
+        )
+        for h in cur.fetchall():
+            try:
+                det = json.loads(h["details"]) if h["details"] else {}
+            except Exception:
+                det = {}
+            history.append({
+                "seq": h["seq"],
+                "prev_hash": h["prev_hash"],
+                "entry_hash": h["entry_hash"],
+                "timestamp": h["timestamp"],
+                "event_type": h["event_type"],
+                "actor": h["actor"],
+                "flag_name": h["flag_name"],
+                "environment": h["environment"] or "all",
+                "details": det,
+            })
+    finally:
+        conn.close()
+
+    for other in all_names:
+        if other != name:
+            for d in get_resolved_dependencies(other):
+                if d.get("flag") == name and other not in depended_on_by:
+                    depended_on_by.append(other)
+
+    code_references = [
+        {
+            "flag": name,
+            "file": ref["file"],
+            "line": ref["line"],
+            "code_snippet": f"{ref.get('call_type', 'eval')}('{name}') in {ref.get('function', '')}",
+            "ast_type": ref.get("call_type", ""),
+        }
+        for ref in refs
     ]
 
     dossier = {
         "id": fid,
         "feature_id": fid,
         "name": name,
+        "flag_name": name,
+        "importance": risk_eval["risk_level"],
         "what": what_section,
+        "what_it_protects": what_section,
         "why": why_section,
+        "effect_of_absence": " ".join(vulnerabilities),
         "where": where_section,
         "protection": protections,
         "protections": protections,
@@ -289,8 +392,20 @@ def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)
         "confidence": 0.95,
         "evidence": refs,
         "code_refs": refs,
+        "code_references": code_references,
+        "dependencies": {
+            "depends_on": [d["flag"] for d in deps],
+            "depended_on_by": depended_on_by,
+            "details": deps,
+        },
+        "leak_findings": {
+            "exposed_in_client_key": not bool(row.get("is_server_key_only", 0)),
+            "locations": where_section["endpoints"],
+        },
+        "policy_violations": policy_violations,
+        "history": history,
         "risk_score": risk_eval["risk_score"],
-        "risk_reasons": risk_eval["reasons"],
+        "risk_reasons": risk_eval.get("risk_reasons", risk_eval.get("reasons", [])),
         "states": states,
         "owners": owners,
         "tags": tags,
@@ -301,35 +416,5 @@ def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)
 
 @router.get("/self-flags")
 def get_self_flags(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
-    """Return control flags for FlagAtlas itself, synced live from Flagsmith self-flags project."""
-    flags: dict[str, Any] = {
-        name: {"enabled": is_self_flag_enabled(name), "value": None}
-        for name in CANONICAL_SELF_FLAGS
-    }
-
-    try:
-        projects = admin_client.get_projects()
-        self_proj = next((p for p in projects if "self" in p["name"].lower() or "flagatlas" in p["name"].lower()), None)
-        if self_proj:
-            envs = admin_client.get_environments(int(self_proj["id"]))
-            if envs:
-                env_key = envs[0]["api_key"]
-                states = admin_client.get_env_feature_states(env_key)
-                for st in states:
-                    feat = st.get("feature") or {}
-                    fname = feat.get("name") if isinstance(feat, dict) else st.get("feature_name")
-                    if fname and fname in flags:
-                        is_en = bool(st.get("enabled", False))
-                        set_self_flag_state(fname, is_en)
-                        flags[fname] = {
-                            "enabled": is_en,
-                            "value": st.get("feature_state_value"),
-                        }
-    except Exception:
-        pass
-
-    bool_map = {k: v["enabled"] for k, v in flags.items()}
-    return {
-        "flags": flags,
-        **bool_map,
-    }
+    """Return control flags for FlagAtlas itself with last-sync freshness and error status."""
+    return refresh_self_flags()

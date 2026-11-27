@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { LeakFinding } from '../types'
+import { PageHelpButton } from '../components/HelpAndGlossary'
 import {
   Radio,
   AlertTriangle,
@@ -61,13 +62,16 @@ export const LeakRadar: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={loadLeaks}
-          className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
-          <span>Rescan Exposures</span>
-        </button>
+        <div className="flex items-center space-x-2">
+          <PageHelpButton tabId="leaks" />
+          <button
+            onClick={loadLeaks}
+            className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
+            <span>Rescan Exposures</span>
+          </button>
+        </div>
       </div>
 
       {/* Summary KPI Cards */}
@@ -114,8 +118,8 @@ export const LeakRadar: React.FC = () => {
           <div className="p-8 bg-slate-900 rounded-xl border border-slate-800 text-center text-slate-400">
             <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
             <p className="font-semibold text-white">No Flag Leaks Detected</p>
-            <p className="text-xs text-slate-500 mt-1">
-              All server-side flags and private configurations remain safely isolated behind server keys.
+            <p className="text-xs text-slate-400 mt-1">
+              Open <a href="http://127.0.0.1:8200/lab" target="_blank" rel="noopener noreferrer" className="text-cyan-400 underline">Scenario Lab</a> and run Scenario 1 to inject a synthetic leaked secret.
             </p>
           </div>
         ) : (

@@ -134,11 +134,14 @@ def ingest_incident(
             {
                 "flag_name": fname,
                 "confidence": final_conf,
+                "score": final_conf,
                 "correlation_strength": "critical" if final_conf >= 0.85 else ("high" if final_conf >= 0.70 else "medium"),
                 "file": ref0["file"],
                 "line": ref0["line"],
                 "function": ref0["function"],
                 "correlation_note": " & ".join(reasons),
+                "reason": " & ".join(reasons),
+                "time_delta_seconds": int(round(temporal_match["delta_minutes"] * 60)) if temporal_match else 0,
                 "temporal_change": temporal_match,
             }
         )
@@ -212,13 +215,25 @@ def list_incidents(current_user: str = Depends(get_current_user)) -> dict[str, A
         except Exception:
             rollback = None
 
+        for s in suspects:
+            if "score" not in s:
+                s["score"] = s.get("confidence", 0.5)
+            if "reason" not in s:
+                s["reason"] = s.get("correlation_note", "")
+
         incidents.append(
             {
                 "id": r["id"],
+                "title": f"{r['service']} error on {r['endpoint']}",
+                "severity": "critical" if (r.get("status_code") or 500) >= 500 else "high",
+                "status": "open",
                 "timestamp": r["timestamp"],
+                "started_at": r["timestamp"],
                 "service": r["service"],
                 "endpoint": r["endpoint"],
+                "affected_endpoint": r["endpoint"],
                 "status_code": r["status_code"],
+                "error_count": 1,
                 "message": r["message"],
                 "suspect_flags": suspects,
                 "correlation_disclaimer": CORRELATION_DISCLAIMER,

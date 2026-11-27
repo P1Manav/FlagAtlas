@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { PolicyViolation } from '../types'
+import { PageHelpButton } from '../components/HelpAndGlossary'
 import {
   FileCheck2,
   AlertTriangle,
@@ -65,13 +66,16 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           </p>
         </div>
 
-        <button
-          onClick={loadPolicies}
-          className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
-          <span>Re-evaluate Policies</span>
-        </button>
+        <div className="flex items-center space-x-2">
+          <PageHelpButton tabId="policies" />
+          <button
+            onClick={loadPolicies}
+            className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
+            <span>Re-evaluate Policies</span>
+          </button>
+        </div>
       </div>
 
       {/* Active Violations List */}
@@ -86,9 +90,9 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
         {violations.length === 0 ? (
           <div className="p-8 bg-slate-900 rounded-xl border border-slate-800 text-center text-slate-400">
             <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-            <p className="font-semibold text-white">All Governance Policies Satisfied</p>
-            <p className="text-xs text-slate-500 mt-1">
-              Zero state discrepancies or forbidden configuration flags detected in active environments.
+            <p className="font-semibold text-white">No violations yet — All Governance Policies Satisfied</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Open <a href="http://127.0.0.1:8200/lab" target="_blank" rel="noopener noreferrer" className="text-cyan-400 underline">Scenario Lab</a> and run Scenario 1, 2, 3, or 4 to trigger policy violations.
             </p>
           </div>
         ) : (
@@ -140,18 +144,33 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
               {/* Action Button */}
               <div className="pt-2 flex items-center justify-between border-t border-slate-800/80">
                 <span className="text-[11px] text-slate-500">
-                  First detected: {new Date(violation.first_seen).toLocaleString()}
+                  First detected:{' '}
+                  {(() => {
+                    const rawTs = violation.first_seen || violation.last_seen || (violation as any).detected_at
+                    if (!rawTs) return 'Just now'
+                    const parsed = new Date(rawTs)
+                    return Number.isNaN(parsed.getTime()) ? String(rawTs) : parsed.toLocaleString()
+                  })()}
                 </span>
 
                 <button
-                  onClick={() =>
+                  onClick={() => {
+                    const rem = (violation as any).remediation || {}
+                    const targetEnabled =
+                      typeof rem.target_enabled === 'boolean'
+                        ? rem.target_enabled
+                        : violation.rule_id === 'payment_flags_require_approval' ||
+                            violation.flag_name.includes('auth') ||
+                            violation.flag_name.includes('guard')
+                          ? true
+                          : false
                     onRemediate(
                       violation.flag_name,
                       violation.environment,
-                      false,
+                      targetEnabled,
                       `Policy remediation for rule ${violation.rule_id}`
                     )
-                  }
+                  }}
                   className="px-3 py-1.5 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-semibold text-xs rounded transition flex items-center space-x-1.5 shadow"
                 >
                   <span>Fix with Action Service</span>

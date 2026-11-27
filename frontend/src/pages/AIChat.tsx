@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { AIChatCitation, AISuggestion } from '../types'
+import { PageHelpButton } from '../components/HelpAndGlossary'
 import {
   Cpu,
   Send,
@@ -105,26 +106,29 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
           </p>
         </div>
 
-        {aiHealth && (
-          <div className="flex items-center space-x-2 text-xs">
-            <span
-              className={`px-2.5 py-1 rounded-full border font-semibold flex items-center space-x-1.5 ${
-                aiHealth.mode === 'ollama'
-                  ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
-                  : 'bg-indigo-950 text-indigo-300 border-indigo-800'
-              }`}
-            >
+        <div className="flex items-center space-x-2">
+          <PageHelpButton tabId="ai" />
+          {aiHealth && (
+            <div className="flex items-center space-x-2 text-xs">
               <span
-                className={`w-2 h-2 rounded-full ${
-                  aiHealth.mode === 'ollama' ? 'bg-emerald-400 animate-pulse' : 'bg-indigo-400'
+                className={`px-2.5 py-1 rounded-full border font-semibold flex items-center space-x-1.5 ${
+                  aiHealth.mode === 'ollama'
+                    ? 'bg-emerald-950 text-emerald-300 border-emerald-800'
+                    : 'bg-indigo-950 text-indigo-300 border-indigo-800'
                 }`}
-              />
-              <span>
-                Mode: {aiHealth.mode === 'ollama' ? `Ollama (${aiHealth.ollama_model})` : 'Deterministic Template'}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    aiHealth.mode === 'ollama' ? 'bg-emerald-400 animate-pulse' : 'bg-indigo-400'
+                  }`}
+                />
+                <span>
+                  Mode: {aiHealth.mode === 'ollama' ? `Ollama (${aiHealth.ollama_model})` : 'Deterministic Template'}
+                </span>
               </span>
-            </span>
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Read-Only Safety Banner */}

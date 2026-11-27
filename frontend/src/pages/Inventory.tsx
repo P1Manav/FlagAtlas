@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { FlagItem } from '../types'
+import { PageHelpButton } from '../components/HelpAndGlossary'
 import {
   Search,
   Filter,
@@ -98,13 +99,16 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
           </p>
         </div>
 
-        <button
-          onClick={loadFlags}
-          className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
-          <span>Refresh Inventory</span>
-        </button>
+        <div className="flex items-center space-x-2">
+          <PageHelpButton tabId="inventory" />
+          <button
+            onClick={loadFlags}
+            className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
+            <span>Refresh Inventory</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}

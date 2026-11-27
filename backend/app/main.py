@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.collector.collector import sync_flagsmith_state
+from app.config import settings
 from app.db.session import init_db
+from app.policy.engine import evaluate_policies
 from app.routers import (
     access_graph,
     actions,
@@ -27,11 +30,37 @@ from app.routers import (
     policies,
     preview,
     sandbox,
+    setup,
     targeting,
     timeline,
 )
+from app.routers.flags import warm_deps_cache
+from app.self_flags import refresh_self_flags
 
 logger = logging.getLogger("flagatlas")
+
+
+async def _background_poller() -> None:
+    """Poll Flagsmith self-flags every ~10s and full snapshots every ~30s off the event loop."""
+    ticks = 0
+    while True:
+        await asyncio.sleep(10)
+        ticks += 1
+        try:
+            await asyncio.to_thread(refresh_self_flags)
+        except Exception as exc:
+            logger.warning("Background self-flags refresh failed: %s", exc)
+        if ticks % 3 == 0:
+            try:
+                await asyncio.to_thread(sync_flagsmith_state, actor="collector:poll")
+                await asyncio.to_thread(evaluate_policies, auto_revert_enabled=True)
+            except Exception as exc:
+                logger.warning("Background collector poll failed: %s", exc)
+        if ticks % 18 == 0:
+            try:
+                await asyncio.to_thread(warm_deps_cache, force=True)
+            except Exception as exc:
+                logger.warning("Background deps cache refresh failed: %s", exc)
 
 
 @asynccontextmanager
@@ -42,9 +71,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     try:
         logger.info("Performing initial Flagsmith sync...")
         sync_flagsmith_state(actor="startup")
+        warm_deps_cache()
     except Exception as exc:
         logger.warning(f"Initial Flagsmith sync deferred: {exc}")
-    yield
+    try:
+        refresh_self_flags()
+    except Exception as exc:
+        logger.warning(f"Initial self-flags sync deferred: {exc}")
+
+    poller_task = asyncio.create_task(_background_poller())
+    try:
+        yield
+    finally:
+        poller_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await poller_task
 
 
 app = FastAPI(
@@ -86,6 +127,7 @@ app.include_router(targeting.router)
 app.include_router(sandbox.router)
 app.include_router(preview.router)
 app.include_router(migrations.router)
+app.include_router(setup.router)
 
 
 from pathlib import Path

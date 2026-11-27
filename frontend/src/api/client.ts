@@ -54,6 +54,34 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
   return response.json()
 }
 
+export interface SetupCheckItem {
+  id: string
+  label: string
+  ok: boolean
+  status_text: string
+  detail: string
+  fix_hint: string
+  url?: string | null
+}
+
+export interface SetupHealthResponse {
+  checks: SetupCheckItem[]
+  all_core_ok: boolean
+  self_flags_status: {
+    last_sync_at: string | null
+    age_seconds: number | null
+    stale: boolean
+    last_error: string | null
+  }
+  urls: {
+    flagsmith_ui: string
+    flagsmith_api: string
+    demo_shop: string
+    scenario_lab: string
+    api_docs: string
+  }
+}
+
 export const api = {
   // Auth
   async login(payload: { username?: string; password?: string }): Promise<{ access_token: string; token_type: string }> {
@@ -95,13 +123,18 @@ export const api = {
     return apiFetch('/api/auth/me')
   },
 
+  // Setup Health & Onboarding
+  async getSetupHealth(): Promise<SetupHealthResponse> {
+    return apiFetch('/api/setup/health')
+  },
+
   // Flags & Inventory
   async getFlags(): Promise<{ flags: FlagItem[]; count: number }> {
     return apiFetch('/api/flags')
   },
 
-  async getFlagDossier(name: string): Promise<FlagDossier> {
-    return apiFetch(`/api/flags/${encodeURIComponent(name)}/dossier`)
+  async getFlagDossier(nameOrId: string): Promise<FlagDossier> {
+    return apiFetch(`/api/flags/${encodeURIComponent(nameOrId)}/dossier`)
   },
 
   // Timeline & Ledger
@@ -119,8 +152,19 @@ export const api = {
     return apiFetch(`/api/timeline?${query.toString()}`)
   },
 
-  async verifyLedger(): Promise<LedgerVerifyResult> {
-    return apiFetch('/api/ledger/verify')
+  async verifyLedger(target: 'live' | 'tamper_copy' = 'live'): Promise<LedgerVerifyResult & { broken_at_seq?: number; target?: string }> {
+    const q = target === 'tamper_copy' ? '?target=tamper_copy' : ''
+    const res = await apiFetch<any>(`/api/timeline/verify${q}`, { method: 'POST' })
+    return {
+      valid: Boolean(res.valid),
+      total_entries: res.total_entries ?? res.count ?? 0,
+      head_hash: res.head_hash ?? res.head ?? '',
+      genesis_hash: res.genesis_hash ?? '',
+      message: res.message ?? res.error ?? (res.valid ? 'Ledger verified' : 'Ledger invalid'),
+      verified_at: res.verified_at ?? new Date().toISOString(),
+      broken_at_seq: res.broken_at_seq,
+      target: res.target,
+    }
   },
 
   // Leaks
@@ -129,22 +173,39 @@ export const api = {
   },
 
   // Policies
-  async getPolicyViolations(): Promise<{ violations: PolicyViolation[]; active_rules: any[] }> {
-    return apiFetch('/api/policies/violations')
+  async getPolicyViolations(): Promise<{ violations: PolicyViolation[]; active_rules: any[]; disclosure?: string }> {
+    const res = await apiFetch<any>('/api/policies?history=true')
+    return {
+      violations: res.violations || [],
+      active_rules: res.active_rules || res.rules || [],
+      disclosure: res.disclosure,
+    }
+  },
+
+  async evaluatePolicies(): Promise<{ violations: PolicyViolation[]; active_rules: any[] }> {
+    const res = await apiFetch<any>('/api/policies/evaluate', { method: 'POST' })
+    return {
+      violations: res.violations || [],
+      active_rules: res.rules || [],
+    }
   },
 
   // Action Service (Hero Workflow)
   async previewAction(req: ActionPreviewRequest): Promise<ActionPreviewResponse> {
-    return apiFetch('/api/actions/preview', {
+    const res = await apiFetch<any>('/api/actions/preview', {
       method: 'POST',
       body: JSON.stringify(req),
     })
+    return {
+      ...res,
+      token: res.token || res.diff_id,
+    }
   },
 
   async approveAction(token: string, diff_hash: string): Promise<{ approved: boolean; token: string }> {
     return apiFetch('/api/actions/approve', {
       method: 'POST',
-      body: JSON.stringify({ token, diff_hash }),
+      body: JSON.stringify({ diff_id: token, token, diff_hash }),
     })
   },
 
@@ -160,20 +221,19 @@ export const api = {
   }> {
     return apiFetch('/api/actions/apply', {
       method: 'POST',
-      body: JSON.stringify({ token, diff_hash }),
+      body: JSON.stringify({ diff_id: token, token, diff_hash }),
     })
   },
 
   async undoAction(token: string): Promise<{ status: string; restored_seq: number }> {
-    return apiFetch('/api/actions/undo', {
+    return apiFetch(`/api/actions/undo/${encodeURIComponent(token)}`, {
       method: 'POST',
-      body: JSON.stringify({ token }),
     })
   },
 
   // Flow Routes
   async getFlowRoutes(): Promise<{ nodes: FlowNode[]; edges: FlowEdge[] }> {
-    return apiFetch('/api/flow/routes')
+    return apiFetch('/api/flow')
   },
 
   async simulateFlow(
@@ -244,8 +304,13 @@ export const api = {
     return apiFetch('/api/targeting')
   },
 
-  // Self Flags (Module toggles)
-  async getSelfFlags(): Promise<Record<string, boolean>> {
+  // Self Flags (Module toggles + freshness metadata)
+  async getSelfFlagsWithMeta(): Promise<{
+    flags: Record<string, boolean>
+    last_sync_at: string | null
+    stale: boolean
+    last_error: string | null
+  }> {
     const data = await apiFetch<any>('/api/self-flags')
     const result: Record<string, boolean> = {}
     if (data && typeof data === 'object') {
@@ -255,24 +320,47 @@ export const api = {
         }
       }
       for (const [k, v] of Object.entries(data)) {
-        if (k !== 'flags') {
+        if (k.startsWith('flagatlas_')) {
           result[k] = typeof v === 'object' && v !== null ? (v as any).enabled !== false : Boolean(v)
         }
       }
     }
-    return result
+    return {
+      flags: result,
+      last_sync_at: data?.last_sync_at ?? null,
+      stale: Boolean(data?.stale),
+      last_error: data?.last_error ?? null,
+    }
+  },
+
+  async getSelfFlags(): Promise<Record<string, boolean>> {
+    const meta = await this.getSelfFlagsWithMeta()
+    return meta.flags
   },
 
   // Collector Sync
-  async syncCollector(): Promise<{ status: string; synced_flags: number; timestamp: string }> {
-    return apiFetch('/api/collector/sync', { method: 'POST' })
+  async syncCollector(): Promise<{ status: string; synced_flags: number; flags_synced?: number; timestamp?: string }> {
+    const res = await apiFetch<any>('/api/collector/sync', { method: 'POST' })
+    return {
+      ...res,
+      synced_flags: res.synced_flags ?? res.flags_synced ?? 0,
+    }
   },
 
   // P2: Lab, Gatekeeper, Preview, Postman
-  async runSandbox(payload: { scenario: string; flag_name?: string }): Promise<any> {
+  async runSandbox(payload: { scenario?: string; test_type?: string; target_url?: string }): Promise<any> {
+    const mapType: Record<string, string> = {
+      payment_bypass_probe: 'misuse',
+      admin_api_probe: 'tamper',
+      debug_leak_probe: 'rate_limit',
+    }
+    const testType = payload.test_type || mapType[payload.scenario || ''] || 'misuse'
     return apiFetch('/api/sandbox/run', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({
+        target_url: payload.target_url || 'http://127.0.0.1:8200',
+        test_type: testType,
+      }),
     })
   },
 
@@ -280,19 +368,38 @@ export const api = {
     status: 'pass' | 'block' | 'warn'
     unapplied_migrations: string[]
     message: string
+    migrations?: any[]
   }> {
-    return apiFetch('/api/migrations/check')
+    const res = await apiFetch<any>('/api/migrations/status')
+    const items = res.migrations || res.items || []
+    const unapplied = items.filter((m: any) => !m.applied).map((m: any) => `${m.flag_name} -> ${m.migration_id}`)
+    return {
+      status: unapplied.length > 0 ? 'block' : 'pass',
+      unapplied_migrations: unapplied,
+      message:
+        unapplied.length > 0
+          ? `Blocked: ${unapplied.length} flag(s) reference unapplied database migrations.`
+          : 'All gated database migrations are applied.',
+      migrations: items,
+    }
   },
 
   async toggleStagingPreview(flag_name: string): Promise<any> {
-    return apiFetch('/api/preview/staging-toggle', {
+    return apiFetch('/api/preview/toggle', {
       method: 'POST',
-      body: JSON.stringify({ flag_name }),
+      body: JSON.stringify({ flag_name, environment: 'staging' }),
     })
   },
 
   async getPostmanDiff(flag_name?: string): Promise<any> {
-    const q = flag_name ? `?flag_name=${encodeURIComponent(flag_name)}` : ''
-    return apiFetch(`/api/postman/diff${q}`)
+    return apiFetch('/api/sandbox/postman', {
+      method: 'POST',
+      body: JSON.stringify({
+        target_url: 'http://127.0.0.1:8200',
+        endpoint: '/payment',
+        flag_name: flag_name || 'payment_auth_required',
+        environment: 'production',
+      }),
+    })
   },
 }

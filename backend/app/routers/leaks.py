@@ -60,6 +60,11 @@ def get_leaks(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
         # Scan description
         if desc:
             d_leaks = scan_for_leaks(desc, context_label=f"flag:{name}:description")
+            for dl in d_leaks:
+                dl["flag_name"] = name
+                dl["environment"] = "all"
+                dl["key_type"] = "client" if client_visible else "server"
+                dl["remediation"] = f"Remove secret/PII from '{name}' description via Flagsmith or Action Service."
             findings.extend(d_leaks)
 
         # Scan state values
@@ -68,8 +73,12 @@ def get_leaks(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
             if val_str:
                 v_leaks = scan_for_leaks(val_str, context_label=f"flag:{name}:{env_name}:value")
                 for vl in v_leaks:
+                    vl["flag_name"] = name
                     vl["environment"] = env_name
                     vl["client_exposed"] = client_visible
+                    vl["key_type"] = "client" if client_visible else "server"
+                    vl["endpoint"] = "/api/flags/client" if client_visible else None
+                    vl["remediation"] = f"Scrub credential/PII from '{name}' in {env_name} via Action Service."
                     findings.append(vl)
 
         # Scan denylist
@@ -79,12 +88,17 @@ def get_leaks(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
                 {
                     "category": "denylist",
                     "type": "unreleased_codename",
+                    "flag_name": name,
+                    "environment": "multiple",
+                    "key_type": "client" if client_visible else "server",
+                    "endpoint": "/api/flags/client" if client_visible else None,
                     "matched": dlm["matched"],
                     "masked_value": dlm["matched"],
                     "preview": dlm["matched"],
                     "context": f"flag:{name}",
                     "severity": "high",
                     "description": f"Flag references unreleased codename '{dlm['matched']}' from policies/denylist.txt",
+                    "remediation": f"Disable or rename unreleased codename flag '{name}' via Action Service.",
                 }
             )
 
@@ -115,5 +129,10 @@ def get_leaks(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
         "items": clean_findings,
         "exposure_map": clean_exposure,
         "exposure": clean_exposure,
+        "summary": {
+            "client_key_leaks": sum(1 for x in clean_findings if x.get("key_type") == "client"),
+            "endpoint_exposures": sum(1 for x in clean_findings if x.get("endpoint")),
+            "total_findings": len(clean_findings),
+        },
         "total_findings": len(clean_findings),
     }

@@ -15,9 +15,13 @@ import {
   RefreshCw,
   LogOut,
   SlidersHorizontal,
+  Compass,
+  BookOpen,
+  AlertTriangle,
 } from 'lucide-react'
 
 export type TabId =
+  | 'start'
   | 'inventory'
   | 'flow'
   | 'attack'
@@ -37,6 +41,7 @@ interface NavbarProps {
   user: { username: string; role: string } | null
   onLogout: () => void
   onOpenActionDrawer: () => void
+  onOpenGlossary: () => void
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -45,21 +50,47 @@ export const Navbar: React.FC<NavbarProps> = ({
   user,
   onLogout,
   onOpenActionDrawer,
+  onOpenGlossary,
 }) => {
   const [syncing, setSyncing] = useState(false)
   const [selfFlags, setSelfFlags] = useState<Record<string, boolean>>({})
+  const [selfFlagsMeta, setSelfFlagsMeta] = useState<{
+    last_sync_at: string | null
+    stale: boolean
+    last_error: string | null
+  }>({ last_sync_at: null, stale: false, last_error: null })
+
+  const loadSelfFlags = () => {
+    api
+      .getSelfFlagsWithMeta()
+      .then((meta) => {
+        setSelfFlags(meta.flags)
+        setSelfFlagsMeta({
+          last_sync_at: meta.last_sync_at,
+          stale: meta.stale,
+          last_error: meta.last_error,
+        })
+      })
+      .catch((err) => {
+        setSelfFlagsMeta((prev) => ({
+          ...prev,
+          stale: true,
+          last_error: err?.message || 'Self-flag sync failed',
+        }))
+      })
+  }
 
   useEffect(() => {
-    api
-      .getSelfFlags()
-      .then((flags) => setSelfFlags(flags))
-      .catch(() => {})
+    loadSelfFlags()
+    const timer = setInterval(loadSelfFlags, 10000)
+    return () => clearInterval(timer)
   }, [])
 
   const handleSync = async () => {
     setSyncing(true)
     try {
       const res = await api.syncCollector()
+      loadSelfFlags()
       alert(`Flagsmith collector synced ${res.synced_flags} feature snapshots.`)
     } catch (err: any) {
       alert(`Collector sync failed: ${err.message}`)
@@ -69,6 +100,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   }
 
   const navItems: { id: TabId; label: string; icon: any; flagKey?: string; badge?: string }[] = [
+    // Onboarding
+    { id: 'start', label: 'Start Here', icon: Compass },
     // P0
     { id: 'inventory', label: 'Inventory', icon: SlidersHorizontal },
     { id: 'flow', label: 'Flow Routes', icon: GitFork, flagKey: 'flagatlas_flow_routes' },
@@ -119,22 +152,47 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Center Indicators */}
-        <div className="hidden lg:flex items-center space-x-2 text-xs">
+        <div className="hidden xl:flex items-center space-x-2 text-xs">
           <span className="px-2.5 py-1 rounded bg-slate-950 border border-slate-800 text-slate-400 flex items-center space-x-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>OSS Flagsmith v2.x</span>
           </span>
           <span className="px-2.5 py-1 rounded bg-slate-950 border border-slate-800 text-slate-400">
-            Hash-Chained Ledger: <strong className="text-cyan-400">SHA-256</strong>
+            Ledger: <strong className="text-cyan-400">SHA-256</strong>
           </span>
-          <span className="px-2.5 py-1 rounded bg-slate-950 border border-slate-800 text-slate-400">
-            AI: <strong className="text-indigo-400">Read-Only Safety</strong>
-          </span>
+          {selfFlagsMeta.stale ? (
+            <span
+              title={selfFlagsMeta.last_error || 'Self-flag sync is stale'}
+              className="px-2.5 py-1 rounded bg-amber-950/70 border border-amber-800 text-amber-300 flex items-center space-x-1"
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Self-Flags Stale</span>
+            </span>
+          ) : (
+            <span className="px-2.5 py-1 rounded bg-slate-950 border border-slate-800 text-slate-400">
+              Self-Flags:{' '}
+              <strong className="text-emerald-400">
+                {selfFlagsMeta.last_sync_at
+                  ? new Date(selfFlagsMeta.last_sync_at).toLocaleTimeString()
+                  : 'Active'}
+              </strong>
+            </span>
+          )}
         </div>
 
         {/* Action button & User controls */}
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2.5">
           <button
+            onClick={onOpenGlossary}
+            title="Open Flagsmith & FlagAtlas Glossary"
+            className="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 flex items-center space-x-1 transition"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden sm:inline">Glossary</span>
+          </button>
+
+          <button
+            id="btn-action-service"
             onClick={onOpenActionDrawer}
             className="px-3 py-1.5 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white text-xs font-semibold rounded-md shadow-md shadow-cyan-950 transition flex items-center space-x-1.5"
           >
@@ -178,6 +236,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             return (
               <button
                 key={item.id}
+                id={`nav-tab-${item.id}`}
                 onClick={() => onSelectTab(item.id)}
                 className={`flex items-center space-x-2 px-3 py-2.5 text-xs font-medium border-b-2 transition whitespace-nowrap ${
                   isActive

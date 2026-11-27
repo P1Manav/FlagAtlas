@@ -77,6 +77,7 @@ def get_policies(
     return {
         "disclosure": DISCLOSURE_TEXT,
         "rules": rules,
+        "active_rules": rules,
         "policies": rules,
         "violations": violations,
         "history": history_violations,

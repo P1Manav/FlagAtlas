@@ -1,226 +1,181 @@
-"""Capture high-resolution screenshots of all FlagAtlas dashboard pages for documentation."""
+"""Capture high-resolution Playwright screenshots of EVERY FlagAtlas page (baseline & after scenarios) + DemoShop."""
+
+from __future__ import annotations
 
 import os
 import sys
 import time
-import subprocess
 from pathlib import Path
+
+import httpx
+from dotenv import dotenv_values
 from playwright.sync_api import sync_playwright
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SCREENSHOT_DIR = ROOT_DIR / "docs" / "screenshots"
 SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
 
-FRONTEND_URL = "http://127.0.0.1:5173"
-BACKEND_PORT = 8100
+PAGES = [
+    ("Start Here", "00_start_here"),
+    ("Inventory", "02_inventory"),
+    ("Flow Routes", "05_flow_routes"),
+    ("Attack Surface", "06_attack_surface"),
+    ("Change Timeline", "07_timeline"),
+    ("Leak Radar", "08_leak_radar"),
+    ("Policy Board", "09_policy_board"),
+    ("AI Copilot", "10_ai_copilot"),
+    ("Incidents", "11_incidents"),
+    ("Constellation Map", "12_constellation"),
+    ("Access Graph", "13_access_graph"),
+    ("Targeting", "14_targeting"),
+    ("Preview & Lab", "15_lab_gatekeeper"),
+]
 
-def wait_for_server(url: str, timeout: int = 20) -> bool:
-    import urllib.request
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            with urllib.request.urlopen(url, timeout=1.5) as resp:
-                if resp.status in (200, 304):
-                    return True
-        except Exception:
+
+def _capture_all_pages(page, phase: str, errors: list[str]) -> None:
+    """Visit every FlagAtlas tab, assert non-blank & zero errors, and save screenshot."""
+    for nav_label, slug in PAGES:
+        tab_btn = page.locator(f"header button:has-text('{nav_label}')").first
+        if tab_btn.count() == 0:
+            raise RuntimeError(f"[{phase}] Missing nav tab '{nav_label}'")
+        tab_btn.click()
+        page.wait_for_load_state("networkidle")
+        time.sleep(1.2)
+
+        # Trigger special UI interactions where helpful
+        if slug == "00_start_here":
+            try:
+                page.wait_for_selector("text=Flagsmith API", timeout=10000)
+                time.sleep(0.4)
+            except Exception:
+                pass
+        elif slug == "07_timeline":
+            vbtn = page.locator("button:has-text('Verify Ledger Chain')").first
+            if vbtn.count() > 0:
+                vbtn.click()
+                time.sleep(0.8)
+        elif slug == "10_ai_copilot" and phase == "after":
+            ai_input = page.locator("input[placeholder*='Ask about any feature flag']").first
+            if ai_input.count() > 0:
+                ai_input.fill("What is the security risk of payment_auth_required being off?")
+                page.locator("button:has-text('Send')").click()
+                time.sleep(2.5)
+
+        body_txt = page.inner_text("body").strip()
+        if len(body_txt) < 60:
+            raise RuntimeError(f"[{phase}] Page '{nav_label}' rendered blank (len={len(body_txt)})")
+
+        # Save phase screenshot AND primary gallery screenshot (in 'after' state for rich data)
+        phase_path = SCREENSHOT_DIR / f"{phase}_{slug}.png"
+        page.screenshot(path=str(phase_path))
+        if phase == "after":
+            page.screenshot(path=str(SCREENSHOT_DIR / f"{slug}.png"))
+        print(f"  [OK] [{phase}] {nav_label} -> {phase_path.name}")
+
+    # Also capture Flag Dossier & Action Drawer on Inventory in 'after' phase
+    if phase == "after":
+        page.locator("header button:has-text('Inventory')").first.click()
+        page.wait_for_load_state("networkidle")
+        time.sleep(0.8)
+        row = page.locator("tbody tr").first
+        if row.count() > 0:
+            row.click()
+            time.sleep(1.2)
+            page.screenshot(path=str(SCREENSHOT_DIR / "03_flag_dossier.png"))
+            print("  [OK] [after] Flag Dossier -> 03_flag_dossier.png")
+            page.locator("button:has(svg.lucide-x)").first.click()
             time.sleep(0.5)
-    return False
 
-def main():
-    print(f"[screenshots] Output directory: {SCREENSHOT_DIR}")
+        action_btn = page.locator("#btn-action-service").first
+        if action_btn.count() > 0:
+            action_btn.click()
+            time.sleep(0.5)
+            flag_input = page.locator("input[placeholder*='payment_auth_required']").first
+            if flag_input.count() > 0:
+                flag_input.fill("payment_auth_required")
+            gen_btn = page.locator("button:has-text('Generate Action Preview')").first
+            if gen_btn.count() > 0:
+                gen_btn.click()
+                time.sleep(1.2)
+            page.screenshot(path=str(SCREENSHOT_DIR / "04_action_drawer.png"))
+            print("  [OK] [after] Action Drawer -> 04_action_drawer.png")
+            page.locator("button:has-text('Close'), button:has(svg.lucide-x)").first.click()
+            time.sleep(0.4)
 
-    # Set up dev env vars for backend
-    os.environ["FLAGATLAS_ENV"] = "dev"
-    os.environ["FLAGATLAS_JWT_SECRET"] = "dev-secret-key-32-bytes-minimum-length-for-hmac!"
-    os.environ["FLAGATLAS_ADMIN_PASSWORD"] = "FlagAtlasSecurePass2026!Key"
-    os.environ["FLAGATLAS_SANDBOX_ALLOWLIST"] = "127.0.0.1,localhost"
+    if errors:
+        raise RuntimeError(f"[{phase}] JS/HTTP errors observed: {errors}")
 
-    backend_proc = None
-    frontend_proc = None
 
-    # Check if backend is already listening on 8100 or 8000
-    backend_up = wait_for_server("http://127.0.0.1:8100/health", timeout=2) or wait_for_server("http://127.0.0.1:8000/health", timeout=2)
-    if not backend_up:
-        print("[screenshots] Starting backend server on 127.0.0.1:8100...")
-        backend_proc = subprocess.Popen(
-            [sys.executable, "-B", "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8100"],
-            cwd=str(ROOT_DIR / "backend"),
-            env={**os.environ, "PYTHONPATH": str(ROOT_DIR / "backend")},
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        if not wait_for_server("http://127.0.0.1:8100/health", timeout=15):
-            print("[screenshots] Warning: backend took longer than 15s to respond.")
+def main() -> int:
+    env_vals = {k: (v or "") for k, v in dotenv_values(ROOT_DIR / ".env").items()}
+    username = os.environ.get("FLAGATLAS_ADMIN_USERNAME") or env_vals.get("FLAGATLAS_ADMIN_USERNAME") or "admin"
+    password = os.environ.get("FLAGATLAS_ADMIN_PASSWORD") or env_vals.get("FLAGATLAS_ADMIN_PASSWORD") or ""
+    if not password:
+        raise RuntimeError("FLAGATLAS_ADMIN_PASSWORD must be configured in .env")
 
-    # Check if frontend is up
-    frontend_up = wait_for_server("http://127.0.0.1:5173", timeout=2)
-    if not frontend_up:
-        print("[screenshots] Starting frontend dev server on 127.0.0.1:5173...")
-        frontend_proc = subprocess.Popen(
-            ["npm", "run", "dev", "--", "--host", "127.0.0.1", "--port", "5173"],
-            cwd=str(ROOT_DIR / "frontend"),
-            shell=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        wait_for_server("http://127.0.0.1:5173", timeout=15)
+    frontend_url = (os.environ.get("FLAGATLAS_FRONTEND_URL") or env_vals.get("FLAGATLAS_FRONTEND_URL") or "http://127.0.0.1:5173").rstrip("/")
+    demoshop_url = (os.environ.get("DEMO_SHOP_URL") or env_vals.get("DEMO_SHOP_URL") or "http://127.0.0.1:8200").rstrip("/")
 
-    try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            context = browser.new_context(viewport={"width": 1440, "height": 900})
-            page = context.new_page()
+    # Ensure clean baseline first
+    print("[screenshots] Resetting demo to baseline...")
+    with httpx.Client(base_url=demoshop_url, timeout=20.0) as ds:
+        ds.post("/api/lab/reset").raise_for_status()
+    time.sleep(2.5)
 
-            print("[screenshots] Navigating to FlagAtlas Login...")
-            page.goto("http://127.0.0.1:5173", wait_until="networkidle")
-            page.screenshot(path=str(SCREENSHOT_DIR / "01_login.png"))
-            print("  ✓ Saved 01_login.png")
+    js_errors: list[str] = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = context.new_page()
+        page.on("pageerror", lambda exc: js_errors.append(f"pageerror: {exc}"))
+        page.on("response", lambda r: js_errors.append(f"HTTP {r.status} {r.url}") if r.status >= 500 else None)
 
-            # Perform login
-            if page.locator("input[name='username']").count() > 0:
-                page.locator("input[name='username']").fill("admin")
-                page.locator("input[name='password']").fill("FlagAtlasSecurePass2026!Key")
-                page.locator("button[type='submit']").click()
-                time.sleep(2)
-                print("[screenshots] Page text after login:", repr(page.inner_text("body")[:300]))
+        # Capture DemoShop storefront + Inspector + Scenario Lab
+        page.goto(f"{demoshop_url}/products", wait_until="networkidle")
+        time.sleep(1)
+        page.screenshot(path=str(SCREENSHOT_DIR / "demoshop_products.png"))
+        insp_btn = page.locator("button:has-text('Flagsmith Inspector')").first
+        if insp_btn.count() > 0:
+            insp_btn.click()
+            time.sleep(0.8)
+            page.screenshot(path=str(SCREENSHOT_DIR / "demoshop_inspector.png"))
+            page.locator("aside button:has-text('Close')").first.click()
+        page.goto(f"{demoshop_url}/lab", wait_until="networkidle")
+        time.sleep(0.8)
+        page.screenshot(path=str(SCREENSHOT_DIR / "demoshop_lab.png"))
+        print("  [OK] DemoShop showcase & Scenario Lab screenshots captured.")
 
-            # 2. Inventory
-            page.screenshot(path=str(SCREENSHOT_DIR / "02_inventory.png"))
-            print("  ✓ Saved 02_inventory.png")
+        # Login to FlagAtlas
+        page.goto(frontend_url, wait_until="networkidle")
+        page.screenshot(path=str(SCREENSHOT_DIR / "01_login.png"))
+        page.locator("input[name='username']").fill(username)
+        page.locator("input[name='password']").fill(password)
+        page.locator("button[type='submit']").click()
+        page.wait_for_load_state("networkidle")
+        time.sleep(1.5)
 
-            # 3. Flag Dossier
-            row = page.locator("tbody tr").first
-            if row.count() > 0:
-                row.click()
-                time.sleep(1.5)
-                page.screenshot(path=str(SCREENSHOT_DIR / "03_flag_dossier.png"))
-                print("  ✓ Saved 03_flag_dossier.png")
-                # Close dossier
-                page.locator("button:has(svg.lucide-x)").first.click()
-                time.sleep(0.5)
+        print("[screenshots] Capturing BASELINE screenshots across all 13 main tabs...")
+        _capture_all_pages(page, "baseline", js_errors)
 
-            # 4. Action Drawer
-            action_btn = page.locator("button:has-text('Action Service')").first
-            if action_btn.count() > 0:
-                action_btn.click()
-                time.sleep(0.5)
-                # Fill preview form
-                flag_input = page.locator("input[placeholder*='payment_auth_required']")
-                if flag_input.count() > 0:
-                    flag_input.fill("payment_auth_required")
-                page.locator("button:has-text('Generate Action Preview')").click()
-                time.sleep(1.5)
-                page.screenshot(path=str(SCREENSHOT_DIR / "04_action_drawer.png"))
-                print("  ✓ Saved 04_action_drawer.png")
-                # Close drawer
-                page.locator("button:has-text('Close'), button:has(svg.lucide-x)").first.click()
-                time.sleep(0.5)
+        # Trigger Scenarios 1-8 against live DemoShop Scenario Lab
+        print("[screenshots] Running Scenarios 1..8 via DemoShop Scenario Lab...")
+        with httpx.Client(base_url=demoshop_url, timeout=20.0) as ds:
+            for sid in ("1", "2", "3", "4", "5", "6", "7", "8"):
+                r = ds.post(f"/api/lab/scenario/{sid}")
+                r.raise_for_status()
+                print(f"  [Scenario {sid}] -> {r.json().get('status')}")
 
-            # 5. Flow Routes
-            flow_tab = page.locator("button:has-text('Flow Routes')").first
-            if flow_tab.count() > 0:
-                flow_tab.click()
-                time.sleep(1)
-                page.screenshot(path=str(SCREENSHOT_DIR / "05_flow_routes.png"))
-                print("  ✓ Saved 05_flow_routes.png")
+        # Re-open Start Here / sync collector and capture AFTER SCENARIOS screenshots
+        page.reload(wait_until="networkidle")
+        time.sleep(1.5)
+        print("[screenshots] Capturing AFTER-SCENARIOS screenshots across all 15 views...")
+        _capture_all_pages(page, "after", js_errors)
 
-            # 6. Attack Surface
-            attack_tab = page.locator("button:has-text('Attack Surface')").first
-            if attack_tab.count() > 0:
-                attack_tab.click()
-                time.sleep(1)
-                page.screenshot(path=str(SCREENSHOT_DIR / "06_attack_surface.png"))
-                print("  ✓ Saved 06_attack_surface.png")
+        browser.close()
 
-            # 7. Change Timeline
-            timeline_tab = page.locator("button:has-text('Change Timeline')").first
-            if timeline_tab.count() > 0:
-                timeline_tab.click()
-                time.sleep(1)
-                verify_btn = page.locator("button:has-text('Verify Ledger Chain')").first
-                if verify_btn.count() > 0:
-                    verify_btn.click()
-                    time.sleep(1)
-                page.screenshot(path=str(SCREENSHOT_DIR / "07_timeline.png"))
-                print("  ✓ Saved 07_timeline.png")
+    print("[screenshots] All baseline & after-scenarios screenshots captured with 0 errors!")
+    return 0
 
-            # 8. Leak Radar
-            leak_tab = page.locator("button:has-text('Leak Radar')").first
-            if leak_tab.count() > 0:
-                leak_tab.click()
-                time.sleep(1)
-                page.screenshot(path=str(SCREENSHOT_DIR / "08_leak_radar.png"))
-                print("  ✓ Saved 08_leak_radar.png")
-
-            # 9. Policy Board
-            policy_tab = page.locator("button:has-text('Policy Board')").first
-            if policy_tab.count() > 0:
-                policy_tab.click()
-                time.sleep(1)
-                page.screenshot(path=str(SCREENSHOT_DIR / "09_policy_board.png"))
-                print("  ✓ Saved 09_policy_board.png")
-
-            # 10. AI Copilot
-            ai_tab = page.locator("button:has-text('AI Copilot')").first
-            if ai_tab.count() > 0:
-                ai_tab.click()
-                time.sleep(1)
-                ai_input = page.locator("input[placeholder*='Ask about any feature flag']")
-                if ai_input.count() > 0:
-                    ai_input.fill("Explain flag payment_auth_required")
-                    page.locator("button:has-text('Send')").click()
-                    time.sleep(2)
-                page.screenshot(path=str(SCREENSHOT_DIR / "10_ai_copilot.png"))
-                print("  ✓ Saved 10_ai_copilot.png")
-
-            # 11. Incidents
-            incident_tab = page.locator("button:has-text('Incidents')").first
-            if incident_tab.count() > 0:
-                incident_tab.click()
-                time.sleep(1)
-                page.screenshot(path=str(SCREENSHOT_DIR / "11_incidents.png"))
-                print("  ✓ Saved 11_incidents.png")
-
-            # 12. Constellation
-            const_tab = page.locator("button:has-text('Constellation')").first
-            if const_tab.count() > 0:
-                const_tab.click()
-                time.sleep(2)
-                page.screenshot(path=str(SCREENSHOT_DIR / "12_constellation.png"))
-                print("  ✓ Saved 12_constellation.png")
-
-            # 13. Access Graph
-            access_tab = page.locator("button:has-text('Access Graph')").first
-            if access_tab.count() > 0:
-                access_tab.click()
-                time.sleep(1)
-                page.screenshot(path=str(SCREENSHOT_DIR / "13_access_graph.png"))
-                print("  ✓ Saved 13_access_graph.png")
-
-            # 14. Targeting
-            target_tab = page.locator("button:has-text('Targeting')").first
-            if target_tab.count() > 0:
-                target_tab.click()
-                time.sleep(1)
-                page.screenshot(path=str(SCREENSHOT_DIR / "14_targeting.png"))
-                print("  ✓ Saved 14_targeting.png")
-
-            # 15. Lab & Gatekeeper
-            lab_tab = page.locator("button:has-text('Lab')").first
-            if lab_tab.count() > 0:
-                lab_tab.click()
-                time.sleep(1)
-                page.screenshot(path=str(SCREENSHOT_DIR / "15_lab_gatekeeper.png"))
-                print("  ✓ Saved 15_lab_gatekeeper.png")
-
-            browser.close()
-            print("[screenshots] All 15 high-res screenshots captured successfully!")
-
-    finally:
-        if backend_proc:
-            backend_proc.terminate()
-        if frontend_proc:
-            frontend_proc.terminate()
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

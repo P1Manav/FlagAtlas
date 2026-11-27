@@ -1,13 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { api } from './api/client'
 import type { ActionPreviewRequest } from './types'
 import { Navbar } from './components/Navbar'
 import type { TabId } from './components/Navbar'
 import { ActionDrawer } from './components/ActionDrawer'
 import { FlagDossier } from './components/FlagDossier'
+import { GlossaryDrawer, runGuidedTour } from './components/HelpAndGlossary'
 
 // Pages
 import { Login } from './pages/Login'
+import { StartHere } from './pages/StartHere'
 import { Inventory } from './pages/Inventory'
 import { FlowRoutes } from './pages/FlowRoutes'
 import { AttackSurface } from './pages/AttackSurface'
@@ -21,15 +23,46 @@ import { AccessGraph } from './pages/AccessGraph'
 import { Targeting } from './pages/Targeting'
 import { LabAndGatekeeper } from './pages/LabAndGatekeeper'
 
+const PATH_TO_TAB: Record<string, TabId> = {
+  '/': 'start',
+  '/start': 'start',
+  '/inventory': 'inventory',
+  '/flow': 'flow',
+  '/attack': 'attack',
+  '/timeline': 'timeline',
+  '/leaks': 'leaks',
+  '/policies': 'policies',
+  '/ai': 'ai',
+  '/incidents': 'incidents',
+  '/constellation': 'constellation',
+  '/access': 'access',
+  '/targeting': 'targeting',
+  '/lab': 'lab',
+}
+
+function initialTabFromUrl(): TabId {
+  const path = (window.location.pathname || '/').replace(/\/+$/, '') || '/'
+  return PATH_TO_TAB[path] || 'start'
+}
+
 export function App() {
   const [user, setUser] = useState<{ username: string; role: string } | null>(null)
   const [authChecked, setAuthChecked] = useState(false)
-  const [activeTab, setActiveTab] = useState<TabId>('inventory')
+  const [activeTab, setActiveTab] = useState<TabId>(initialTabFromUrl)
 
   // Modals / Drawers
   const [isActionDrawerOpen, setIsActionDrawerOpen] = useState(false)
   const [actionRequest, setActionRequest] = useState<ActionPreviewRequest | null>(null)
   const [selectedFlagForDossier, setSelectedFlagForDossier] = useState<string | null>(null)
+  const [isGlossaryOpen, setIsGlossaryOpen] = useState(false)
+
+  const handleSelectTab = useCallback((tab: TabId) => {
+    setActiveTab(tab)
+    const nextPath = `/${tab}`
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath)
+    }
+  }, [])
 
   useEffect(() => {
     api
@@ -41,8 +74,15 @@ export function App() {
     const handleUnauthorized = () => {
       setUser(null)
     }
+    const handlePop = () => {
+      setActiveTab(initialTabFromUrl())
+    }
     window.addEventListener('flagatlas-unauthorized', handleUnauthorized)
-    return () => window.removeEventListener('flagatlas-unauthorized', handleUnauthorized)
+    window.addEventListener('popstate', handlePop)
+    return () => {
+      window.removeEventListener('flagatlas-unauthorized', handleUnauthorized)
+      window.removeEventListener('popstate', handlePop)
+    }
   }, [])
 
   const handleLogout = async () => {
@@ -86,17 +126,25 @@ export function App() {
       {/* Global Navigation Header */}
       <Navbar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleSelectTab}
         user={user}
         onLogout={handleLogout}
         onOpenActionDrawer={() => {
           setActionRequest(null)
           setIsActionDrawerOpen(true)
         }}
+        onOpenGlossary={() => setIsGlossaryOpen(true)}
       />
 
       {/* Main Tab Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {activeTab === 'start' && (
+          <StartHere
+            onSelectTab={handleSelectTab}
+            onStartTour={() => runGuidedTour(handleSelectTab)}
+            onOpenGlossary={() => setIsGlossaryOpen(true)}
+          />
+        )}
         {activeTab === 'inventory' && (
           <Inventory
             onSelectFlag={(name) => setSelectedFlagForDossier(name)}
@@ -141,6 +189,12 @@ export function App() {
         flagName={selectedFlagForDossier}
         onClose={() => setSelectedFlagForDossier(null)}
         onActionClick={handleOpenActionForFlag}
+      />
+
+      {/* Glossary Slide-Over */}
+      <GlossaryDrawer
+        isOpen={isGlossaryOpen}
+        onClose={() => setIsGlossaryOpen(false)}
       />
     </div>
   )

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { LedgerEntry, LedgerVerifyResult } from '../types'
+import { PageHelpButton } from '../components/HelpAndGlossary'
 import {
   Layers,
   ShieldCheck,
@@ -66,10 +67,10 @@ export const Timeline: React.FC = () => {
     return () => clearInterval(timer)
   }, [isPlaying, entries.length, playbackSpeed])
 
-  const handleVerifyLedger = async () => {
+  const handleVerifyLedger = async (target: 'live' | 'tamper_copy' = 'live') => {
     setVerifying(true)
     try {
-      const res = await api.verifyLedger()
+      const res = await api.verifyLedger(target)
       setVerifyResult(res)
     } catch (err: any) {
       alert(`Ledger verification failed: ${err.message}`)
@@ -94,15 +95,27 @@ export const Timeline: React.FC = () => {
           </p>
         </div>
 
-        {/* Verify Ledger Chain Button */}
-        <button
-          onClick={handleVerifyLedger}
-          disabled={verifying}
-          className="self-start md:self-auto px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-xs rounded-lg shadow-lg shadow-emerald-950 transition flex items-center space-x-2"
-        >
-          <ShieldCheck className={`w-4 h-4 ${verifying ? 'animate-spin' : ''}`} />
-          <span>{verifying ? 'Verifying Hashes...' : 'Verify Ledger Chain'}</span>
-        </button>
+        {/* Verify Ledger Chain Buttons & Help */}
+        <div className="flex flex-wrap items-center gap-2">
+          <PageHelpButton tabId="timeline" />
+          <button
+            onClick={() => handleVerifyLedger('tamper_copy')}
+            disabled={verifying}
+            title="Verify the Scenario 8 tampered DB copy (.runtime/flagatlas_tamper_copy.db)"
+            className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold text-xs rounded-lg border border-amber-700/60 transition flex items-center space-x-1.5"
+          >
+            <ShieldAlert className="w-4 h-4" />
+            <span>Verify Tamper Copy</span>
+          </button>
+          <button
+            onClick={() => handleVerifyLedger('live')}
+            disabled={verifying}
+            className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-xs rounded-lg shadow-lg shadow-emerald-950 transition flex items-center space-x-2"
+          >
+            <ShieldCheck className={`w-4 h-4 ${verifying ? 'animate-spin' : ''}`} />
+            <span>{verifying ? 'Verifying Hashes...' : 'Verify Ledger Chain'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Verification Result Callout */}

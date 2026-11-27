@@ -72,7 +72,8 @@ PREVIEW_COMPONENTS = [
 
 
 class TogglePreviewRequest(BaseModel):
-    component_id: str
+    component_id: str | None = None
+    flag_name: str | None = None
     environment: str = "staging"  # Strictly restricted to staging for safe before/after evaluation
 
 
@@ -96,6 +97,7 @@ def get_preview_components(current_user: str = Depends(get_current_user)) -> dic
 
 
 @router.post("/toggle")
+@router.post("/staging-toggle")
 def toggle_preview(
     req: TogglePreviewRequest, current_user: str = Depends(get_current_user)
 ) -> dict[str, Any]:
@@ -107,9 +109,19 @@ def toggle_preview(
             detail="Live component toggle preview is only permitted in 'staging' environment to safeguard production.",
         )
 
-    comp = next((c for c in PREVIEW_COMPONENTS if c["id"] == req.component_id), None)
+    comp = next(
+        (
+            c for c in PREVIEW_COMPONENTS
+            if (req.component_id and c["id"] == req.component_id)
+            or (req.flag_name and c["flag_name"] == req.flag_name)
+        ),
+        None,
+    )
     if not comp:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Component '{req.component_id}' not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Component '{req.component_id or req.flag_name}' not found",
+        )
 
     flag_name = comp["flag_name"]
     demoshop_base = getattr(settings, "demo_shop_url", "http://127.0.0.1:8200").rstrip("/")
@@ -117,7 +129,7 @@ def toggle_preview(
 
     # 1. Capture real before HTML from demo-shop
     status_before, html_before = _safe_fetch(full_url)
-    real_before = html_before if status_before == 200 else comp["preview_html"]
+    real_before = html_before if status_before == 200 else f"<!-- Offline fallback HTML -->{comp['preview_html']}"
 
     # 2. Lookup feature state in Flagsmith staging environment
     states = admin_client.get_env_feature_states(req.environment)
@@ -130,14 +142,14 @@ def toggle_preview(
     )
 
     if not target_state:
-        # Fallback to simulated before/after if Flagsmith staging is offline
+        # Offline fallback only when Flagsmith staging is unreachable
         return {
-            "component_id": req.component_id,
+            "component_id": comp["id"],
             "flag_name": flag_name,
             "environment": req.environment,
-            "mode": "simulated_fallback",
+            "mode": "offline_fallback",
             "before_html": real_before,
-            "after_html": f"<div class='p-4 border rounded'>Toggled {flag_name}</div>",
+            "after_html": f"<!-- Offline fallback --><div>Offline preview fallback for {flag_name}</div>",
             "iframe_url": full_url,
             "status": "completed",
         }
@@ -177,7 +189,7 @@ def toggle_preview(
                 pass
 
     return {
-        "component_id": req.component_id,
+        "component_id": comp["id"],
         "flag_name": flag_name,
         "environment": req.environment,
         "mode": "live_demoshop_evaluation",

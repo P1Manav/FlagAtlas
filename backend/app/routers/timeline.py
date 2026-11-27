@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.auth import get_current_user
+from app.config import WORKSPACE_ROOT
 from app.db.ledger import verify_ledger_chain
 from app.db.session import get_connection
 
@@ -33,7 +34,10 @@ def get_timeline(
     params: list[Any] = []
 
     if target_env:
-        where_clauses.append("(LOWER(environment) = ? OR LOWER(environment) IN ('multiple', 'all') OR environment IS NULL)")
+        if target_env in ("development", "staging", "production", "dev", "prod"):
+            where_clauses.append("(LOWER(environment) = ? OR LOWER(environment) IN ('multiple', 'all') OR environment IS NULL)")
+        else:
+            where_clauses.append("LOWER(environment) = ?")
         params.append(target_env)
 
     if before_seq is not None:
@@ -94,7 +98,21 @@ def get_timeline(
 
 
 @router.post("/verify")
-def verify_timeline(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
+def verify_timeline(
+    target: str = Query("live", description="'live' for active DB or 'tamper_copy' for Scenario 8 copy"),
+    current_user: str = Depends(get_current_user),
+) -> dict[str, Any]:
     """Cryptographically verify SHA-256 hash chain integrity across all columns from genesis block."""
+    if target == "tamper_copy":
+        copy_path = WORKSPACE_ROOT / ".runtime" / "flagatlas_tamper_copy.db"
+        if not copy_path.exists():
+            raise HTTPException(
+                status_code=404,
+                detail="Tamper demo copy (.runtime/flagatlas_tamper_copy.db) not found. Run Scenario 8 first.",
+            )
+        result = verify_ledger_chain(db_path=str(copy_path))
+        result["target"] = "tamper_copy"
+        return result
     result = verify_ledger_chain()
+    result["target"] = "live"
     return result

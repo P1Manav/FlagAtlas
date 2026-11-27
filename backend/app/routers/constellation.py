@@ -62,7 +62,7 @@ def get_constellation(current_user: str = Depends(get_current_user)) -> dict[str
             states = {}
 
         ownerless = not owners or len(owners) == 0
-        tag_set = set(t.lower() for t in tags)
+        tag_set = set(str(t.get("label") if isinstance(t, dict) else t).lower() for t in tags)
         flag_tags_map[name] = tag_set
 
         # Collect code routes and files for this flag

@@ -85,6 +85,7 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
                     "created_at": created_at,
                     "last_login": u.get("last_login"),  # None if never logged in
                     "over_privileged": over_privileged,
+                    "is_over_privileged": over_privileged,
                     "over_privileged_reason": reason,
                     "oss_limitation": None if u.get("last_login") else "last_login not tracked prior to first UI session",
                 }
@@ -119,6 +120,7 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
                     "name": g.get("name"),
                     "description": g.get("description", ""),
                     "users": g.get("users", []),
+                    "member_count": len(g.get("users", [])),
                 }
             )
     except Exception:
@@ -142,6 +144,7 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
                     "key": mask_secret(key_val),
                     "prefix": k.get("prefix") or (key_val[:6] + "..."),
                     "created_at": created_str,
+                    "created_date": created_str,
                     "age_days": round(age_days, 1) if age_days is not None else None,
                     "is_stale": is_stale,
                     "expires_at": k.get("expiry_date"),

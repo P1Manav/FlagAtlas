@@ -21,7 +21,7 @@ def evaluate_flag_risk(
     score = 0.0
     reasons: list[str] = []
     env_states = states or {}
-    tag_set = set(t.lower() for t in (tags or []))
+    tag_set = set(str(t.get("label") if isinstance(t, dict) else t).lower() for t in (tags or []))
     fname_lower = flag_name.lower()
 
     # 1. Leak Radar checks: secrets and PII in description or values
@@ -122,6 +122,7 @@ def evaluate_flag_risk(
         "risk_score": final_score,
         "risk_level": level,
         "risk_reasons": reasons,
+        "reasons": reasons,
         "ownerless": is_ownerless,
         "has_leaks": bool(all_leaks),
         "denylist_hit": bool(denylist_matches),

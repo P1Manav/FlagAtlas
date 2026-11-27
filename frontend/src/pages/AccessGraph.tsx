@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
+import { PageHelpButton } from '../components/HelpAndGlossary'
 import {
   Users2,
   KeyRound,
@@ -52,13 +53,16 @@ export const AccessGraph: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={loadAccess}
-          className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
-          <span>Audit Access API</span>
-        </button>
+        <div className="flex items-center space-x-2">
+          <PageHelpButton tabId="access" />
+          <button
+            onClick={loadAccess}
+            className="self-start md:self-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
+            <span>Audit Access API</span>
+          </button>
+        </div>
       </div>
 
       {/* Honest OSS Flagsmith Limitations Notice */}

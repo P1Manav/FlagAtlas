@@ -150,6 +150,8 @@ def compute_route_states(
 
 
 @router.get("")
+@router.get("/graph")
+@router.get("/routes")
 def get_flow_routes(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Return dynamically derived flow routes graph with active, blocked, unreachable, and vulnerable statuses."""
     nodes, edges = build_dynamic_flow_graph()
@@ -158,6 +160,8 @@ def get_flow_routes(current_user: str = Depends(get_current_user)) -> dict[str, 
     for node in nodes:
         nid = node["id"]
         node["status"] = statuses.get(nid, "active")
+        node["endpoint"] = node.get("route")
+        node["guard_flag"] = node.get("flag")
 
     return {
         "nodes": nodes,
@@ -177,6 +181,8 @@ def simulate_flow(req: SimulateRequest, current_user: str = Depends(get_current_
     for node in nodes:
         nid = node["id"]
         node["status"] = route_statuses.get(nid, "active")
+        node["endpoint"] = node.get("route")
+        node["guard_flag"] = node.get("flag")
 
     return {
         "nodes": nodes,

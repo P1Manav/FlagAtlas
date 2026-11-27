@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any
 
@@ -13,6 +15,7 @@ from app.db.ledger import append_ledger_entry
 from app.db.session import get_connection
 
 admin_client = FlagsmithAdminClient()
+_SYNC_LOCK = threading.Lock()
 
 
 def sync_flagsmith_state(actor: str = "collector") -> dict[str, Any]:
@@ -22,6 +25,11 @@ def sync_flagsmith_state(actor: str = "collector") -> dict[str, Any]:
     Flagsmith Open Source Free edition enforces MAX_PROJECTS_IN_FREE_PLAN=1 (or single active project context).
     FlagAtlas targets the configured `settings.flagsmith_project_id` or falls back to the first available project.
     """
+    with _SYNC_LOCK:
+        return _sync_flagsmith_state_locked(actor=actor)
+
+
+def _sync_flagsmith_state_locked(actor: str = "collector") -> dict[str, Any]:
     projects = admin_client.get_projects()
     if not projects:
         return {"status": "ok", "changes_detected": 0, "flags_synced": 0, "oss_limitation": "Single project scope enforced by Flagsmith OSS"}
@@ -33,26 +41,39 @@ def sync_flagsmith_state(actor: str = "collector") -> dict[str, Any]:
         proj = next((p for p in projects if "demo" in str(p.get("name", "")).lower()), projects[0])
     project_id = int(proj["id"])
 
-    envs = admin_client.get_environments(project_id)
-    env_map = {e["api_key"]: e["name"] for e in envs if "api_key" in e and "name" in e}
-    env_by_name = {e["name"].lower(): e["api_key"] for e in envs if "name" in e and "api_key" in e}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        f_envs = pool.submit(admin_client.get_environments, project_id)
+        f_feats = pool.submit(admin_client.get_features, project_id)
+        f_tags = pool.submit(admin_client.get_tags, project_id) if hasattr(admin_client, "get_tags") else None
+        envs = f_envs.result()
+        features = f_feats.result()
+        raw_tag_defs = f_tags.result() if f_tags else []
 
-    # Fetch features for this project
-    features = admin_client.get_features(project_id)
-    current_feature_ids = {int(f["id"]) for f in features}
+        env_map = {e["api_key"]: e["name"] for e in envs if "api_key" in e and "name" in e}
+        env_by_name = {e["name"].lower(): e["api_key"] for e in envs if "name" in e and "api_key" in e}
 
-    # Fetch per-environment feature states
-    env_states_by_env: dict[str, dict[int, dict[str, Any]]] = {}  # env_key -> {feature_id -> state}
-    for env in envs:
-        key = env["api_key"]
-        states = admin_client.get_env_feature_states(key)
-        state_map: dict[int, dict[str, Any]] = {}
-        for st in states:
-            feat_info = st.get("feature")
-            fid = feat_info.get("id") if isinstance(feat_info, dict) else st.get("feature")
-            if fid:
-                state_map[int(fid)] = st
-        env_states_by_env[key] = state_map
+        tag_id_to_label = {
+            int(t["id"]): str(t["label"])
+            for t in raw_tag_defs
+            if isinstance(t, dict) and "id" in t and "label" in t
+        }
+        current_feature_ids = {int(f["id"]) for f in features}
+
+        # Fetch per-environment feature states concurrently
+        env_states_by_env: dict[str, dict[int, dict[str, Any]]] = {}  # env_key -> {feature_id -> state}
+        fs_futures = {
+            env["api_key"]: pool.submit(admin_client.get_env_feature_states, env["api_key"], False)
+            for env in envs
+        }
+        for key, fut in fs_futures.items():
+            states = fut.result()
+            state_map: dict[int, dict[str, Any]] = {}
+            for st in states:
+                feat_info = st.get("feature")
+                fid = feat_info.get("id") if isinstance(feat_info, dict) else st.get("feature")
+                if fid:
+                    state_map[int(fid)] = st
+            env_states_by_env[key] = state_map
 
     conn = get_connection()
     changes_detected = 0
@@ -94,8 +115,18 @@ def sync_flagsmith_state(actor: str = "collector") -> dict[str, Any]:
                 fname = feat["name"]
                 desc = feat.get("description") or ""
                 server_only = 1 if feat.get("is_server_key_only") else 0
-                owners = feat.get("owners") or []
-                tags = feat.get("tags") or []
+                raw_owners = feat.get("owners") or []
+                owners = [
+                    (o.get("email") or str(o.get("id"))) if isinstance(o, dict) else str(o)
+                    for o in raw_owners
+                ]
+                raw_tags = feat.get("tags") or []
+                tags = [
+                    tag_id_to_label.get(int(t), str(t))
+                    if isinstance(t, int)
+                    else (str(t.get("label")) if isinstance(t, dict) and "label" in t else str(t))
+                    for t in raw_tags
+                ]
 
                 # Compile per-environment state map
                 states_obj: dict[str, Any] = {}
@@ -143,8 +174,14 @@ def sync_flagsmith_state(actor: str = "collector") -> dict[str, Any]:
                 else:
                     prior = existing_snapshots[fid]
                     prior_states = json.loads(prior["states"]) if prior["states"] else {}
-                    # Compare states and description
-                    if prior_states != clean_states or prior["description"] != clean_desc or prior["is_server_key_only"] != server_only:
+                    # Compare states, description, tags, and owners
+                    if (
+                        prior_states != clean_states
+                        or prior["description"] != clean_desc
+                        or prior["is_server_key_only"] != server_only
+                        or prior.get("tags") != tags_json
+                        or prior.get("owners") != owners_json
+                    ):
                         cur.execute(
                             """
                             UPDATE flag_snapshots

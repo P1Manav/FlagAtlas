@@ -81,8 +81,8 @@ def persist_violations(active_violations: list[dict[str, Any]]) -> None:
     try:
         with conn:
             cur = conn.cursor()
-            cur.execute("SELECT id, status FROM policy_violations")
-            existing = {r["id"]: r["status"] for r in cur.fetchall()}
+            cur.execute("SELECT id, status, first_seen FROM policy_violations")
+            existing = {r["id"]: (r["status"], r["first_seen"]) for r in cur.fetchall()}
 
             active_ids = set()
             for v in active_violations:
@@ -93,6 +93,8 @@ def persist_violations(active_violations: list[dict[str, Any]]) -> None:
                 remed = json.dumps(v.get("remediation") or {})
 
                 if v_id in existing:
+                    v.setdefault("first_seen", existing[v_id][1] or now_ts)
+                    v.setdefault("last_seen", now_ts)
                     cur.execute(
                         """
                         UPDATE policy_violations
@@ -102,6 +104,8 @@ def persist_violations(active_violations: list[dict[str, Any]]) -> None:
                         (now_ts, status, 1 if v.get("auto_reverted") else 0, 1 if v.get("loop_guarded") else 0, v_id),
                     )
                 else:
+                    v.setdefault("first_seen", now_ts)
+                    v.setdefault("last_seen", now_ts)
                     cur.execute(
                         """
                         INSERT INTO policy_violations
@@ -127,7 +131,7 @@ def persist_violations(active_violations: list[dict[str, Any]]) -> None:
                     )
 
             # Mark previously open violations as resolved if no longer detected
-            for old_id, old_status in existing.items():
+            for old_id, (old_status, _) in existing.items():
                 if old_id not in active_ids and old_status == "open":
                     cur.execute(
                         """
@@ -271,7 +275,7 @@ def evaluate_policies(auto_revert_enabled: bool = True) -> dict[str, Any]:
             # Check tagged flags
             if rule_tags:
                 for f in flags:
-                    f_tags = [t.lower() for t in (json.loads(f["tags"]) if f["tags"] else [])]
+                    f_tags = [str(t.get("label") if isinstance(t, dict) else t).lower() for t in (json.loads(f["tags"]) if f["tags"] else [])]
                     if any(t in f_tags for t in rule_tags) and f["name"] not in must_be_enabled:
                         must_be_enabled.append(f["name"])
 

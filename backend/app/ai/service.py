@@ -5,12 +5,13 @@ from __future__ import annotations
 import difflib
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 from typing import Any
 
 from app.ai.search_index import search_index
-from app.analyzers.leak_radar import mask_secret
+from app.analyzers.leak_radar import sanitize_text
 from app.config import settings
 from app.db.session import get_connection
 from app.policy.engine import evaluate_policies
@@ -21,7 +22,7 @@ class AIService:
     """Local, read-only AI question-answering assistant and suggestion advisor for FlagAtlas."""
 
     def __init__(self) -> None:
-        pass
+        self._ollama_offline_until: float = 0.0
 
     @property
     def ollama_url(self) -> str:
@@ -131,8 +132,8 @@ class AIService:
             )
             answer += f"\n\n> [!NOTE]\n> **Action Service Enforcement**: {action_note}"
 
-        # 8. Mask any sensitive strings before returning
-        safe_answer = mask_secret(answer)
+        # 8. Mask any sensitive strings before returning (never mask non-secret prose)
+        safe_answer = sanitize_text(answer)
         safe_citations = []
         for cit in citations:
             safe_citations.append(
@@ -293,10 +294,13 @@ class AIService:
 
     def _query_ollama(self, question: str, context: str) -> str | None:
         """Attempt to query local Ollama instance with strict context masking, size capping, and timeout."""
+        now_mono = time.monotonic()
+        if now_mono < self._ollama_offline_until:
+            return None
         try:
             # Mask all secrets before constructing prompt so raw secrets never enter model context
-            safe_context = mask_secret(context)[:4000]
-            safe_question = mask_secret(question)[:500]
+            safe_context = sanitize_text(context)[:4000]
+            safe_question = sanitize_text(question)[:500]
 
             structured_prompt = (
                 "You are FlagAtlas Copilot, a read-only security assistant for self-hosted Flagsmith. "
@@ -325,14 +329,14 @@ class AIService:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=4.0) as resp:
+            with urllib.request.urlopen(req, timeout=1.5) as resp:
                 if resp.status == 200:
                     data = json.loads(resp.read().decode("utf-8"))
                     ans = data.get("response", "").strip()
                     if ans:
-                        return mask_secret(ans)
+                        return sanitize_text(ans)
         except Exception:
-            pass
+            self._ollama_offline_until = time.monotonic() + 15.0
         return None
 
 

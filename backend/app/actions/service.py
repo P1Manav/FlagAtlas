@@ -77,7 +77,26 @@ def preview_action(
         ) from exc
 
     feat = live.get("feature") or {}
-    flag_name = feat.get("name") if isinstance(feat, dict) else str(live.get("feature_name") or f"feat_{feature_state_id}")
+    if isinstance(feat, dict) and feat.get("name"):
+        flag_name = str(feat["name"])
+    elif live.get("feature_name"):
+        flag_name = str(live["feature_name"])
+    else:
+        flag_name = f"feat_{feature_state_id}"
+        try:
+            fid_int = int(feat) if isinstance(feat, (int, str)) and str(feat).isdigit() else None
+            conn_lookup = get_connection()
+            try:
+                cur_lookup = conn_lookup.cursor()
+                if fid_int is not None:
+                    cur_lookup.execute("SELECT name FROM flag_snapshots WHERE feature_id = ?", (fid_int,))
+                    r_lookup = cur_lookup.fetchone()
+                    if r_lookup and r_lookup["name"]:
+                        flag_name = str(r_lookup["name"])
+            finally:
+                conn_lookup.close()
+        except Exception:
+            pass
 
     before = {
         "id": live["id"],
@@ -142,19 +161,26 @@ def preview_action(
 
     safe, mig_msg = is_flag_migration_safe(flag_name, enabled)
     migration_check = {
+        "status": "pass" if safe else "block",
         "blocked": not safe,
+        "unapplied_migrations": [] if safe else [mig_msg],
         "message": mig_msg,
     }
 
     return {
         "diff_id": diff_id,
         "action_id": diff_id,
+        "token": diff_id,
         "diff_hash": diff_hash,
         "feature_state_id": feature_state_id,
         "environment": environment,
         "flag_name": flag_name,
         "before": before,
         "after": after,
+        "current_state": {"enabled": before["enabled"], "value": before["feature_state_value"]},
+        "target_state": {"enabled": after["enabled"], "value": after["feature_state_value"]},
+        "diff_summary": f"{flag_name} ({environment}): enabled {before['enabled']} -> {after['enabled']}",
+        "expires_in_seconds": int(PREVIEW_TTL_SECONDS),
         "reason": reason,
         "created_at": now_ts,
         "migration_check": migration_check,
@@ -221,20 +247,19 @@ def approve_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any
                 """,
                 (username, now_ts, diff_id),
             )
-
-        # Log ACTION_APPROVED to append-only ledger
-        append_ledger_entry(
-            event_type="ACTION_APPROVED",
-            actor=username,
-            environment=row["environment"],
-            flag_name=row["flag_name"],
-            details={
-                "action_id": diff_id,
-                "diff_hash": diff_hash,
-                "approved_by": username,
-            },
-            timestamp=now_ts,
-        )
+            append_ledger_entry(
+                event_type="ACTION_APPROVED",
+                actor=username,
+                environment=row["environment"],
+                flag_name=row["flag_name"],
+                details={
+                    "action_id": diff_id,
+                    "diff_hash": diff_hash,
+                    "approved_by": username,
+                },
+                timestamp=now_ts,
+                existing_conn=conn,
+            )
 
         return {
             "diff_id": diff_id,
@@ -350,21 +375,8 @@ def apply_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any]:
 
         # 5. Log ACTION_APPLIED to ledger with partial-failure compensation guard
         now_ts = datetime.now(timezone.utc).isoformat()
+        ledger_entry: dict[str, Any] = {}
         try:
-            append_ledger_entry(
-                event_type="ACTION_APPLIED",
-                actor=username,
-                environment=env,
-                flag_name=flag_name,
-                details={
-                    "action_id": diff_id,
-                    "diff_hash": diff_hash,
-                    "before": before_state,
-                    "after": after_state,
-                    "reason": row["reason"],
-                },
-                timestamp=now_ts,
-            )
             with conn:
                 conn.execute(
                     """
@@ -373,6 +385,21 @@ def apply_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any]:
                     WHERE id = ?
                     """,
                     (now_ts, diff_id),
+                )
+                ledger_entry = append_ledger_entry(
+                    event_type="ACTION_APPLIED",
+                    actor=username,
+                    environment=env,
+                    flag_name=flag_name,
+                    details={
+                        "action_id": diff_id,
+                        "diff_hash": diff_hash,
+                        "before": before_state,
+                        "after": after_state,
+                        "reason": row["reason"],
+                    },
+                    timestamp=now_ts,
+                    existing_conn=conn,
                 )
         except Exception as exc:
             # Compensating ledger entry on partial database failure
@@ -399,6 +426,8 @@ def apply_action(diff_id: str, diff_hash: str, username: str) -> dict[str, Any]:
             "undo_token": diff_id,
             "status": "applied",
             "verified": True,
+            "ledger_seq": ledger_entry.get("seq", 0),
+            "message": f"Applied and verified {flag_name} in Flagsmith",
             "before": before_state,
             "after": after_state,
             "applied_at": now_ts,
@@ -455,15 +484,6 @@ def undo_action(action_id: str, username: str) -> dict[str, Any]:
             )
 
         now_ts = datetime.now(timezone.utc).isoformat()
-        append_ledger_entry(
-            event_type="ACTION_UNDONE",
-            actor=username,
-            environment=env,
-            flag_name=flag_name,
-            details={"action_id": action_id, "reverted_to": before_state},
-            timestamp=now_ts,
-        )
-
         with conn:
             conn.execute(
                 """
@@ -472,6 +492,15 @@ def undo_action(action_id: str, username: str) -> dict[str, Any]:
                 WHERE id = ?
                 """,
                 (now_ts, action_id),
+            )
+            append_ledger_entry(
+                event_type="ACTION_UNDONE",
+                actor=username,
+                environment=env,
+                flag_name=flag_name,
+                details={"action_id": action_id, "reverted_to": before_state},
+                timestamp=now_ts,
+                existing_conn=conn,
             )
 
         return {
