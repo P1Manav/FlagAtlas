@@ -1,21 +1,61 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="banner">
-  Banner: <strong>{{ banner_variant }}</strong>
-  {% if vip_enabled %} | <span class="badge badge-ok">VIP Tier: {{ vip_value }}</span>{% endif %}
-  {% if promo_active %} | <span class="badge badge-ok">Promo Engine Active</span>{% endif %}
+<div class="banner banner-variant-{{ banner_variant }}">
+  <div>
+    Banner: <strong id="experiment-banner-variant">{{ banner_variant }}</strong>
+    <span class="flag-chip">controlled by checkout_banner_experiment</span>
+    {% if vip_enabled %}
+      | <span class="badge badge-ok">VIP Tier: {{ vip_value }}</span>
+      <span class="flag-chip">vip_pricing_override</span>
+    {% endif %}
+    {% if promo_active %}
+      | <span class="badge badge-ok">Promo Engine Active</span>
+      <span class="flag-chip">promo_discount_engine</span>
+    {% endif %}
+  </div>
+  <form method="post" action="/cart/clear" style="margin:0;">
+    <button class="btn btn-secondary btn-sm" type="submit">Clear Cart ({{ cart_count }})</button>
+  </form>
 </div>
+
 <div class="grid">
   {% for p in products %}
-  <div class="card">
-    <h3>{{ p.name }}</h3>
-    <p>{{ p.description }}</p>
-    <p><strong>${{ "%.2f"|format(p.price) }}</strong></p>
-    {% if new_checkout %}
-      <a class="btn" href="/checkout/new">Checkout v2</a>
-    {% else %}
-      <a class="btn btn-secondary" href="/checkout/old">Legacy Checkout</a>
-    {% endif %}
+  <div class="card product-card">
+    <div>
+      <div class="product-thumb">
+        <span>{{ p.category }}</span>
+        <span class="badge">{{ p.sku }}</span>
+      </div>
+      <h3 style="margin:0.25rem 0;">{{ p.name }}</h3>
+      <p style="font-size:0.86rem;color:var(--muted);">{{ p.description }}</p>
+    </div>
+    <div>
+      <div class="price-row">
+        {% if p.has_discount %}
+          <span class="price-old">${{ "%.2f"|format(p.price) }}</span>
+          <span class="price-now">${{ "%.2f"|format(p.final_price) }}</span>
+        {% else %}
+          <span class="price-now">${{ "%.2f"|format(p.final_price) }}</span>
+        {% endif %}
+      </div>
+      {% if p.discount_reason %}
+        <div style="margin-bottom:0.5rem;"><span class="badge badge-ok">{{ p.discount_reason }}</span></div>
+      {% endif %}
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+        <form method="post" action="/cart/add" style="margin:0;">
+          <input type="hidden" name="sku" value="{{ p.sku }}" />
+          <button class="btn btn-sm" type="submit">Add to Cart</button>
+        </form>
+        {% if new_checkout %}
+          <a class="btn btn-secondary btn-sm" href="/checkout/new">Checkout v2</a>
+        {% else %}
+          <a class="btn btn-secondary btn-sm" href="/checkout/old">Legacy Checkout</a>
+        {% endif %}
+      </div>
+      <div style="margin-top:0.5rem;">
+        <span class="flag-chip">controlled by new_checkout_flow</span>
+      </div>
+    </div>
   </div>
   {% endfor %}
 </div>

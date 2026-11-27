@@ -1,23 +1,101 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="banner">
-  Experiment Banner Variant: <strong id="experiment-banner-variant">{{ banner_variant }}</strong>
+<div class="banner banner-variant-{{ banner_variant }}">
+  <div>
+    <strong>A/B Experiment Banner:</strong>
+    Variant <strong id="experiment-banner-variant">{{ banner_variant }}</strong>
+    {% if banner_variant == "trust_badge_v1" %}
+      &mdash; Verified 256-bit Guarded Storefront
+    {% elif banner_variant == "express_badge_v2" %}
+      &mdash; Express 1-Click Checkout Enabled
+    {% else %}
+      &mdash; Standard Storefront Control
+    {% endif %}
+  </div>
+  <span class="flag-chip">controlled by checkout_banner_experiment</span>
 </div>
-<div class="card">
-  <h1>Welcome to DemoShop</h1>
-  <p>Synthetic e-commerce target instrumented with Flagsmith feature flags for FlagAtlas security &amp; policy analysis.</p>
-  <p>
-    <a class="btn" href="/products">Browse Products</a>
-    <a class="btn btn-secondary" href="/checkout/new">Try New Checkout</a>
-    <a class="btn btn-secondary" href="/checkout/old">Legacy Checkout</a>
-  </p>
+
+<div class="two-col">
+  <div class="card">
+    <h1 style="margin-top:0;">Welcome to DemoShop</h1>
+    <p style="color:var(--muted);">
+      A live e-commerce showcase powered by the official <strong>Flagsmith Python SDK</strong> and guarded by <strong>FlagAtlas</strong>.
+      Switch identities in the header, flip a toggle in <a href="{{ flagsmith_ui_url }}" target="_blank" rel="noopener">Flagsmith</a>,
+      and watch this storefront update within ~2 seconds.
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-top:0.75rem;">
+      <a class="btn" href="/products">Browse Storefront</a>
+      {% if new_checkout %}
+        <a class="btn btn-secondary" href="/checkout/new">Modern Checkout v2</a>
+      {% else %}
+        <a class="btn btn-secondary" href="/checkout/old">Legacy Checkout</a>
+      {% endif %}
+      <a class="btn btn-secondary" href="/payment">Payment Guard</a>
+      {% if demo_mode %}
+        <a class="btn btn-secondary" href="/lab">Open Scenario Lab</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Store Status (Remote Config)</h3>
+    <div class="status-grid">
+      <div class="status-tile">
+        <div>Rate Limit (RPM)</div>
+        <strong id="live-rate-limit-rpm" style="font-size:1.1rem;">{{ rate_limit_rpm }}</strong>
+        <div><span class="flag-chip">rate_limit_rpm</span></div>
+      </div>
+      <div class="status-tile">
+        <div>Fraud Cutoff</div>
+        <strong id="live-fraud-threshold" style="font-size:1.1rem;">{{ fraud_threshold }}</strong>
+        <div><span class="flag-chip">fraud_scoring_strict</span></div>
+      </div>
+      <div class="status-tile">
+        <div>Payment Auth</div>
+        <strong class="{% if payment_auth_required %}badge badge-ok{% else %}badge badge-danger{% endif %}">
+          {{ "ENFORCED" if payment_auth_required else "UNPROTECTED" }}
+        </strong>
+        <div><span class="flag-chip">payment_auth_required</span></div>
+      </div>
+      <div class="status-tile">
+        <div>Admin API Guard</div>
+        <strong class="{% if admin_api_guard %}badge badge-ok{% else %}badge badge-warn{% endif %}">
+          {{ "ENFORCED" if admin_api_guard else "OPEN" }}
+        </strong>
+        <div><span class="flag-chip">admin_api_guard</span></div>
+      </div>
+    </div>
+  </div>
 </div>
+
 <div class="grid">
   {% for p in products %}
-  <div class="card">
-    <h3>{{ p.name }}</h3>
-    <p>{{ p.description }}</p>
-    <p><strong>${{ "%.2f"|format(p.price) }}</strong></p>
+  <div class="card product-card">
+    <div>
+      <div class="product-thumb">
+        <span>{{ p.category }}</span>
+        <span class="badge">{{ p.badge }}</span>
+      </div>
+      <h3 style="margin:0.25rem 0;">{{ p.name }}</h3>
+      <p style="font-size:0.86rem;color:var(--muted);">{{ p.description }}</p>
+    </div>
+    <div>
+      <div class="price-row">
+        {% if p.has_discount %}
+          <span class="price-old">${{ "%.2f"|format(p.price) }}</span>
+          <span class="price-now">${{ "%.2f"|format(p.final_price) }}</span>
+        {% else %}
+          <span class="price-now">${{ "%.2f"|format(p.final_price) }}</span>
+        {% endif %}
+      </div>
+      {% if p.discount_reason %}
+        <div style="margin-bottom:0.5rem;"><span class="badge badge-ok">{{ p.discount_reason }}</span></div>
+      {% endif %}
+      <form method="post" action="/cart/add" style="margin:0;">
+        <input type="hidden" name="sku" value="{{ p.sku }}" />
+        <button class="btn btn-sm" type="submit">Add to Cart</button>
+      </form>
+    </div>
   </div>
   {% endfor %}
 </div>

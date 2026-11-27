@@ -1,23 +1,41 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
-  <h1>{{ checkout_title }}</h1>
+<div class="card {% if checkout_mode == 'legacy' %}card-legacy{% endif %}">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+    <h1 style="margin:0;">{{ checkout_title }}</h1>
+    <span class="flag-chip">
+      controlled by {{ "new_checkout_flow" if checkout_mode == "modern" else "guest_checkout_enabled / legacy_checkout_bypass" }}
+    </span>
+  </div>
+
+  {% if checkout_mode == 'modern' %}
+    <p style="color:var(--muted);font-size:0.9rem;">Streamlined 2-step checkout with live Flagsmith promo, credit-check, and ledger-v2 gates.</p>
+  {% else %}
+    <p style="color:var(--muted);font-size:0.9rem;">Retro single-step legacy order form (retained for backward compatibility and bypass auditing).</p>
+  {% endif %}
+
   {% if warning %}
     <p class="badge badge-warn">{{ warning }}</p>
   {% endif %}
   {% if status_message %}
     <p class="badge badge-ok">{{ status_message }}</p>
   {% endif %}
+
   <form method="post" action="{{ form_action }}">
     <label for="item_sku">Item SKU</label>
     <input id="item_sku" name="item_sku" value="SKU-FLAG-001" required />
-    <label for="promo_code">Promo Code</label>
-    <input id="promo_code" name="promo_code" value="{% if promo_active %}SAVE10{% endif %}" />
+    {% if checkout_mode == 'modern' %}
+      <label for="promo_code">Promo Code {% if promo_active %}<span class="flag-chip">promo_discount_engine ON</span>{% endif %}</label>
+      <input id="promo_code" name="promo_code" value="{% if promo_active %}SAVE10{% endif %}" />
+    {% endif %}
     <button class="btn" type="submit">Proceed to Payment</button>
   </form>
-  <p>
+
+  <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.75rem;">
     <span class="badge">Credit Gate: {{ "enabled" if credit_check else "off" }}</span>
+    <span class="flag-chip">credit_check_gate</span>
     <span class="badge">Ledger v2 Migration: {{ "enabled" if ledger_v2 else "off" }}</span>
-  </p>
+    <span class="flag-chip">order_ledger_v2_migration</span>
+  </div>
 </div>
 {% endblock %}

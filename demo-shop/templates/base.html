@@ -7,29 +7,97 @@
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body class="{% if dark_mode %}theme-dark{% endif %}">
-  <header>
-    <div>
-      <strong>DemoShop</strong>
-      <span class="badge">Target App</span>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">FA</div>
+      <div>
+        <strong>DemoShop</strong>
+        <span class="flag-chip">controlled by dark_mode_ui</span>
+      </div>
     </div>
-    <nav>
+
+    <nav class="nav-links">
       <a href="/">Home</a>
       <a href="/products">Products</a>
-      <a href="/checkout/old">Old Checkout</a>
-      <a href="/checkout/new">New Checkout</a>
+      <a href="/checkout/new">Checkout v2</a>
+      <a href="/checkout/old">Legacy Checkout</a>
       <a href="/payment">Payment</a>
-      <a id="nav-admin-link" href="/admin" class="{% if not show_admin_link %}hidden{% endif %}">Admin</a>
-      {% if user_id %}
-        <span class="badge badge-ok">{{ user_id }}</span>
-        <a href="/logout">Logout</a>
-      {% else %}
-        <a href="/login">Login</a>
+      <a id="nav-admin-link" href="/admin" class="{% if not show_admin_link %}hidden{% endif %}">
+        Admin <span class="flag-chip">admin_panel_ui</span>
+      </a>
+      {% if demo_mode %}
+        <a href="/lab" class="nav-lab">Scenario Lab</a>
       {% endif %}
     </nav>
+
+    <div class="header-controls">
+      <form class="identity-form" method="post" action="/switch-identity">
+        <select name="user_id" aria-label="Identity Switcher" onchange="this.form.submit()">
+          <option value="anonymous" {% if not user_id %}selected{% endif %}>Guest (anonymous)</option>
+          {% for ident_id, meta in demo_identities.items() %}
+            <option value="{{ ident_id }}" {% if user_id == ident_id %}selected{% endif %}>{{ meta.label }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <span class="badge">Cart: {{ cart_count }}</span>
+      <button type="button" class="btn btn-sm" onclick="toggleFlagsmithInspector()">Flagsmith Inspector</button>
+      <a class="btn btn-secondary btn-sm" href="{{ flagsmith_ui_url }}" target="_blank" rel="noopener">Open Flagsmith</a>
+    </div>
   </header>
+
+  <div class="trait-strip">
+    <div>
+      <strong>Active Identity:</strong>
+      <code>{{ user_id or "anonymous" }}</code>
+      {% if identity_traits %}
+        | <strong>Traits:</strong> <code>{{ identity_traits | tojson }}</code>
+      {% else %}
+        | <span>No user traits (environment defaults apply)</span>
+      {% endif %}
+    </div>
+    <div>
+      <a href="/login">Manual Login</a> |
+      <a href="{{ flagatlas_ui_url }}" target="_blank" rel="noopener">Open FlagAtlas Dashboard &rarr;</a>
+    </div>
+  </div>
+
   <main class="container">
+    {% if b_needs_a_warning %}
+      <div class="banner-warn">
+        <strong>B needs A Misconfiguration:</strong>
+        <code>promo_discount_engine</code> is ON while prerequisite <code>new_checkout_flow</code> is OFF!
+        <span class="flag-chip">promo_discount_engine &rarr; new_checkout_flow</span>
+      </div>
+    {% endif %}
+
     {% block content %}{% endblock %}
   </main>
+
+  <!-- Floating Debug HUD Overlay (controlled by debug_mode) -->
+  <div id="debug-hud-overlay" class="debug-hud {% if not debug_mode %}hidden{% endif %}">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <strong>DEBUG HUD</strong>
+      <span class="flag-chip">controlled by debug_mode</span>
+    </div>
+    <pre style="margin:0;background:transparent;border:none;padding:0;color:#4ade80;">{{ debug_hud_json }}</pre>
+  </div>
+
+  <!-- Flagsmith Inspector Slide-Over Drawer -->
+  <aside id="flagsmith-inspector-drawer" class="inspector-drawer hidden" aria-label="Flagsmith Inspector">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:0.65rem;margin-bottom:0.75rem;">
+      <div>
+        <strong style="font-size:1.05rem;">Flagsmith Inspector</strong>
+        <div style="font-size:0.74rem;color:var(--muted);">Live flags evaluated for current identity (2s poll)</div>
+      </div>
+      <div style="display:flex;gap:0.4rem;">
+        <button id="inspector-code-btn" type="button" class="btn btn-secondary btn-sm" onclick="toggleInspectorCode()">Show me the code</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleFlagsmithInspector()">Close</button>
+      </div>
+    </div>
+    <div id="inspector-meta" style="font-size:0.76rem;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:0.6rem;margin-bottom:0.75rem;"></div>
+    <div id="inspector-body" style="overflow-x:auto;">Loading Flagsmith evaluations...</div>
+  </aside>
+
   <script src="/static/app.js"></script>
 </body>
 </html>

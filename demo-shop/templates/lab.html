@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+    <div>
+      <h1 style="margin:0;">FlagAtlas Scenario Lab</h1>
+      <p style="margin:0.25rem 0 0;color:var(--muted);font-size:0.9rem;">
+        Every button below plays a <strong>careless engineer editing Flagsmith directly</strong> (outside FlagAtlas).
+        FlagAtlas's Action Service stays the sole writer from FlagAtlas.
+      </p>
+    </div>
+    <button id="lab-reset-btn" type="button" class="btn btn-danger" onclick="resetBaseline()">
+      Reset to Baseline
+    </button>
+  </div>
+</div>
+
+<div id="lab-output" class="card hidden">
+  <strong>Last Scenario Result</strong>
+  <pre id="lab-output-pre" style="margin-top:0.5rem;"></pre>
+</div>
+
+<div class="grid">
+  {% for sc in scenarios %}
+  <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+        <span class="badge badge-warn">Simulated rogue edit made directly in Flagsmith</span>
+      </div>
+      <h3 style="margin:0.35rem 0;">{{ sc.title }}</h3>
+      <p style="font-size:0.84rem;margin:0.35rem 0;"><strong>What it does:</strong> {{ sc.what }}</p>
+      <p style="font-size:0.82rem;color:var(--muted);margin:0.35rem 0;"><strong>FlagAtlas should:</strong> {{ sc.expected }}</p>
+      <p style="font-size:0.8rem;margin:0.35rem 0;"><strong>Open in FlagAtlas:</strong> <code>{{ sc.flagatlas_page }}</code></p>
+    </div>
+    <div style="display:flex;gap:0.5rem;margin-top:0.75rem;">
+      <button type="button" class="btn btn-sm" onclick="runScenario('{{ sc.id }}', false)">
+        Run Scenario {{ sc.id }} (Simulated rogue edit made directly in Flagsmith)
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="runScenario('{{ sc.id }}', true)">
+        Undo
+      </button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+async function runScenario(id, undo) {
+  const out = document.getElementById("lab-output");
+  const pre = document.getElementById("lab-output-pre");
+  out.classList.remove("hidden");
+  pre.textContent = (undo ? "Undoing" : "Running") + " scenario " + id + "...";
+  try {
+    const resp = await fetch("/api/lab/scenario/" + encodeURIComponent(id) + (undo ? "?undo=true" : ""), { method: "POST" });
+    const data = await resp.json();
+    pre.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    pre.textContent = "Error: " + err;
+  }
+}
+async function resetBaseline() {
+  const out = document.getElementById("lab-output");
+  const pre = document.getElementById("lab-output-pre");
+  out.classList.remove("hidden");
+  pre.textContent = "Restoring baseline via Action Service...";
+  try {
+    const resp = await fetch("/api/lab/reset", { method: "POST" });
+    const data = await resp.json();
+    pre.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    pre.textContent = "Error: " + err;
+  }
+}
+</script>
+{% endblock %}

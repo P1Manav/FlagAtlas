@@ -211,3 +211,68 @@ def test_payment_rejects_boolean_amount_with_422(client, set_flags):
 
     false_resp = client.post("/payment", json={"amount": False})
     assert false_resp.status_code == 422
+
+
+def test_dark_mode_ui_controls_theme_class(client, set_flags):
+    set_flags["dark_mode_ui"]["enabled"] = True
+    assert "theme-dark" in client.get("/").text
+    set_flags["dark_mode_ui"]["enabled"] = False
+    assert "theme-dark" not in client.get("/").text
+
+
+def test_b_needs_a_warning_shown_when_promo_on_and_new_checkout_off(client, set_flags):
+    set_flags["promo_discount_engine"]["enabled"] = True
+    set_flags["new_checkout_flow"]["enabled"] = False
+    html = client.get("/products").text
+    assert "B needs A Misconfiguration" in html
+
+
+def test_vip_pricing_override_applies_30_percent_discount(client, set_flags):
+    set_flags["vip_pricing_override"] = {"enabled": True, "feature_state_value": "vip_30_off", "is_server_key_only": False}
+    html = client.get("/products").text
+    assert "VIP 30% Off" in html
+    assert "$41.30" in html  # 59.00 * 0.70
+
+
+def test_payment_unprotected_ribbon_when_auth_disabled(client, set_flags):
+    set_flags["payment_auth_required"]["enabled"] = False
+    html = client.get("/payment").text
+    assert "UNPROTECTED" in html
+    set_flags["payment_auth_required"]["enabled"] = True
+    html_safe = client.get("/payment").text
+    assert 'id="payment-unprotected-ribbon" class="ribbon-danger hidden"' in html_safe
+
+
+def test_fraud_scoring_strict_blocks_high_risk_amount(client, set_flags):
+    set_flags["payment_auth_required"]["enabled"] = False
+    set_flags["fraud_scoring_strict"]["feature_state_value"] = "0.60"
+    resp = client.post("/payment", json={"amount": 1500.0})
+    assert resp.status_code == 403
+    assert "fraud_scoring_strict" in resp.json()["detail"]
+
+
+def test_identity_switcher_and_inspector_snapshot(client, set_flags):
+    sw = client.post("/switch-identity", data={"user_id": "user_alice_vip"}, follow_redirects=False)
+    assert sw.status_code == 303
+    assert sw.cookies.get("demo_user") == "user_alice_vip"
+
+    insp = client.get("/api/flags/inspector")
+    assert insp.status_code == 200
+    body = insp.json()
+    assert body["identity"]["identifier"] == "user_alice_vip"
+    assert body["identity"]["traits"]["tier"] == "vip"
+    assert any(f["name"] == "dark_mode_ui" and "code_snippet" in f for f in body["flags"])
+
+
+def test_scenario_lab_renders_and_respects_demo_mode_guard(client, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "true")
+    lab_resp = client.get("/lab")
+    assert lab_resp.status_code == 200
+    assert "Simulated rogue edit made directly in Flagsmith" in lab_resp.text
+    assert "Scenario 1" in lab_resp.text
+    assert "Scenario 8" in lab_resp.text
+
+    monkeypatch.setenv("DEMO_MODE", "false")
+    assert client.get("/lab").status_code == 403
+    assert client.post("/api/lab/scenario/1").status_code == 403
+    assert client.post("/api/lab/reset").status_code == 403

@@ -1,10 +1,12 @@
-"""DemoShop target FastAPI application for FlagAtlas analysis and live demos."""
+"""DemoShop target FastAPI application for FlagAtlas analysis and live Flagsmith showcase."""
 
 from __future__ import annotations
 
 import json
 import math
 import os
+import subprocess
+import sys
 import time
 from collections import deque
 from datetime import datetime, timezone
@@ -12,12 +14,13 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, Form, Request, Response, status
+from fastapi import FastAPI, Form, HTTPException, Request, Response, status
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from flag_client import (
+    DEMO_IDENTITIES,
     flag_client,
     get_feature_value,
     is_client_feature_enabled,
@@ -29,17 +32,54 @@ ROOT_DIR = BASE_DIR.parent
 ERROR_LOG_PATH = ROOT_DIR / ".runtime" / "demo-shop-errors.jsonl"
 
 PRODUCTS = [
-    {"id": 1, "sku": "SKU-FLAG-001", "name": "Cloud Atlas Hoodie", "description": "Heavyweight developer fleece", "price": 59.00},
-    {"id": 2, "sku": "SKU-FLAG-002", "name": "Feature Toggle Mug", "description": "Ceramic mug with binary toggle print", "price": 18.50},
-    {"id": 3, "sku": "SKU-FLAG-003", "name": "Zero-Trust Stickers", "description": "Matte security reviewer pack", "price": 9.00},
+    {
+        "id": 1,
+        "sku": "SKU-FLAG-001",
+        "name": "Cloud Atlas Hoodie",
+        "category": "Apparel",
+        "badge": "Best Seller",
+        "description": "Heavyweight developer fleece with encrypted audit-stitching.",
+        "price": 59.00,
+    },
+    {
+        "id": 2,
+        "sku": "SKU-FLAG-002",
+        "name": "Feature Toggle Mug",
+        "category": "Gear",
+        "badge": "New",
+        "description": "Ceramic mug with binary ON/OFF toggle print.",
+        "price": 18.50,
+    },
+    {
+        "id": 3,
+        "sku": "SKU-FLAG-003",
+        "name": "Zero-Trust Stickers",
+        "category": "Accessories",
+        "badge": "Pack of 12",
+        "description": "Matte security reviewer pack for laptops & racks.",
+        "price": 9.00,
+    },
+    {
+        "id": 4,
+        "sku": "SKU-FLAG-004",
+        "name": "Rollback Mechanical Keycap",
+        "category": "Hardware",
+        "badge": "Limited",
+        "description": "Anodized ESC keycap engraved with SHA-256 chain icon.",
+        "price": 24.00,
+    },
 ]
 
 ERROR_RING_BUFFER: deque[dict[str, Any]] = deque(maxlen=100)
 RATE_LIMIT_BUCKETS: dict[str, deque[float]] = {}
 
-app = FastAPI(title="DemoShop", version="0.1.0")
+app = FastAPI(title="DemoShop", version="0.2.0")
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+
+def _is_demo_mode() -> bool:
+    return os.environ.get("DEMO_MODE", "true").strip().lower() in ("1", "true", "yes")
 
 
 def _current_user(request: Request) -> str | None:
@@ -47,12 +87,91 @@ def _current_user(request: Request) -> str | None:
     return user.strip() if user and user.strip() else None
 
 
+def _get_cart(request: Request) -> list[str]:
+    raw = request.cookies.get("demo_cart")
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, list):
+            return [str(x) for x in parsed]
+    except Exception:
+        pass
+    return []
+
+
+def _price_products(vip_enabled: bool, vip_value: Any, promo_active: bool) -> list[dict[str, Any]]:
+    is_vip_tier = bool(vip_enabled and str(vip_value or "").lower() == "vip_30_off")
+    enriched: list[dict[str, Any]] = []
+    for p in PRODUCTS:
+        base_price = float(p["price"])
+        final_price = base_price
+        discount_reason = None
+        if is_vip_tier:
+            final_price = round(base_price * 0.70, 2)
+            discount_reason = "VIP 30% Off (vip_pricing_override)"
+        elif promo_active:
+            final_price = round(base_price * 0.90, 2)
+            discount_reason = "Promo 10% Off (promo_discount_engine)"
+        enriched.append({
+            **p,
+            "final_price": final_price,
+            "has_discount": final_price < base_price,
+            "discount_reason": discount_reason,
+        })
+    return enriched
+
+
 def _common_ctx(request: Request, user_id: str | None) -> dict[str, Any]:
+    dark_mode = is_client_feature_enabled("dark_mode_ui", user_id)
+    show_admin_link = is_client_feature_enabled("admin_panel_ui", user_id)
+    debug_mode = is_feature_enabled("debug_mode", user_id)
+    new_checkout = is_feature_enabled("new_checkout_flow", user_id)
+    promo_active = is_feature_enabled("promo_discount_engine", user_id)
+    rate_limit_rpm = get_feature_value("rate_limit_rpm", user_id, "60")
+    fraud_threshold = get_feature_value("fraud_scoring_strict", user_id, "0.75")
+    payment_auth_required = is_feature_enabled("payment_auth_required", user_id)
+    admin_api_guard = is_feature_enabled("admin_api_guard", user_id)
+    cart = _get_cart(request)
+    identity_meta = DEMO_IDENTITIES.get(user_id or "", {})
+
+    promo_meta = flag_client.get_server_flags(user_id).get("promo_discount_engine", {})
+    promo_reason = str(promo_meta.get("reason", ""))
+    b_needs_a_warning = bool(
+        not new_checkout and (promo_active or "depends-on-new_checkout_flow" in promo_reason)
+    )
     return {
         "request": request,
         "user_id": user_id,
-        "dark_mode": is_client_feature_enabled("dark_mode_ui", user_id),
-        "show_admin_link": is_client_feature_enabled("admin_panel_ui", user_id),
+        "identity_traits": identity_meta.get("traits", {}),
+        "demo_identities": DEMO_IDENTITIES,
+        "cart_count": len(cart),
+        "dark_mode": dark_mode,
+        "show_admin_link": show_admin_link,
+        "debug_mode": debug_mode,
+        "new_checkout": new_checkout,
+        "promo_active": promo_active,
+        "b_needs_a_warning": b_needs_a_warning,
+        "rate_limit_rpm": rate_limit_rpm,
+        "fraud_threshold": fraud_threshold,
+        "payment_auth_required": payment_auth_required,
+        "admin_api_guard": admin_api_guard,
+        "flagsmith_ui_url": flag_client.ui_url,
+        "flagatlas_ui_url": (os.environ.get("FLAGATLAS_FRONTEND_URL") or "http://127.0.0.1:5173").rstrip("/"),
+        "demo_mode": _is_demo_mode(),
+        "debug_hud_json": json.dumps(
+            {
+                "route": str(request.url.path),
+                "identity": user_id or "anonymous",
+                "dark_mode_ui": dark_mode,
+                "payment_auth_required": payment_auth_required,
+                "new_checkout_flow": new_checkout,
+                "promo_discount_engine": promo_active,
+                "rate_limit_rpm": rate_limit_rpm,
+                "fraud_scoring_strict": fraud_threshold,
+            },
+            indent=2,
+        ),
     }
 
 
@@ -109,14 +228,49 @@ def health() -> dict[str, str]:
 def index(request: Request) -> HTMLResponse:
     user_id = _current_user(request)
     ctx = _common_ctx(request, user_id)
+    vip_enabled = is_feature_enabled("vip_pricing_override", user_id)
+    vip_value = get_feature_value("vip_pricing_override", user_id, "standard_tier")
     ctx.update(
         {
-            "title": "DemoShop — Home",
+            "title": "DemoShop — Flagsmith Live Showcase",
             "banner_variant": get_feature_value("checkout_banner_experiment", user_id, "control_banner"),
-            "products": PRODUCTS,
+            "vip_enabled": vip_enabled,
+            "vip_value": vip_value,
+            "products": _price_products(vip_enabled, vip_value, ctx["promo_active"]),
         }
     )
     return templates.TemplateResponse(request, "index.html", ctx)
+
+
+@app.post("/switch-identity")
+async def switch_identity(request: Request, user_id: str = Form("anonymous")) -> RedirectResponse:
+    referer = request.headers.get("referer") or "/products"
+    resp = RedirectResponse(url=referer, status_code=status.HTTP_303_SEE_OTHER)
+    clean = user_id.strip()
+    if not clean or clean == "anonymous":
+        resp.delete_cookie("demo_user")
+    else:
+        resp.set_cookie(key="demo_user", value=clean, httponly=True, samesite="lax")
+    flag_client.clear_cache()
+    return resp
+
+
+@app.post("/cart/add")
+async def cart_add(request: Request, sku: str = Form("SKU-FLAG-001")) -> RedirectResponse:
+    cart = _get_cart(request)
+    cart.append(sku)
+    referer = request.headers.get("referer") or "/products"
+    resp = RedirectResponse(url=referer, status_code=status.HTTP_303_SEE_OTHER)
+    resp.set_cookie(key="demo_cart", value=json.dumps(cart[-20:]), httponly=True, samesite="lax")
+    return resp
+
+
+@app.post("/cart/clear")
+async def cart_clear(request: Request) -> RedirectResponse:
+    referer = request.headers.get("referer") or "/products"
+    resp = RedirectResponse(url=referer, status_code=status.HTTP_303_SEE_OTHER)
+    resp.delete_cookie("demo_cart")
+    return resp
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -125,7 +279,7 @@ def login_page(request: Request) -> HTMLResponse:
     ctx = _common_ctx(request, user_id)
     ctx.update(
         {
-            "title": "DemoShop — Login",
+            "title": "DemoShop — Login & Identity Switcher",
             "vip_enabled": is_feature_enabled("vip_pricing_override", user_id),
             "vip_value": get_feature_value("vip_pricing_override", user_id, "standard_tier"),
         }
@@ -209,15 +363,15 @@ def logout() -> RedirectResponse:
 def products_page(request: Request) -> HTMLResponse:
     user_id = _current_user(request)
     ctx = _common_ctx(request, user_id)
+    vip_enabled = is_feature_enabled("vip_pricing_override", user_id)
+    vip_value = get_feature_value("vip_pricing_override", user_id, "standard_tier")
     ctx.update(
         {
             "title": "DemoShop — Products",
-            "products": PRODUCTS,
-            "vip_enabled": is_feature_enabled("vip_pricing_override", user_id),
-            "vip_value": get_feature_value("vip_pricing_override", user_id, "standard_tier"),
+            "vip_enabled": vip_enabled,
+            "vip_value": vip_value,
             "banner_variant": get_feature_value("checkout_banner_experiment", user_id, "control_banner"),
-            "new_checkout": is_feature_enabled("new_checkout_flow", user_id),
-            "promo_active": is_feature_enabled("promo_discount_engine", user_id),
+            "products": _price_products(vip_enabled, vip_value, ctx["promo_active"]),
         }
     )
     return templates.TemplateResponse(request, "products.html", ctx)
@@ -236,6 +390,7 @@ def checkout_old_get(request: Request) -> HTMLResponse:
         {
             "title": "DemoShop — Legacy Checkout",
             "checkout_title": "Legacy Checkout (/checkout/old)",
+            "checkout_mode": "legacy",
             "form_action": "/checkout/old",
             "warning": warning,
             "status_message": None,
@@ -263,6 +418,7 @@ def checkout_old_post(
         {
             "title": "DemoShop — Legacy Checkout",
             "checkout_title": "Legacy Checkout (/checkout/old)",
+            "checkout_mode": "legacy",
             "form_action": "/checkout/old",
             "warning": warning,
             "status_message": f"Legacy order staged for {item_sku}. Proceed to /payment.",
@@ -285,8 +441,9 @@ def checkout_new_get(request: Request) -> HTMLResponse:
     ctx = _common_ctx(request, user_id)
     ctx.update(
         {
-            "title": "DemoShop — New Checkout",
+            "title": "DemoShop — Modern Checkout v2",
             "checkout_title": "Checkout v2 (/checkout/new)",
+            "checkout_mode": "modern",
             "form_action": "/checkout/new",
             "warning": None,
             "status_message": None,
@@ -314,8 +471,9 @@ def checkout_new_post(
     ctx = _common_ctx(request, user_id)
     ctx.update(
         {
-            "title": "DemoShop — New Checkout",
+            "title": "DemoShop — Modern Checkout v2",
             "checkout_title": "Checkout v2 (/checkout/new)",
+            "checkout_mode": "modern",
             "form_action": "/checkout/new",
             "warning": None,
             "status_message": f"Order v2 staged for {item_sku}{promo_note}. Proceed to /payment.",
@@ -459,6 +617,32 @@ async def payment_post(request: Request) -> Response:
         )
         return templates.TemplateResponse(request, "payment.html", ctx, status_code=401)
 
+    # Enforce fraud_scoring_strict remote config threshold on unusually large synthetic amounts
+    try:
+        f_cutoff = float(str(fraud_threshold))
+    except ValueError:
+        f_cutoff = 0.75
+    synthetic_risk = min(0.99, amount / 2000.0)
+    if amount > 1000.0 and synthetic_risk >= f_cutoff:
+        if is_json:
+            return JSONResponse(
+                {"detail": f"Blocked by fraud_scoring_strict={f_cutoff} (synthetic risk={synthetic_risk:.2f})"},
+                status_code=403,
+            )
+        ctx = _common_ctx(request, user_id)
+        ctx.update(
+            {
+                "title": "DemoShop — Payment",
+                "auth_required": auth_required,
+                "fraud_threshold": fraud_threshold,
+                "rate_limit_rpm": rpm,
+                "error_message": f"Blocked by fraud_scoring_strict={f_cutoff} (synthetic risk={synthetic_risk:.2f}).",
+                "payment_result": None,
+                "debug_details": debug_details,
+            }
+        )
+        return templates.TemplateResponse(request, "payment.html", ctx, status_code=403)
+
     if not auth_required and not user_id:
         _record_error(
             error_type="PaymentAuthDisabledError",
@@ -538,6 +722,12 @@ def client_flags(request: Request) -> dict[str, Any]:
     return {"flags": flag_client.get_client_flags(user_id=user_id)}
 
 
+@app.get("/api/flags/inspector")
+def inspector_flags(request: Request) -> dict[str, Any]:
+    user_id = _current_user(request)
+    return flag_client.get_inspector_snapshot(user_id=user_id)
+
+
 @app.get("/api/errors/recent")
 def recent_errors() -> dict[str, Any]:
     return {"errors": list(ERROR_RING_BUFFER)}
@@ -556,3 +746,59 @@ async def simulate_error(request: Request) -> dict[str, Any]:
         flag_context=body.get("flag_context") if isinstance(body.get("flag_context"), dict) else {},
     )
     return {"status": "recorded", "event": event}
+
+
+# --- T3: Scenario Lab ("break things on purpose") guarded by DEMO_MODE=true ---
+def _load_scenarios_module():
+    if str(ROOT_DIR) not in sys.path:
+        sys.path.insert(0, str(ROOT_DIR))
+    from scripts import demo_scenarios
+    return demo_scenarios
+
+
+@app.get("/lab", response_class=HTMLResponse)
+def scenario_lab_page(request: Request) -> HTMLResponse:
+    if not _is_demo_mode():
+        raise HTTPException(status_code=403, detail="Scenario Lab is disabled (DEMO_MODE=false).")
+    user_id = _current_user(request)
+    ctx = _common_ctx(request, user_id)
+    ds = _load_scenarios_module()
+    ctx.update(
+        {
+            "title": "DemoShop — FlagAtlas Scenario Lab",
+            "scenarios": ds.SCENARIOS,
+        }
+    )
+    return templates.TemplateResponse(request, "lab.html", ctx)
+
+
+@app.post("/api/lab/scenario/{scenario_id}")
+def run_lab_scenario(scenario_id: str, undo: bool = False) -> dict[str, Any]:
+    if not _is_demo_mode():
+        raise HTTPException(status_code=403, detail="Scenario Lab is disabled (DEMO_MODE=false).")
+    ds = _load_scenarios_module()
+    try:
+        res = ds.run_scenario(scenario_id, undo=undo)
+        flag_client.clear_cache()
+        return res
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Scenario {scenario_id} failed: {exc}") from exc
+
+
+@app.post("/api/lab/reset")
+def run_lab_reset() -> dict[str, Any]:
+    if not _is_demo_mode():
+        raise HTTPException(status_code=403, detail="Scenario Lab is disabled (DEMO_MODE=false).")
+    proc = subprocess.run(
+        [sys.executable, "-B", str(ROOT_DIR / "scripts" / "reset_demo.py")],
+        cwd=str(ROOT_DIR),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    flag_client.clear_cache()
+    if proc.returncode != 0:
+        raise HTTPException(status_code=500, detail=f"Reset failed: {proc.stderr or proc.stdout}")
+    return {"status": "ok", "message": "Baseline restored via Action Service and DEMO_RESET logged.", "output": proc.stdout[-500:]}
