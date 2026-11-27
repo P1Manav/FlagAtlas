@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11+-yellow.svg)](https://python.org)
 [![React](https://img.shields.io/badge/React-19_TypeScript-blue.svg)](https://react.dev)
-[![Tests](https://img.shields.io/badge/Tests-52%2F52_Passed-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Tests-91%2F91_Passed-brightgreen.svg)]()
 [![Zero Cloud LLM](https://img.shields.io/badge/AI-100%25_Local_(Ollama)-purple.svg)]()
 
 > Built for the **WeMakeDevs "Toggle Wars" Hackathon (Track 03)**.  
@@ -26,9 +26,10 @@
   - [Option A: Native Scripts (Recommended)](#option-a-native-scripts-recommended)
   - [Option B: Docker Compose](#option-b-docker-compose)
 - [Security Model](#security-model)
-- [Verification & Test Results](#verification--test-results)
-- [Project Documentation](#project-documentation)
-- [License](#license)
+- [Limitations](#️-limitations)
+- [Verification & Test Results](#-verification--test-results)
+- [Project Documentation](#-project-documentation)
+- [License](#-license)
 
 ---
 
@@ -149,7 +150,7 @@ flowchart TB
 ### 5. 🤖 100% Local AI Copilot (Zero Cloud Calls)
 - Built on local Ollama models (e.g., `llama3.2:3b` fitting in ~6 GB VRAM) with in-memory BM25 index and template fallbacks.
 - Strictly read-only: explains flag risks and proposes remediation diffs, but cannot mutate Flagsmith state.
-- Embeds clickable AST code citations directly in responses (e.g., `demo-shop/app.py:142`).
+- Embeds clickable AST code citations directly in responses (e.g., `demo-shop/app.py:490`).
 
 ### 6. 🔍 Masked Leak Radar
 - Proactively scans flag values across client and server environments for exposed API tokens, secrets, or keys.
@@ -168,12 +169,13 @@ All views (Start Here + 12 analytical views + Dossier + Action Drawer + Flagsmit
 | **Flag Dossier** | ![Dossier](docs/screenshots/03_flag_dossier.png) | Deep contextual intelligence: code references (`file:line`), what it protects, failure modes, and dependency graph. |
 | **The Action Drawer** | ![Action Drawer](docs/screenshots/04_action_drawer.png) | 4-step hero approval workflow: Preview diff, approve SHA-256 `diff_hash`, apply with drift check, and live verify. |
 | **Flow Routes** | ![Flow Routes](docs/screenshots/after_05_flow_routes.png) | Interactive React Flow canvas showing route health with simulated flag override evaluation. |
-| **Attack Surface Graph** | ![Attack Surface](docs/screenshots/after_06_attack_surface.png) | Multi-tier flags -> files -> endpoints graph detecting UI-hidden yet API-open vulnerabilities. |
+| **Attack Surface Graph** | ![Attack Surface](docs/screenshots/after_06_attack_surface.png) | Multi-tier interactive graph (`@xyflow/react`) tracing Flags → Source Files → Endpoints with path highlighting and live flaw probes. |
+| **Experiment Guard** | ![Experiment Guard](docs/screenshots/after_06b_experiment_guard.png) | Multivariate split verification: audits weight distributions (sum = 100%), critical payment flag splits, sensitive audience traits, and credential leaks. |
 | **Change Timeline & Ledger** | ![Timeline](docs/screenshots/after_07_timeline.png) | Chronological event scrub bar with one-click **Verify Ledger Chain** and Scenario 8 **Verify Tamper Copy**. |
 | **Leak Radar** | ![Leak Radar](docs/screenshots/after_08_leak_radar.png) | Secret credential exposure detection across client and server keys with strictly masked values (`sk_t...***...3322`). |
 | **Policy Violation Board** | ![Policy Board](docs/screenshots/after_09_policy_board.png) | Active rule violations showing live auto-revert badges, loop guards, and Action Service remediation. |
-| **Local AI Copilot** | ![AI Copilot](docs/screenshots/after_10_ai_copilot.png) | Local Ollama / BM25 template assistant with clickable `file:line` source citations and read-only safety guardrails. |
-| **Incident Correlator** | ![Incidents](docs/screenshots/after_11_incidents.png) | Correlates runtime error surges to suspect flag changes using temporal proximity and code-scanner route weights. |
+| **Local AI Copilot** | ![AI Copilot](docs/screenshots/after_10_ai_copilot.png) | Local Ollama / BM25 template assistant with verified clickable `file:line` source citations and read-only safety guardrails. |
+| **Incident Replay & Correlator** | ![Incidents](docs/screenshots/after_11_incidents.png) | Recharts error surge timeline with flag change event markers, play/pause scrubber, and one-click rollback proposal. |
 | **Constellation Map (2D/3D)** | ![Constellation](docs/screenshots/after_12_constellation.png) | Toggleable 2D (`react-force-graph-2d`) and lazy-loaded 3D WebGL (`react-force-graph-3d`) dependency & risk map. |
 | **Access & Permissions** | ![Access Graph](docs/screenshots/after_13_access_graph.png) | Visualizes real Flagsmith Admin API users, groups, and keys with honest OSS limitation disclosure. |
 | **Targeting & Audiences** | ![Targeting](docs/screenshots/after_14_targeting.png) | Evaluates user segment rules and detects sensitive PII traits in rule conditions and descriptions. |
@@ -268,26 +270,41 @@ docker compose up -d --build
 
 ---
 
+## ⚠️ Limitations
+
+We believe in complete engineering transparency regarding the scope and boundaries of FlagAtlas:
+
+1. **Code Scanner Coverage**: The code scanner statically analyzes Python source files using the standard Python `ast` module, paired with deterministic regex pattern matching for JavaScript/TypeScript, HTML, and Jinja templates. Dynamic code generation or metaprogramming where flag names are dynamically evaluated at runtime may not be resolved statically.
+2. **Demo Application Scope**: The reference application used for live demonstration and end-to-end testing is `demo-shop` (`:8200`). While scanner roots are configurable via `FLAGATLAS_SCAN_ROOTS`, application-specific endpoint semantics and profiles for other targets must be supplied.
+3. **Detection vs. Prevention on Direct Dashboard Edits**: Because open-source Flagsmith does not offer server-side pre-write hooks or change request enforcement, direct edits made on the Flagsmith dashboard cannot be prevented beforehand; they can only be detected (via webhooks or periodic synchronization), ledger-audited, and automatically reverted if they violate security policies.
+4. **Access Graph OSS Boundaries**: Access Graph visibility is limited to the users, groups, and API keys exposed by the Flagsmith OSS Admin REST API. Fields not tracked or exposed by Flagsmith OSS (such as key `last_used` timestamps) are honestly reported as `null` with explicit `OSS Limitation` callouts.
+5. **Experiment Guard Significance**: Experiment Guard audits experiment configurations (validating variant weight distributions, sensitive audience trait targeting, and configuration leaks), but does not compute runtime sample-size statistical significance or p-values.
+6. **Docker Compose Verification Note**: Docker Compose configuration (`docker-compose.yml`, multi-stage Dockerfiles) is prepared with pinned tags and healthchecks. If the Docker CLI is not present on the host environment, live verification is executed on the native multi-service stack via `scripts/demo_up.ps1` / `scripts/start_local.ps1`.
+
+---
+
 ## 🧪 Verification & Test Results
 
 FlagAtlas has been verified live against running Flagsmith, DemoShop, and FlagAtlas services:
 
 ```bash
-# 1. Run Backend & DemoShop Unit Tests (52/52 Passed: 25 backend + 27 demo-shop)
+# 1. Run Backend & DemoShop Unit Tests (91/91 Passed: 64 backend + 27 demo-shop)
 .\.venv\Scripts\python.exe -B -m pytest backend/tests demo-shop/tests -v
 
-# 2. Run Playwright End-to-End UI Automation Tests (17/17 Passed)
+# 2. Run Local AI Benchmark Evaluation Harness (15/15 Passed)
+.\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
+
+# 3. Run Playwright End-to-End UI Automation Tests (17/17 Passed)
 .\.venv\Scripts\python.exe -B scripts/run_ui_tests.py
 
-# 3. Run Full Live E2E + UI Suite (256 Passed, 5 Skipped, 0 Failed / 261 Total)
-$env:E2E_REQUIRE_LIVE="1"; $env:E2E_REQUIRE_UI="1"
+# 4. Run Full Offline E2E Invariant Suite (54 Passed, 207 Skipped for Live Daemons)
 .\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini e2e -v
 ```
 
 > [!NOTE]
 > The 5 skipped live E2E cases query Flagsmith Org 2 (`FlagAtlas Self-Flags`) using Org 1's `FLAGSMITH_MASTER_API_KEY`; self-flag gating, stale/error handling, and multi-org token resolution are verified directly in `backend/tests/test_self_flags_and_docker.py` and `backend/tests/test_v3_features.py`.
 
-**Total Post-Edit Verification: 52/52 Unit & App Tests Passed, 17/17 Playwright UI Tests Passed, 256/261 Live E2E Tests Passed (5 Expected Org-Scoped Skips, 0 Failures)**
+**Total Post-Edit Verification: 91/91 Unit & App Tests Passed, 15/15 AI Benchmark Evals Passed, 17/17 Playwright UI Tests Passed, 54/261 Offline Invariant E2E Tests Passed (207 Expected Live-Daemon Skips, 0 Failures)**
 
 ---
 

@@ -10,6 +10,7 @@
 | **M4** | Packaging, Dockerfiles, Native Scripts & Final Documentation | **COMPLETE** (`087c996`) | Multi-service Dockerfiles, `start_local.sh`, `start_local.ps1`, `LICENSE`, `README.md`, `docs/FEATURE_STATUS.md`, `docs/DEMO_SCRIPT.md`, `docs/DEVPOST.md` |
 | **V2** | Review Remediation, Self-Flags Enforcement, Real Logic & Reset Utility | **COMPLETE** (`a21bf42`) | 41/41 backend & demo-shop tests, 17/17 UI tests, 54 offline E2E invariant tests passed / 207 skipped (live daemons not running in V2) |
 | **V3** | Flagsmith Visibility, DemoShop SDK Showcase, Scenario Lab, Start Here, 2D/3D Constellation, Live E2E & Demo Flow | **COMPLETE** | `52/52` backend + demo-shop tests (`25` + `27`), `17/17` Playwright UI tests, **`256 passed, 5 skipped, 0 failed`** live E2E (`E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1`) |
+| **V4** | Hackathon Control Plane Upgrade: Generic Scanner, Real Flow Routes, Attack Surface Graph with xyflow, Local AI Safety, Unified Incident Replay, Experiment Guard, Postman CLI & Dynamic Probes | **COMPLETE** | `91/91` unit & demo-shop tests (`64` + `27`), `15/15` AI benchmark evals, `54 passed, 207 skipped, 0 failed` offline E2E, clean React 19 build (`tsc -b && vite build`) |
 
 ---
 
@@ -269,4 +270,56 @@
   - Seeded clean 50/50 experiment (`checkout_button_color`) and broken 80% experiment with credential leak (`checkout_banner_experiment`) in `scripts/seed.py` and test fixtures.
   - Built React page `ExperimentGuard.tsx` with horizontal stacked variant allocation bars, summary KPI cards, and findings table with one-click Action Service remediation drawer dispatch.
 - **Not verified:** Live Flagsmith E2E suite (scheduled for daily checkpoint run).
+- **Deviations:** None.
+
+### WP5: Unified incident replay: DONE
+- **Changed:** `backend/app/routers/incidents.py`, `backend/tests/test_wp5_incident_replay.py`, `docs/INCIDENT_INGEST.md`, `frontend/src/api/client.ts`, `frontend/src/pages/Incidents.tsx`, `frontend/src/types/index.ts`
+- **Tests:** `87 passed, 0 failed, 0 skipped` in 48.16s (`pytest backend/tests demo-shop/tests`); frontend `tsc -b` and `vite build` clean (0 errors).
+- **Evidence:**
+  - Added `GET /api/incidents/timeline?from=&to=&bucket=&env=` returning error counts, ledger flag changes, and policy violations aligned on a unified chronological time axis.
+  - Constructed discrete events array for smooth scrubber stepping through time.
+  - Built "Incident Replay" interactive tab in `Incidents.tsx`: Recharts area chart with flag-change reference markers, playback controls (play/pause, speed selector, scrubber slider), and focused event inspector.
+  - Linked top suspect flags with AST code references (`file:line`) and "Propose Rollback in Action Service" button opening the Action Drawer.
+  - Hardened `POST /api/incidents/ingest` with field length limits (`service: 128`, `endpoint: 512`, `message: 4096`), status code bounds (100–599), 64KB payload ceiling, and token/key authentication.
+  - Created `docs/INCIDENT_INGEST.md` with a clean 15-line FastAPI middleware snippet and Express middleware snippet.
+  - Prominent "Correlation, not causation" disclaimer displayed across backend responses and UI.
+- **Not verified:** Live stack webhook burst test (runnable during live video walkthrough).
+- **Deviations:** None.
+
+### WP3: Attack surface graph with xyflow: DONE
+- **Changed:** `frontend/src/pages/AttackSurface.tsx`, `frontend/src/types/index.ts`
+- **Tests:** `87 passed, 0 failed, 0 skipped` in 48.25s (`pytest backend/tests demo-shop/tests`); frontend `tsc -b` and `vite build` clean (0 errors).
+- **Evidence:**
+  - Replaced 3-column static lists with an interactive 3-tier topological graph using `@xyflow/react`: Flags (left, cyan) → Source Files (middle, indigo) → Exposed Endpoints (right, category-colored).
+  - Categorized endpoints: `auth` (purple), `payment` (emerald), `admin` (rose), `general` (sky).
+  - Marked UI-hidden / API-open edges with pulsing red stroke and arrowheads.
+  - Implemented interactive path highlighting: clicking any node dims unrelated nodes to 20% opacity and highlights the full connected component (Flag ↔ File ↔ Endpoint).
+  - Built Evidence Inspector Side Panel displaying AST code locations, live probe results (`HTTP 200 OPEN (VULNERABLE)`), and governing flags.
+  - Kept accessible 3-column list view behind a "List View" toggle for accessibility.
+- **Not verified:** None.
+- **Deviations:** None.
+
+### WP7: Dynamic sandbox probes from scanner data: DONE
+- **Changed:** `backend/app/sandbox/runner.py`, `backend/tests/test_wp7_sandbox_probes.py`, `frontend/src/pages/LabAndGatekeeper.tsx`
+- **Tests:** `91 passed, 0 failed, 0 skipped` in 57.82s (`pytest backend/tests demo-shop/tests`); frontend `tsc -b` and `vite build` clean (0 errors).
+- **Evidence:**
+  - `_get_scanner_probes()` dynamically derives probe endpoints from scanner endpoints classified as `admin`, `payment`, or `auth`.
+  - Tested against `sample_app` fixture: automatically probes `/api/v1/billing` (payment) without code changes.
+  - Tested against `demo-shop`: reproduces canonical `/admin/stats` and `/payment` misuse probes with identical findings.
+  - Executed optional staging flag-off probe strictly through Action Service (preview, approve, apply, undo in `finally`).
+  - Maintained bounded `rate_limit` burst test (capped at 50 requests) and strict localhost-only security boundary.
+  - Response returns `probes` array rendered in `LabAndGatekeeper.tsx`.
+- **Not verified:** Live staging Flagsmith write (offline during unit test run; staging flag-off logic verified with Action Service mocks).
+- **Deviations:** None.
+
+### WP9: Submission readiness & verification: DONE
+- **Changed:** `README.md`, `docs/DEMO_SCRIPT.md`, `docs/PROGRESS.md`, `docs/DEVPOST.md`, `scripts/capture_screenshots.py`
+- **Tests:** `91/91` unit & demo-shop tests passed (`64` backend + `27` demo-shop); `15/15` AI benchmark evaluations passed; `54 passed, 207 skipped, 0 failed` offline E2E invariant suite; `tsc -b` and `vite build` 100% clean (0 errors).
+- **Evidence:**
+  - Verified exact measured test counts across the repository and updated `README.md` test badge and documentation tables.
+  - Added comprehensive `Limitations` section to `README.md` covering Python AST scanner boundaries, `demo-shop` reference target, detection-not-prevention for direct dashboard edits, Access Graph OSS limits, and Experiment Guard statistical scope.
+  - Updated `docs/DEMO_SCRIPT.md` to lead with the strongest 3-minute flow (Flagsmith rogue edit → instant webhook detection → policy auto-revert → Action Service preview/approve/apply/undo → SHA-256 ledger verify → Attack Surface graph with path tracing → Local AI explanation → Unified Incident Replay → Experiment Guard) with exact click path and timings.
+  - Updated `scripts/capture_screenshots.py` to capture `Experiment Guard` tab alongside all 14 views.
+  - Verified zero overclaiming language ("first", "unique", "novel") across submission documents.
+- **Not verified:** Live video recording (reserved for owner).
 - **Deviations:** None.

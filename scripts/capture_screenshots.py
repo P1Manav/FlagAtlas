@@ -20,6 +20,7 @@ PAGES = [
     ("Inventory", "02_inventory"),
     ("Flow Routes", "05_flow_routes"),
     ("Attack Surface", "06_attack_surface"),
+    ("Experiment Guard", "06b_experiment_guard"),
     ("Change Timeline", "07_timeline"),
     ("Leak Radar", "08_leak_radar"),
     ("Policy Board", "09_policy_board"),

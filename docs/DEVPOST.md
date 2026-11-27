@@ -50,6 +50,18 @@ FlagAtlas integrates a local AI assistant powered by Ollama (with BM25 keyword s
 - **Strictly Read-Only**: The copilot can only inspect and explain; it cannot mutate flags or bypass the Action Service.
 - **Privacy Guaranteed**: Operates entirely offline on consumer hardware (~6 GB VRAM) with zero external LLM API dependencies.
 
+### 6. 🧪 Experiment Guard (Flagsmith Multivariate Auditing)
+Purpose-built for the hackathon's Experimentation theme, Experiment Guard validates multivariate split configurations:
+- **Variant Weight Sum Auditing**: Detects allocation misconfigurations where variant percentages fail to sum to 100%.
+- **Critical Flag Protection**: Flags mission-critical payment and authentication flags running unauthorized live multivariate splits in production.
+- **Sensitive Audience Trait Detection**: Catches demographic and sensitive PII traits (`salary`, `health`, `ssn`) used in audience segment rules.
+- **Variant Secret Leaks**: Uncovers unmasked tokens or internal corp endpoints embedded in variant remote config values.
+
+### 7. ⏱️ Unified Incident Replay & Root Cause Correlator
+- **Time-Aligned Replay Scrubber**: Aligns production error volume, ledger flag modifications, and policy violation events on a single chronological Recharts area chart with play/pause playback controls.
+- **AST + Temporal Scoring**: Ranks suspect flags using both AST callgraph proximity and a 60-minute temporal window.
+- **Guarded Remediation**: Offers one-click "Propose Rollback" dispatching inverse diffs directly into the Action Service.
+
 ---
 
 ## 🔍 Honest Disclosure: Working with OSS Flagsmith
@@ -70,12 +82,12 @@ We believe in complete engineering honesty. Open-source self-hosted Flagsmith is
 FlagAtlas is architected as a modular, high-performance security platform:
 
 - **Backend (Python / FastAPI)**:
-  - 18 specialized REST routers handling auth, setup health, inventory, action service, timeline, policy, attack surface, flow routes, constellation, and AI copilot.
+  - 19 specialized REST routers handling auth, setup health, inventory, action service, timeline, policy, attack surface, flow routes, constellation, experiments, incidents replay, and AI copilot.
   - SQLite with `BEGIN IMMEDIATE` transaction locking to guarantee zero ledger fork conditions.
   - Code scanner combining Python's `ast` module for `.py` files with deterministic regex matchers for JS/TS/HTML/Jinja templates.
   - Constant-time bcrypt password hashing with IP rate limiting and `HttpOnly` `SameSite=Lax` cookies.
 - **Frontend (React 19 / TypeScript / Vite / Tailwind CSS)**:
-  - **Start Here** onboarding page (8-item live setup health check, `driver.js` guided tour, glossary drawer, per-page help drawers) plus 12 operational/security views using `@xyflow/react`, lazy-loaded `react-force-graph-3d` / `react-force-graph-2d` (2D/3D toggle with WebGL fallback), and Recharts.
+  - **Start Here** onboarding page (8-item live setup health check, `driver.js` guided tour, glossary drawer, per-page help drawers) plus 14 operational/security views using `@xyflow/react` (Flow Routes & 3-Tier Attack Surface Graph), lazy-loaded `react-force-graph-3d` / `react-force-graph-2d` (2D/3D toggle with WebGL fallback), and Recharts (Incident Replay & Error Timelines).
   - Reusable **Action Drawer** enabling seamless 4-step approvals across all screens.
   - Global error, loading, and empty state patterns with zero external CDN dependencies.
 - **Demo Target Application (`demo-shop`) & Scenario Lab**:
