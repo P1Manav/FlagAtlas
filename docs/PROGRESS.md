@@ -195,3 +195,15 @@
      - **Full Live E2E + UI Suite (`E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1 pytest -c e2e/pytest.ini e2e -v`):** **256 passed, 5 skipped, 0 failed** (261 total; the 5 skips are tests querying Flagsmith Org 2 `FlagAtlas Self-Flags` using Org 1 `FLAGSMITH_MASTER_API_KEY`, which Flagsmith OSS restricts per organisation; self-flags are directly verified by `test_self_flags_and_docker.py` and `test_v3_features.py`)
      - **Frontend Production Build & Lint (`npm run build`, `npm run lint`):** 0 TypeScript/build errors, 0 `oxlint` errors
      - **Docker Compose:** Prepared in `docker-compose.yml`, not executed locally because `docker` CLI is not installed on this workstation.
+
+
+---
+
+## V4 Upgrade Progress
+
+### WP0: Honesty and hygiene fixes: DONE
+- **Changed:** `README.md`, `docs/DEVPOST.md`, `docs/PROGRESS.md`, `backend/app/ai/service.py`, `backend/app/routers/incidents.py`, `backend/app/analyzers/targeting_analyzer.py`, `backend/app/routers/targeting.py`, `backend/app/routers/access_graph.py`, `backend/app/routers/setup.py`, `backend/app/routers/actions.py`, `backend/app/collector/client.py`, `backend/tests/conftest.py`, `backend/tests/test_v2_logic_remediation.py`, `backend/tests/test_wp0_honesty.py`, `frontend/src/pages/AccessGraph.tsx`, `frontend/src/pages/Incidents.tsx`, `frontend/src/pages/Targeting.tsx`, `frontend/src/types/index.ts`
+- **Tests:** `57 passed, 0 failed, 0 skipped` in 45.06s (`pytest backend/tests demo-shop/tests`); frontend `tsc -b` and `vite build` clean (0 errors).
+- **Evidence:** Verified zero occurrences of `142`, `115`, `helen_sensitive`, or `"line": 1` in `backend/app`; all 5 new tests in `test_wp0_honesty.py` passed covering AI citations, incidents null `code_ref`, targeting empty identities fallback, access graph unavailable state, and setup docs auth + directory traversal rejection; `test_action_preview_resolves_case_insensitive_env_and_migration_block` now deterministic offline via `conftest.py` snapshot fixture; `README.md` test badge updated to 52/52; `DEVPOST.md` claims tightened.
+- **Not verified:** Live Flagsmith E2E suite (will run during live stack gate checkpoint).
+- **Deviations:** None.

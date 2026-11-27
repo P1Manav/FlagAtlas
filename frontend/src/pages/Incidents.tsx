@@ -129,6 +129,13 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
                           </span>
                         </div>
                         <p className="text-slate-400 text-[11px] mt-1">{suspect.reason}</p>
+                        <div className="mt-1 font-mono text-[10px] text-slate-500">
+                          {suspect.file && suspect.line ? (
+                            <span>AST Code Ref: {suspect.file}:{suspect.line} ({suspect.function})</span>
+                          ) : (
+                            <span className="text-slate-600 italic">no code match</span>
+                          )}
+                        </div>
                       </div>
 
                       {/* Rollback Proposal Button */}

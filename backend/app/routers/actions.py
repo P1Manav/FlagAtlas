@@ -80,7 +80,8 @@ def _resolve_feature_state_and_env(req: PreviewRequest) -> tuple[int, str, bool,
         (st for k, st in states.items() if k.lower() == req_env_lower or st.get("environment_key") == req.environment),
         None,
     )
-    if not env_entry or not env_entry.get("id"):
+    fs_id = env_entry.get("id") or env_entry.get("feature_state_id")
+    if not env_entry or not fs_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Environment '{req.environment}' state not found for flag '{req.flag_name}'",
@@ -88,7 +89,7 @@ def _resolve_feature_state_and_env(req: PreviewRequest) -> tuple[int, str, bool,
     env_key = env_entry.get("environment_key") or req.environment
     if target_val is None:
         target_val = env_entry.get("feature_state_value")
-    return int(env_entry["id"]), str(env_key), bool(target_enabled), target_val
+    return int(fs_id), str(env_key), bool(target_enabled), target_val
 
 
 @router.post("/preview")

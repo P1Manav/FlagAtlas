@@ -81,9 +81,10 @@ def get_targeting_analysis(current_user: str = Depends(get_current_user)) -> dic
     except Exception:
         pass
 
-    result = analyze_segment_targeting(segments=segments, identities=identities if identities else None)
+    result = analyze_segment_targeting(segments=segments, identities=identities if identities else [])
     result["segments"] = segments
     result["affected_environments"] = ["development", "staging", "production"]
+    result["data_source"] = result.get("data_source", "none" if not identities else "flagsmith")
     # Align UI keys expected by Targeting.tsx
     result["sensitive_traits"] = [
         {

@@ -139,20 +139,27 @@ def analyze_segment_targeting(
                         }
                     )
 
-    # 2. Compute dynamic audience breakdown from seeded / live identities
+    # 2. Compute dynamic audience breakdown from live/seeded identities
     id_list = list(identities or [])
     if not id_list:
-        # Default fallback to the 8 canonical synthetic identities from seed
-        id_list = [
-            {"identifier": "alice_vip", "traits": [{"trait_key": "tier", "trait_value": "vip"}]},
-            {"identifier": "bob_beta", "traits": [{"trait_key": "tier", "trait_value": "beta"}]},
-            {"identifier": "charlie_guest", "traits": [{"trait_key": "tier", "trait_value": "guest"}]},
-            {"identifier": "diana_admin", "traits": [{"trait_key": "tier", "trait_value": "internal"}]},
-            {"identifier": "evan_standard", "traits": [{"trait_key": "tier", "trait_value": "standard"}]},
-            {"identifier": "fiona_standard", "traits": [{"trait_key": "tier", "trait_value": "standard"}]},
-            {"identifier": "george_standard", "traits": [{"trait_key": "tier", "trait_value": "standard"}]},
-            {"identifier": "helen_sensitive", "traits": [{"trait_key": "tier", "trait_value": "standard"}, {"trait_key": "medical_condition", "trait_value": "restricted"}]},
-        ]
+        return {
+            "data_source": "none",
+            "identities": [],
+            "is_sample_data": False,
+            "sample_disclaimer": "No identities available from Flagsmith environment.",
+            "sensitive_segments": sensitive_findings,
+            "total_sample_identities": 0,
+            "audience_breakdown": [],
+            "segment_membership": [
+                {
+                    "segment_id": seg.get("id"),
+                    "segment_name": seg.get("name"),
+                    "matched_identities": 0,
+                    "percentage": 0.0,
+                }
+                for seg in segments
+            ],
+        }
 
     # Also scan identity trait keys & values for sensitive attributes
     for ident in id_list:

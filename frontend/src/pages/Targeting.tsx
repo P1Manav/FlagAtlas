@@ -110,26 +110,32 @@ export const Targeting: React.FC = () => {
         </h2>
 
         <div className="space-y-3">
-          {data?.audience_breakdown?.map((seg, idx) => {
-            const pct = seg.percentage ?? (seg.count ? Math.round((seg.count / 20) * 100) : 0)
-            return (
-              <div key={idx} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono font-bold text-white">{seg.segment_name}</span>
-                  <span className="text-slate-400">
-                    <strong className="text-cyan-400">{seg.matched_identities ?? seg.count ?? 0}</strong> identities ({pct}%)
-                  </span>
+          {!data?.audience_breakdown || data.audience_breakdown.length === 0 ? (
+            <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs text-slate-500 italic">
+              No identities available from Flagsmith environment.
+            </div>
+          ) : (
+            data.audience_breakdown.map((seg, idx) => {
+              const pct = seg.percentage ?? (seg.count ? Math.round((seg.count / 20) * 100) : 0)
+              return (
+                <div key={idx} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-mono font-bold text-white">{seg.segment_name}</span>
+                    <span className="text-slate-400">
+                      <strong className="text-cyan-400">{seg.matched_identities ?? seg.count ?? 0}</strong> identities ({pct}%)
+                    </span>
+                  </div>
+                  {/* Visual Progress Bar */}
+                  <div className="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-800">
+                    <div
+                      className="bg-gradient-to-r from-cyan-600 to-indigo-600 h-full rounded-full transition-all duration-500"
+                      style={{ width: `${Math.min(100, Math.max(5, pct))}%` }}
+                    />
+                  </div>
                 </div>
-                {/* Visual Progress Bar */}
-                <div className="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-800">
-                  <div
-                    className="bg-gradient-to-r from-cyan-600 to-indigo-600 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(100, Math.max(5, pct))}%` }}
-                  />
-                </div>
-              </div>
-            )
-          })}
+              )
+            })
+          )}
         </div>
       </div>
     </div>

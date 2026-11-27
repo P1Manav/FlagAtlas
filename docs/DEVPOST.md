@@ -46,7 +46,7 @@ Security policies (defined in human-readable YAML) continuously inspect all feat
 
 ### 5. 🤖 100% Local AI Copilot (Zero Cloud Calls)
 FlagAtlas integrates a local AI assistant powered by Ollama (with BM25 keyword search and template fallbacks):
-- **Clickable AST Citations**: Answers questions about flag risks, architecture, and remediation with clickable `file:line` source badges (e.g., `demo-shop/app.py:142`).
+- **Verified AST Citations**: Answers questions about flag risks, architecture, and remediation with verified `file:line` source badges derived directly from code scanning, omitting citations when no code reference exists.
 - **Strictly Read-Only**: The copilot can only inspect and explain; it cannot mutate flags or bypass the Action Service.
 - **Privacy Guaranteed**: Operates entirely offline on consumer hardware (~6 GB VRAM) with zero external LLM API dependencies.
 
@@ -92,7 +92,7 @@ FlagAtlas is architected as a modular, high-performance security platform:
 2. **100% Free & Open-Source**: Zero paid services, zero external API keys, zero proprietary SDKs.
 3. **Live Verification Across Stack**: Backend unit tests, DemoShop tests, Playwright UI checks, and live E2E tiers executed against running Flagsmith, DemoShop, and FlagAtlas services.
 4. **Hero Action Service Workflow**: Solved concurrent race conditions and drift conflicts during feature flag updates with canonical hash binding and live state verification.
-5. **Real Derived Data**: Replaced all static and mock values with real code-scanner graphs (Python `ast` + regex JS/Jinja), live Flagsmith Admin API entities, and real SQLite migration gatekeeper checks.
+5. **Real Derived Data**: Replaced synthetic mocks with real code-scanner graphs (Python `ast` + regex JS/Jinja), live Flagsmith Admin API entities, and real SQLite migration gatekeeper checks, with explicit honest fallbacks when live APIs are unreachable.
 
 ---
 

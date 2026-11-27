@@ -200,8 +200,13 @@ ALLOWED_ONBOARDING_DOCS = {
 
 
 @router.get("/docs/{doc_name}", response_class=PlainTextResponse)
-def get_onboarding_doc(doc_name: str) -> PlainTextResponse:
+def get_onboarding_doc(
+    doc_name: str,
+    current_user: str = Depends(get_current_user),
+) -> PlainTextResponse:
     """Serve allowlisted beginner guides (DEMO_FLOW.md, FLAGSMITH_101.md) linked from Start Here."""
+    if ".." in doc_name or "/" in doc_name or "\\" in doc_name:
+        raise HTTPException(status_code=400, detail="Path traversal not allowed")
     target = ALLOWED_ONBOARDING_DOCS.get(doc_name)
     if target is None or not target.exists():
         raise HTTPException(status_code=404, detail="Onboarding guide not found")

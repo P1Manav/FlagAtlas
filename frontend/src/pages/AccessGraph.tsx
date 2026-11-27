@@ -20,6 +20,8 @@ export const AccessGraph: React.FC = () => {
     keys: any[]
     edges: any[]
     oss_limitations: string[]
+    data_source?: string
+    message?: string
   } | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -96,26 +98,32 @@ export const AccessGraph: React.FC = () => {
             <span>Audited Users ({data?.users.length || 0})</span>
           </h2>
           <div className="space-y-2">
-            {data?.users.map((u: any, idx: number) => (
-              <div
-                key={idx}
-                className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs space-y-1"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-white">{u.email || u.username}</span>
-                  {u.role === 'ADMIN' && (
-                    <span className="px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold">
-                      ADMIN
+            {!data?.users || data.users.length === 0 ? (
+              <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs text-slate-500 italic">
+                {data?.message || 'Flagsmith Admin API unavailable; no user accounts could be retrieved.'}
+              </div>
+            ) : (
+              data.users.map((u: any, idx: number) => (
+                <div
+                  key={idx}
+                  className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-bold text-white">{u.email || u.username}</span>
+                    {u.role === 'ADMIN' && (
+                      <span className="px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800 text-[10px] font-bold">
+                        ADMIN
+                      </span>
+                    )}
+                  </div>
+                  {u.is_over_privileged && (
+                    <span className="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800 text-[10px] font-bold block mt-1">
+                      Over-Privileged Role
                     </span>
                   )}
                 </div>
-                {u.is_over_privileged && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800 text-[10px] font-bold block mt-1">
-                    Over-Privileged Role
-                  </span>
-                )}
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 

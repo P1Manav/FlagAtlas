@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11+-yellow.svg)](https://python.org)
 [![React](https://img.shields.io/badge/React-19_TypeScript-blue.svg)](https://react.dev)
-[![Tests](https://img.shields.io/badge/Tests-58%2F58_Passed-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Tests-52%2F52_Passed-brightgreen.svg)]()
 [![Zero Cloud LLM](https://img.shields.io/badge/AI-100%25_Local_(Ollama)-purple.svg)]()
 
 > Built for the **WeMakeDevs "Toggle Wars" Hackathon (Track 03)**.  
@@ -255,7 +255,7 @@ docker compose up -d --build
 - **DemoShop & Scenario Lab**: `http://127.0.0.1:8200` (`http://127.0.0.1:8200/lab`)
 
 > [!NOTE]
-> Docker Compose configuration (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `demo-shop/Dockerfile`) is prepared with multi-stage builds and healthchecks (`docker` CLI was not installed on the verification machine, so live verification ran on the native Windows scripts `scripts/demo_up.ps1` / `scripts/start_local.ps1 -WithFlagsmithUi`).
+> Docker Compose configuration (`docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, `demo-shop/Dockerfile`) is prepared with multi-stage builds and healthchecks, configured with `docker.flagsmith.com/flagsmith/flagsmith:latest` (tested with release v2.295.2 as recorded in `docs/THIRD_PARTY.md`). Docker CLI was not installed on the verification machine, so live verification ran on the native Windows scripts `scripts/demo_up.ps1` / `scripts/start_local.ps1 -WithFlagsmithUi`.
 
 ---
 

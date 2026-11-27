@@ -59,18 +59,25 @@ def test_generic_attack_surface_flaw_detection(auth_client: TestClient):
 
 def test_over_privileged_access_rule(auth_client: TestClient):
     """Verify that sole admin is not falsely flagged as over-privileged, and rule is labeled."""
-    resp = auth_client.get("/api/access-graph")
-    assert resp.status_code == 200
-    data = resp.json()
+    from unittest.mock import patch
+    from app.routers import access_graph
 
-    assert "over_privileged_rule" in data
-    assert "least-privilege" in data["over_privileged_rule"]
+    with patch.object(access_graph.admin_client, "get_organisation_users") as mock_users:
+        mock_users.return_value = [
+            {"id": 1, "email": "admin@flagatlas.example.invalid", "role": "ADMIN", "last_login": "2026-11-27T00:00:00Z"}
+        ]
+        resp = auth_client.get("/api/access-graph")
+        assert resp.status_code == 200
+        data = resp.json()
 
-    users = data["users"]
-    assert len(users) >= 1
-    # For a clean/default single admin deployment, single admin should not be over-privileged
-    if len(users) == 1:
-        assert users[0]["over_privileged"] is False
+        assert "over_privileged_rule" in data
+        assert "least-privilege" in data["over_privileged_rule"]
+
+        users = data["users"]
+        assert len(users) >= 1
+        # For a clean/default single admin deployment, single admin should not be over-privileged
+        if len(users) == 1:
+            assert users[0]["over_privileged"] is False
 
 
 def test_csrf_header_enforcement():

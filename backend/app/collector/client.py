@@ -122,8 +122,8 @@ class FlagsmithAdminClient:
     def get_segments(self, project_id: int) -> list[dict[str, Any]]:
         return self._get_paginated(f"/api/v1/projects/{project_id}/segments/", params={"page_size": 100})
 
-    def get_identities(self, env_api_key: str) -> list[dict[str, Any]]:
-        return self._get_paginated(f"/api/v1/environments/{env_api_key}/identities/")
+    def get_identities(self, env_api_key: str, auth_type: str = "token") -> list[dict[str, Any]]:
+        return self._get_paginated(f"/api/v1/environments/{env_api_key}/identities/", auth_type=auth_type)
 
     def get_feature_state(self, env_api_key: str, feature_state_id: int) -> dict[str, Any]:
         with httpx.Client(base_url=self.base_url, timeout=10.0) as client:

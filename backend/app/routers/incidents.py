@@ -128,7 +128,16 @@ def ingest_incident(
                 reasons.append(f"Temporal boost: Flag modified {delta}m prior to incident")
 
         final_conf = min(0.98, round(base_confidence, 2))
-        ref0 = matching_refs[0] if matching_refs else {"file": "demo-shop/app.py", "line": 1, "function": "endpoint_handler"}
+        ref0 = matching_refs[0] if matching_refs else None
+        code_ref = (
+            {
+                "file": ref0["file"],
+                "line": ref0["line"],
+                "function": ref0["function"],
+            }
+            if ref0
+            else None
+        )
 
         suspect_flags.append(
             {
@@ -136,11 +145,12 @@ def ingest_incident(
                 "confidence": final_conf,
                 "score": final_conf,
                 "correlation_strength": "critical" if final_conf >= 0.85 else ("high" if final_conf >= 0.70 else "medium"),
-                "file": ref0["file"],
-                "line": ref0["line"],
-                "function": ref0["function"],
-                "correlation_note": " & ".join(reasons),
-                "reason": " & ".join(reasons),
+                "file": ref0["file"] if ref0 else None,
+                "line": ref0["line"] if ref0 else None,
+                "function": ref0["function"] if ref0 else None,
+                "code_ref": code_ref,
+                "correlation_note": " & ".join(reasons) if reasons else "no code match",
+                "reason": " & ".join(reasons) if reasons else "no code match",
                 "time_delta_seconds": int(round(temporal_match["delta_minutes"] * 60)) if temporal_match else 0,
                 "temporal_change": temporal_match,
             }

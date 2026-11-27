@@ -235,21 +235,29 @@ class AIService:
         # Case 1: Payment / Checkout protection
         if "payment" in q_lower or "checkout" in q_lower:
             refs_pay = flag_refs.get("payment_auth_required", [])
-            line_pay = refs_pay[0]["line"] if refs_pay else 142
-            file_pay = refs_pay[0]["file"] if refs_pay else "demo-shop/app.py"
-            citations.append({"flag": "payment_auth_required", "file": file_pay, "line": line_pay})
+            if refs_pay:
+                file_pay = refs_pay[0]["file"]
+                line_pay = refs_pay[0]["line"]
+                pay_ref_str = f"({file_pay}:{line_pay})"
+                citations.append({"flag": "payment_auth_required", "file": file_pay, "line": line_pay})
+            else:
+                pay_ref_str = "(no code reference found)"
 
             refs_chk = flag_refs.get("new_checkout_flow", [])
-            line_chk = refs_chk[0]["line"] if refs_chk else 115
-            file_chk = refs_chk[0]["file"] if refs_chk else "demo-shop/app.py"
-            citations.append({"flag": "new_checkout_flow", "file": file_chk, "line": line_chk})
+            if refs_chk:
+                file_chk = refs_chk[0]["file"]
+                line_chk = refs_chk[0]["line"]
+                chk_ref_str = f"({file_chk}:{line_chk})"
+                citations.append({"flag": "new_checkout_flow", "file": file_chk, "line": line_chk})
+            else:
+                chk_ref_str = "(no code reference found)"
 
             ans = (
                 "Payment and checkout flows in demo-shop are protected by multiple feature flags:\n\n"
                 f"1. **`payment_auth_required`**: Enforces user authentication and token verification on the `/payment` endpoint "
-                f"({file_pay}:{line_pay}). Disabling this flag allows unauthenticated transactions, exposing the system to financial fraud.\n"
+                f"{pay_ref_str}. Disabling this flag allows unauthenticated transactions, exposing the system to financial fraud.\n"
                 f"2. **`new_checkout_flow`**: Controls access to the updated checkout flow at `/checkout/new` "
-                f"({file_chk}:{line_chk}). If enabled without required ledger migrations or when dependencies are missing, checkout failures occur.\n\n"
+                f"{chk_ref_str}. If enabled without required ledger migrations or when dependencies are missing, checkout failures occur.\n\n"
                 "Security policy 'payment_flags_require_approval' strictly mandates that `payment_auth_required` must remain ENABLED in production."
             )
             return ans, citations

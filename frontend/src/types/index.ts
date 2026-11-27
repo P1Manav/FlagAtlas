@@ -209,5 +209,9 @@ export interface Incident {
     score: number
     reason: string
     time_delta_seconds: number
+    file?: string | null
+    line?: number | null
+    function?: string | null
+    code_ref?: { file: string; line: number; function: string } | null
   }[]
 }

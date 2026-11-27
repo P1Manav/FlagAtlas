@@ -93,22 +93,11 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
     except Exception:
         pass
 
+    data_source = "live"
+    message = None
     if not users:
-        users = [
-            {
-                "id": 1,
-                "email": settings.flagsmith_admin_email,
-                "first_name": "Admin",
-                "last_name": "User",
-                "role": "ADMIN",
-                "is_admin": True,
-                "created_at": None,
-                "last_login": None,
-                "over_privileged": False,
-                "over_privileged_reason": None,
-                "oss_limitation": "Flagsmith API unavailable; displaying configured admin profile",
-            }
-        ]
+        data_source = "unavailable"
+        message = "Flagsmith Admin API unavailable; no user accounts could be retrieved."
 
     # 2. Fetch real user groups from Flagsmith Admin API
     try:
@@ -254,6 +243,8 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
         "groups": groups,
         "keys": keys,
         "api_keys": keys,
+        "data_source": data_source,
+        "message": message,
         "graph": {"nodes": graph_nodes, "edges": graph_edges},
         "over_privileged_rule": "Flagged if admin account is dormant (>30d without login) or total admins exceed least-privilege threshold (>1)",
         "oss_limitation_disclosure": (
