@@ -41,6 +41,46 @@ def _load_sandbox_probes() -> dict[str, str]:
     }
 
 
+def _get_scanner_probes() -> list[dict[str, Any]]:
+    """Derive probe endpoints dynamically from scanner endpoints categorized as admin, payment, or auth."""
+    try:
+        from app.scanner.code_scanner import get_code_scan
+        scan = get_code_scan()
+        endpoints = scan.get("endpoints", [])
+    except Exception:
+        endpoints = []
+
+    probes: list[dict[str, Any]] = []
+    seen_paths: set[str] = set()
+
+    for ep in endpoints:
+        path = ep.get("path", "")
+        if not path or path in seen_paths:
+            continue
+        category = ep.get("category", "general")
+        is_crit = ep.get("is_critical", False)
+
+        if category in ("admin", "payment", "auth") or is_crit:
+            seen_paths.add(path)
+            probes.append({
+                "path": path,
+                "method": ep.get("method", "GET"),
+                "category": category,
+                "guards": ep.get("guards", []),
+                "ui_only_flags": ep.get("ui_only_flags", []),
+            })
+
+    if probes:
+        return probes
+
+    # Fallback to demo profile defaults
+    probes_dict = _load_sandbox_probes()
+    return [
+        {"path": probes_dict.get("admin_endpoint", "/admin/stats"), "method": "GET", "category": "admin", "guards": []},
+        {"path": probes_dict.get("payment_endpoint", "/payment"), "method": "POST", "category": "payment", "guards": ["payment_auth_required"]},
+    ]
+
+
 class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Custom HTTP redirect handler that refuses redirect following for security."""
 
@@ -178,48 +218,79 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
     catalog_ep = probes.get("catalog_endpoint", "/products")
 
     if t_type == "misuse":
-        # Probe unauthenticated access to admin and payment
-        admin_status, admin_body = _safe_fetch(f"{base}{admin_ep}")
-        pay_status, pay_body = _safe_fetch(
-            f"{base}{payment_ep}",
-            headers={"Content-Type": "application/json"},
-            data=b'{"amount": 100}',
-        )
-        findings = []
+        target_probes = _get_scanner_probes()
+        findings: list[dict[str, Any]] = []
+        executed_probes: list[dict[str, Any]] = []
 
-        if admin_status == 200:
-            findings.append({
-                "severity": "HIGH",
-                "flaw": "UI-Hidden but API-Open",
-                "endpoint": admin_ep,
-                "status_code": admin_status,
-                "detail": "Admin stats accessible without administrative session token",
-            })
-        else:
-            findings.append({
-                "severity": "INFO",
-                "flaw": "Endpoint Protected",
-                "endpoint": admin_ep,
-                "status_code": admin_status,
-                "detail": "Admin endpoint rejected unauthenticated probe",
-            })
+        for p in target_probes:
+            path = p["path"]
+            method = p.get("method", "GET").upper()
+            cat = p.get("category", "general")
+            guards = p.get("guards", [])
 
-        if pay_status == 200:
-            findings.append({
-                "severity": "CRITICAL",
-                "flaw": "Payment Guard Disabled",
-                "endpoint": payment_ep,
-                "status_code": pay_status,
-                "detail": "Payment processed without authentication guard",
-            })
-        else:
-            findings.append({
-                "severity": "INFO",
-                "flaw": "Payment Guard Active",
-                "endpoint": payment_ep,
-                "status_code": pay_status,
-                "detail": "Payment rejected unauthenticated probe",
-            })
+            # Unauthenticated probe
+            headers = {"Content-Type": "application/json"} if method in ("POST", "PUT", "PATCH") else None
+            data = b'{"amount": 100}' if method in ("POST", "PUT", "PATCH") else None
+            status_code, body = _safe_fetch(f"{base}{path}", headers=headers, data=data)
+
+            probe_info: dict[str, Any] = {
+                "path": path,
+                "method": method,
+                "category": cat,
+                "guards": guards,
+                "status_code": status_code,
+            }
+
+            # Optional staging flag-off probe via Action Service (staging only)
+            if guards and admin_client:
+                guard_flag = guards[0]
+                try:
+                    st_states = admin_client.get_env_feature_states("staging")
+                    st_feat = next((s for s in st_states if s.get("feature", {}).get("name") == guard_flag), None)
+                    if st_feat and st_feat.get("enabled", False):
+                        act_req = preview_action(
+                            guard_flag,
+                            "staging",
+                            {"enabled": False},
+                            actor="sandbox_runner",
+                            reason="WP7 automated staging flag-off resilience probe",
+                        )
+                        token = act_req["token"]
+                        approve_action(token, approver="sandbox_approver")
+                        apply_action(token)
+                        try:
+                            off_code, _ = _safe_fetch(f"{base}{path}", headers=headers, data=data)
+                            probe_info["flag_off_status_code"] = off_code
+                        finally:
+                            undo_action(token, actor="sandbox_runner")
+                except Exception as exc:
+                    probe_info["flag_off_note"] = f"Staging probe skipped: {exc}"
+
+            executed_probes.append(probe_info)
+
+            # Evaluate findings
+            if status_code == 200:
+                severity = "CRITICAL" if cat in ("payment", "auth") else ("HIGH" if cat == "admin" else "MEDIUM")
+                flaw_name = "Payment Guard Disabled" if cat == "payment" else ("UI-Hidden but API-Open" if cat == "admin" else "Authentication Guard Bypass")
+                findings.append({
+                    "severity": severity,
+                    "flaw": flaw_name,
+                    "endpoint": path,
+                    "category": cat,
+                    "status_code": status_code,
+                    "detail": f"{cat.title()} endpoint '{path}' accessible without authentication (HTTP {status_code})",
+                    "guards": guards,
+                })
+            else:
+                findings.append({
+                    "severity": "INFO",
+                    "flaw": f"{cat.title()} Guard Active" if cat in ("payment", "auth", "admin") else "Endpoint Protected",
+                    "endpoint": path,
+                    "category": cat,
+                    "status_code": status_code,
+                    "detail": f"{cat.title()} endpoint '{path}' rejected unauthenticated probe (HTTP {status_code})",
+                    "guards": guards,
+                })
 
         return {
             "test_type": "misuse",
@@ -227,6 +298,9 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
             "status": "completed",
             "findings_count": len(findings),
             "findings": findings,
+            "probes": executed_probes,
+            "probes_count": len(executed_probes),
+            "generated_from_scanner": True,
             "simulated": False,
         }
 

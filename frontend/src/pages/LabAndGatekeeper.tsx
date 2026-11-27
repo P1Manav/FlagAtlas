@@ -170,9 +170,39 @@ export const LabAndGatekeeper: React.FC = () => {
           </div>
 
           {sandboxResult && (
-            <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs font-mono">
-              <div className="text-slate-400 mb-1">Status: {sandboxResult.status}</div>
-              <pre className="text-[11px] text-cyan-300 overflow-x-auto">
+            <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs font-mono space-y-2">
+              <div className="flex items-center justify-between text-slate-400">
+                <span>Status: <strong className="text-white">{sandboxResult.status}</strong></span>
+                {sandboxResult.probes_count !== undefined && (
+                  <span className="text-cyan-400 font-bold">{sandboxResult.probes_count} Probes Executed</span>
+                )}
+              </div>
+              {sandboxResult.probes && sandboxResult.probes.length > 0 && (
+                <div className="space-y-1 pt-1 border-t border-slate-800">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold block">
+                    Generated Scanner Probes:
+                  </span>
+                  {sandboxResult.probes.map((p: any, i: number) => (
+                    <div
+                      key={i}
+                      className="p-1.5 bg-slate-900 rounded border border-slate-800 flex items-center justify-between text-[11px]"
+                    >
+                      <span className="text-slate-200">
+                        <strong className="text-cyan-400 mr-1">{p.method}</strong>
+                        {p.path} ({p.category})
+                      </span>
+                      <span
+                        className={`font-bold ${
+                          p.status_code === 200 ? 'text-rose-400' : 'text-emerald-400'
+                        }`}
+                      >
+                        HTTP {p.status_code}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <pre className="text-[11px] text-cyan-300 overflow-x-auto max-h-48 pt-1 border-t border-slate-800">
                 {JSON.stringify(sandboxResult, null, 2)}
               </pre>
             </div>
