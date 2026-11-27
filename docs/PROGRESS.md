@@ -207,3 +207,10 @@
 - **Evidence:** Verified zero occurrences of `142`, `115`, `helen_sensitive`, or `"line": 1` in `backend/app`; all 5 new tests in `test_wp0_honesty.py` passed covering AI citations, incidents null `code_ref`, targeting empty identities fallback, access graph unavailable state, and setup docs auth + directory traversal rejection; `test_action_preview_resolves_case_insensitive_env_and_migration_block` now deterministic offline via `conftest.py` snapshot fixture; `README.md` test badge updated to 52/52; `DEVPOST.md` claims tightened.
 - **Not verified:** Live Flagsmith E2E suite (will run during live stack gate checkpoint).
 - **Deviations:** None.
+
+### WP6: Fix the Flag Postman CLI: DONE
+- **Changed:** `scripts/flag_postman.py`, `backend/app/sandbox/runner.py`, `backend/tests/test_wp6_postman_cli.py`
+- **Tests:** `63 passed, 0 failed, 0 skipped` in 44.59s (`pytest backend/tests demo-shop/tests`); frontend `tsc -b` and `vite build` clean (0 errors).
+- **Evidence:** `scripts/flag_postman.py` now supports `--token` / `FLAGATLAS_TOKEN` and username/password login against `/api/auth/login`; exits non-zero on failure (1: target rejected, 2: auth failure, 3: backend error, 4: differences detected) and 0 on identical; produces real HTTP status on/off diffs, latency ms, SHA-256 body hashes, structural JSON diffs (changed, added, removed keys), response header diffs, `--json` machine-readable output, repeatable `-f` flags, and verifies server-side restoration with ledger entry IDs; 6 new tests in `test_wp6_postman_cli.py` cover all exit codes and output modes.
+- **Not verified:** Live Flagsmith stack E2E run (scheduled for daily checkpoint run with live stack).
+- **Deviations:** None.

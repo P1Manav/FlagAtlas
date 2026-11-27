@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 import urllib.error
@@ -13,6 +14,7 @@ from fastapi import HTTPException, status
 from app.actions.service import apply_action, approve_action, preview_action, undo_action
 from app.collector.client import FlagsmithAdminClient
 from app.config import is_localhost_url
+from app.db.session import get_connection
 
 admin_client = FlagsmithAdminClient()
 
@@ -34,20 +36,104 @@ def _get_safe_opener() -> urllib.request.OpenerDirector:
 
 def _safe_fetch(url: str, headers: dict[str, str] | None = None, data: bytes | None = None) -> tuple[int, str]:
     """Safely fetch a localhost URL returning (status_code, response_text) with redirects disabled."""
+    res = _safe_fetch_detailed(url, headers=headers, data=data)
+    return res["status_code"], res["body"]
+
+
+def _safe_fetch_detailed(
+    url: str, headers: dict[str, str] | None = None, data: bytes | None = None
+) -> dict[str, Any]:
+    """Safely fetch a localhost URL returning detailed status, headers, body, latency, and sha256 hash."""
     if not is_localhost_url(url):
-        return 400, "Refused: Target is not a verified localhost address"
+        return {
+            "status_code": 400,
+            "body": "Refused: Target is not a verified localhost address",
+            "headers": {},
+            "latency_ms": 0.0,
+            "body_hash": hashlib.sha256(b"").hexdigest(),
+        }
 
     req = urllib.request.Request(url, data=data, headers=headers or {})
     opener = _get_safe_opener()
+    t0 = time.perf_counter()
     try:
         with opener.open(req, timeout=MAX_REQUEST_TIMEOUT) as resp:
-            body = resp.read().decode("utf-8", errors="replace")
-            return resp.status, body
+            latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            raw = resp.read()
+            body = raw.decode("utf-8", errors="replace")
+            resp_headers = {str(k).lower(): str(v) for k, v in resp.headers.items()}
+            return {
+                "status_code": resp.status,
+                "body": body,
+                "headers": resp_headers,
+                "latency_ms": latency_ms,
+                "body_hash": hashlib.sha256(raw).hexdigest(),
+            }
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace") if exc.fp else ""
-        return exc.code, body
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        raw = exc.read() if exc.fp else b""
+        body = raw.decode("utf-8", errors="replace")
+        resp_headers = {str(k).lower(): str(v) for k, v in exc.headers.items()} if exc.headers else {}
+        return {
+            "status_code": exc.code,
+            "body": body,
+            "headers": resp_headers,
+            "latency_ms": latency_ms,
+            "body_hash": hashlib.sha256(raw).hexdigest(),
+        }
     except Exception as exc:
-        return 502, str(exc)
+        latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        return {
+            "status_code": 502,
+            "body": str(exc),
+            "headers": {},
+            "latency_ms": latency_ms,
+            "body_hash": hashlib.sha256(str(exc).encode("utf-8")).hexdigest(),
+        }
+
+
+def _compute_json_diff(body_a: str, body_b: str) -> dict[str, Any]:
+    """Compute structural JSON-aware diff (changed, added, and removed keys)."""
+    try:
+        val_a = json.loads(body_a)
+        val_b = json.loads(body_b)
+    except Exception:
+        return {"is_json": False, "changed_keys": [], "added_keys": [], "removed_keys": []}
+
+    if not isinstance(val_a, dict) or not isinstance(val_b, dict):
+        return {
+            "is_json": True,
+            "changed_keys": ["$root"] if val_a != val_b else [],
+            "added_keys": [],
+            "removed_keys": [],
+        }
+
+    keys_a = set(val_a.keys())
+    keys_b = set(val_b.keys())
+    added = sorted(list(keys_b - keys_a))
+    removed = sorted(list(keys_a - keys_b))
+    changed = sorted([k for k in (keys_a & keys_b) if val_a[k] != val_b[k]])
+
+    return {
+        "is_json": True,
+        "changed_keys": changed,
+        "added_keys": added,
+        "removed_keys": removed,
+    }
+
+
+def _compute_header_diff(headers_a: dict[str, str], headers_b: dict[str, str]) -> dict[str, Any]:
+    """Compute response header diff, excluding volatile headers."""
+    volatile = {"date", "server", "age", "expires"}
+    h_a = {k.lower(): v for k, v in headers_a.items() if k.lower() not in volatile}
+    h_b = {k.lower(): v for k, v in headers_b.items() if k.lower() not in volatile}
+    keys_a = set(h_a.keys())
+    keys_b = set(h_b.keys())
+    return {
+        "changed_headers": sorted([k for k in (keys_a & keys_b) if h_a[k] != h_b[k]]),
+        "added_headers": sorted(list(keys_b - keys_a)),
+        "removed_headers": sorted(list(keys_a - keys_b)),
+    }
 
 
 def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
@@ -206,13 +292,19 @@ def run_sandbox_postman(
     orig_val = target_state.get("feature_state_value")
 
     # 2. Capture baseline response in initial state
-    status_before, body_before = _safe_fetch(full_url)
+    resp_before = _safe_fetch_detailed(full_url)
 
     # 3. Toggle flag via Action Service pipeline
     toggled_enabled = not orig_enabled
     applied_action_id = None
-    status_toggled = None
-    body_toggled = None
+    applied_ledger_seq = None
+    resp_toggled = {
+        "status_code": 500,
+        "body": "",
+        "headers": {},
+        "latency_ms": 0.0,
+        "body_hash": "",
+    }
 
     try:
         preview = preview_action(
@@ -226,12 +318,13 @@ def run_sandbox_postman(
         approve_action(preview["diff_id"], preview["diff_hash"], username=username)
         applied = apply_action(preview["diff_id"], preview["diff_hash"], username=username)
         applied_action_id = applied["action_id"]
+        applied_ledger_seq = applied.get("ledger_seq")
 
         # Small pause for state propagation
         time.sleep(0.05)
 
         # 4. Capture response in toggled state
-        status_toggled, body_toggled = _safe_fetch(full_url)
+        resp_toggled = _safe_fetch_detailed(full_url)
     finally:
         # 5. ALWAYS restore initial state using Action Service undo
         if applied_action_id:
@@ -253,13 +346,60 @@ def run_sandbox_postman(
                 except Exception:
                     pass
 
+    # Retrieve ledger entry ids for action applied and undone
+    ledger_ids: list[int] = []
+    if applied_ledger_seq:
+        ledger_ids.append(applied_ledger_seq)
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT seq FROM ledger
+            WHERE flag_name = ? AND event_type IN ('ACTION_UNDONE', 'ACTION_APPLIED')
+            ORDER BY seq DESC LIMIT 2
+            """,
+            (flag_name,),
+        )
+        for r in cur.fetchall():
+            s = int(r["seq"])
+            if s not in ledger_ids:
+                ledger_ids.append(s)
+    finally:
+        conn.close()
+    ledger_ids.sort()
+
+    json_diff = _compute_json_diff(resp_before["body"], resp_toggled["body"])
+    header_diff = _compute_header_diff(resp_before["headers"], resp_toggled["headers"])
+    diff_detected = bool(
+        resp_before["status_code"] != resp_toggled["status_code"]
+        or resp_before["body_hash"] != resp_toggled["body_hash"]
+    )
+
     return {
         "target_url": target_url,
         "endpoint": endpoint,
         "flag_name": flag_name,
         "environment": environment,
-        "baseline_state": {"enabled": orig_enabled, "status_code": status_before, "body_preview": str(body_before or "")[:200]},
-        "toggled_state": {"enabled": toggled_enabled, "status_code": status_toggled, "body_preview": str(body_toggled or "")[:200]},
-        "diff_detected": (status_before != status_toggled or body_before != body_toggled),
+        "baseline_state": {
+            "enabled": orig_enabled,
+            "status_code": resp_before["status_code"],
+            "latency_ms": resp_before["latency_ms"],
+            "body_hash": resp_before["body_hash"],
+            "headers": resp_before["headers"],
+            "body_preview": str(resp_before["body"] or "")[:200],
+        },
+        "toggled_state": {
+            "enabled": toggled_enabled,
+            "status_code": resp_toggled["status_code"],
+            "latency_ms": resp_toggled["latency_ms"],
+            "body_hash": resp_toggled["body_hash"],
+            "headers": resp_toggled["headers"],
+            "body_preview": str(resp_toggled["body"] or "")[:200],
+        },
+        "diff_detected": diff_detected,
+        "json_diff": json_diff,
+        "header_diff": header_diff,
         "restored": True,
+        "ledger_entry_ids": ledger_ids,
     }
