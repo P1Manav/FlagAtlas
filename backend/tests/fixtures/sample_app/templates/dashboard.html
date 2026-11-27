@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>Sample App Dashboard</title></head>
+<body>
+  <h1>Dashboard</h1>
+  {% if feature_metrics %}
+  <div class="metrics-panel">
+    <h3>Live Metrics V2</h3>
+    <p>Refresh: {{ rate }}</p>
+  </div>
+  {% endif %}
+</body>
+</html>

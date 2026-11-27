@@ -1,0 +1,903 @@
+{
+  "flag_refs": {
+    "dark_mode_ui": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 126,
+        "function": "_common_ctx",
+        "route": null,
+        "call_type": "is_client_feature_enabled"
+      }
+    ],
+    "admin_panel_ui": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 127,
+        "function": "_common_ctx",
+        "route": null,
+        "call_type": "is_client_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 683,
+        "function": "admin_panel",
+        "route": "/admin",
+        "call_type": "is_client_feature_enabled"
+      }
+    ],
+    "debug_mode": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 128,
+        "function": "_common_ctx",
+        "route": null,
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 493,
+        "function": "payment_get",
+        "route": "/payment",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 583,
+        "function": "payment_post",
+        "route": "/payment",
+        "call_type": "is_feature_enabled"
+      }
+    ],
+    "new_checkout_flow": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 129,
+        "function": "_common_ctx",
+        "route": null,
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 436,
+        "function": "checkout_new_get",
+        "route": "/checkout/new",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 465,
+        "function": "checkout_new_post",
+        "route": "/checkout/new",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/templates/base.html",
+        "line": 68,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:new_checkout"
+      },
+      {
+        "file": "demo-shop/templates/base.html",
+        "line": 69,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:new_checkout"
+      },
+      {
+        "file": "demo-shop/templates/checkout.html",
+        "line": 7,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:new_checkout"
+      },
+      {
+        "file": "demo-shop/templates/index.html",
+        "line": 28,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:new_checkout"
+      },
+      {
+        "file": "demo-shop/templates/products.html",
+        "line": 49,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:new_checkout"
+      },
+      {
+        "file": "demo-shop/templates/products.html",
+        "line": 56,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:new_checkout"
+      }
+    ],
+    "promo_discount_engine": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 130,
+        "function": "_common_ctx",
+        "route": null,
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 438,
+        "function": "checkout_new_get",
+        "route": "/checkout/new",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 467,
+        "function": "checkout_new_post",
+        "route": "/checkout/new",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/templates/checkout.html",
+        "line": 28,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:promo_active"
+      },
+      {
+        "file": "demo-shop/templates/checkout.html",
+        "line": 29,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:promo_active"
+      },
+      {
+        "file": "demo-shop/templates/products.html",
+        "line": 11,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:promo_active"
+      }
+    ],
+    "rate_limit_rpm": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 131,
+        "function": "_common_ctx",
+        "route": null,
+        "call_type": "get_feature_value"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 494,
+        "function": "payment_get",
+        "route": "/payment",
+        "call_type": "get_feature_value"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 550,
+        "function": "payment_post",
+        "route": "/payment",
+        "call_type": "get_feature_value"
+      }
+    ],
+    "fraud_scoring_strict": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 132,
+        "function": "_common_ctx",
+        "route": null,
+        "call_type": "get_feature_value"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 492,
+        "function": "payment_get",
+        "route": "/payment",
+        "call_type": "get_feature_value"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 549,
+        "function": "payment_post",
+        "route": "/payment",
+        "call_type": "get_feature_value"
+      }
+    ],
+    "payment_auth_required": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 133,
+        "function": "_common_ctx",
+        "route": null,
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 491,
+        "function": "payment_get",
+        "route": "/payment",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 548,
+        "function": "payment_post",
+        "route": "/payment",
+        "call_type": "is_feature_enabled"
+      }
+    ],
+    "admin_api_guard": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 134,
+        "function": "_common_ctx",
+        "route": null,
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 706,
+        "function": "admin_stats",
+        "route": "/api/admin/stats",
+        "call_type": "is_feature_enabled"
+      }
+    ],
+    "vip_pricing_override": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 231,
+        "function": "index",
+        "route": "/",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 232,
+        "function": "index",
+        "route": "/",
+        "call_type": "get_feature_value"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 283,
+        "function": "login_page",
+        "route": "/login",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 284,
+        "function": "login_page",
+        "route": "/login",
+        "call_type": "get_feature_value"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 342,
+        "function": "login_submit",
+        "route": "/login",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 366,
+        "function": "products_page",
+        "route": "/products",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 367,
+        "function": "products_page",
+        "route": "/products",
+        "call_type": "get_feature_value"
+      },
+      {
+        "file": "demo-shop/templates/login.html",
+        "line": 17,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:vip_enabled"
+      },
+      {
+        "file": "demo-shop/templates/products.html",
+        "line": 7,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:vip_enabled"
+      }
+    ],
+    "checkout_banner_experiment": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 236,
+        "function": "index",
+        "route": "/",
+        "call_type": "get_feature_value"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 373,
+        "function": "products_page",
+        "route": "/products",
+        "call_type": "get_feature_value"
+      },
+      {
+        "file": "demo-shop/templates/index.html",
+        "line": 3,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:banner_variant"
+      },
+      {
+        "file": "demo-shop/templates/index.html",
+        "line": 6,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:banner_variant"
+      },
+      {
+        "file": "demo-shop/templates/index.html",
+        "line": 7,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:banner_variant"
+      },
+      {
+        "file": "demo-shop/templates/index.html",
+        "line": 9,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:banner_variant"
+      },
+      {
+        "file": "demo-shop/templates/products.html",
+        "line": 3,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:banner_variant"
+      },
+      {
+        "file": "demo-shop/templates/products.html",
+        "line": 5,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:banner_variant"
+      }
+    ],
+    "legacy_checkout_bypass": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 383,
+        "function": "checkout_old_get",
+        "route": "/checkout/old",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 411,
+        "function": "checkout_old_post",
+        "route": "/checkout/old",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 582,
+        "function": "payment_post",
+        "route": "/payment",
+        "call_type": "is_feature_enabled"
+      }
+    ],
+    "guest_checkout_enabled": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 384,
+        "function": "checkout_old_get",
+        "route": "/checkout/old",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 412,
+        "function": "checkout_old_post",
+        "route": "/checkout/old",
+        "call_type": "is_feature_enabled"
+      }
+    ],
+    "credit_check_gate": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 439,
+        "function": "checkout_new_get",
+        "route": "/checkout/new",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 468,
+        "function": "checkout_new_post",
+        "route": "/checkout/new",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/templates/checkout.html",
+        "line": 35,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:credit_check"
+      },
+      {
+        "file": "demo-shop/templates/checkout.html",
+        "line": 36,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:credit_check"
+      }
+    ],
+    "order_ledger_v2_migration": [
+      {
+        "file": "demo-shop/app.py",
+        "line": 440,
+        "function": "checkout_new_get",
+        "route": "/checkout/new",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/app.py",
+        "line": 469,
+        "function": "checkout_new_post",
+        "route": "/checkout/new",
+        "call_type": "is_feature_enabled"
+      },
+      {
+        "file": "demo-shop/templates/checkout.html",
+        "line": 37,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:ledger_v2"
+      },
+      {
+        "file": "demo-shop/templates/checkout.html",
+        "line": 38,
+        "function": "template_render",
+        "route": null,
+        "call_type": "jinja_context:ledger_v2"
+      }
+    ]
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "function": "health",
+      "file": "demo-shop/app.py",
+      "line": 223,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "function": "index",
+      "file": "demo-shop/app.py",
+      "line": 228,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "POST",
+      "path": "/switch-identity",
+      "function": "switch_identity",
+      "file": "demo-shop/app.py",
+      "line": 246,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "POST",
+      "path": "/cart/add",
+      "function": "cart_add",
+      "file": "demo-shop/app.py",
+      "line": 259,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "POST",
+      "path": "/cart/clear",
+      "function": "cart_clear",
+      "file": "demo-shop/app.py",
+      "line": 269,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "GET",
+      "path": "/login",
+      "function": "login_page",
+      "file": "demo-shop/app.py",
+      "line": 277,
+      "category": "auth",
+      "is_critical": true
+    },
+    {
+      "method": "POST",
+      "path": "/login",
+      "function": "login_submit",
+      "file": "demo-shop/app.py",
+      "line": 291,
+      "category": "auth",
+      "is_critical": true
+    },
+    {
+      "method": "GET",
+      "path": "/logout",
+      "function": "logout",
+      "file": "demo-shop/app.py",
+      "line": 356,
+      "category": "auth",
+      "is_critical": true
+    },
+    {
+      "method": "GET",
+      "path": "/products",
+      "function": "products_page",
+      "file": "demo-shop/app.py",
+      "line": 363,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "GET",
+      "path": "/checkout/old",
+      "function": "checkout_old_get",
+      "file": "demo-shop/app.py",
+      "line": 381,
+      "category": "payment",
+      "is_critical": true
+    },
+    {
+      "method": "POST",
+      "path": "/checkout/old",
+      "function": "checkout_old_post",
+      "file": "demo-shop/app.py",
+      "line": 406,
+      "category": "payment",
+      "is_critical": true
+    },
+    {
+      "method": "GET",
+      "path": "/checkout/new",
+      "function": "checkout_new_get",
+      "file": "demo-shop/app.py",
+      "line": 434,
+      "category": "payment",
+      "is_critical": true
+    },
+    {
+      "method": "POST",
+      "path": "/checkout/new",
+      "function": "checkout_new_post",
+      "file": "demo-shop/app.py",
+      "line": 459,
+      "category": "payment",
+      "is_critical": true
+    },
+    {
+      "method": "GET",
+      "path": "/payment",
+      "function": "payment_get",
+      "file": "demo-shop/app.py",
+      "line": 489,
+      "category": "payment",
+      "is_critical": true
+    },
+    {
+      "method": "POST",
+      "path": "/payment",
+      "function": "payment_post",
+      "file": "demo-shop/app.py",
+      "line": 523,
+      "category": "payment",
+      "is_critical": true
+    },
+    {
+      "method": "GET",
+      "path": "/admin",
+      "function": "admin_panel",
+      "file": "demo-shop/app.py",
+      "line": 681,
+      "category": "admin",
+      "is_critical": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/stats",
+      "function": "admin_stats",
+      "file": "demo-shop/app.py",
+      "line": 702,
+      "category": "admin",
+      "is_critical": true
+    },
+    {
+      "method": "GET",
+      "path": "/admin/stats",
+      "function": "admin_stats",
+      "file": "demo-shop/app.py",
+      "line": 702,
+      "category": "admin",
+      "is_critical": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/flags/client",
+      "function": "client_flags",
+      "file": "demo-shop/app.py",
+      "line": 720,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/flags/inspector",
+      "function": "inspector_flags",
+      "file": "demo-shop/app.py",
+      "line": 726,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "GET",
+      "path": "/api/errors/recent",
+      "function": "recent_errors",
+      "file": "demo-shop/app.py",
+      "line": 732,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/simulate-error",
+      "function": "simulate_error",
+      "file": "demo-shop/app.py",
+      "line": 737,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "GET",
+      "path": "/lab",
+      "function": "scenario_lab_page",
+      "file": "demo-shop/app.py",
+      "line": 760,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/lab/scenario/{scenario_id}",
+      "function": "run_lab_scenario",
+      "file": "demo-shop/app.py",
+      "line": 776,
+      "category": "general",
+      "is_critical": false
+    },
+    {
+      "method": "POST",
+      "path": "/api/lab/reset",
+      "function": "run_lab_reset",
+      "file": "demo-shop/app.py",
+      "line": 791,
+      "category": "general",
+      "is_critical": false
+    }
+  ],
+  "exposure_map": {
+    "dark_mode_ui": {
+      "flag_name": "dark_mode_ui",
+      "associated_routes": [],
+      "client_endpoints": [],
+      "references_count": 1,
+      "files": [
+        "demo-shop/app.py"
+      ]
+    },
+    "admin_panel_ui": {
+      "flag_name": "admin_panel_ui",
+      "associated_routes": [
+        "/admin"
+      ],
+      "client_endpoints": [],
+      "references_count": 2,
+      "files": [
+        "demo-shop/app.py"
+      ]
+    },
+    "debug_mode": {
+      "flag_name": "debug_mode",
+      "associated_routes": [
+        "/payment"
+      ],
+      "client_endpoints": [
+        "/payment"
+      ],
+      "references_count": 3,
+      "files": [
+        "demo-shop/app.py"
+      ]
+    },
+    "new_checkout_flow": {
+      "flag_name": "new_checkout_flow",
+      "associated_routes": [
+        "/checkout/new"
+      ],
+      "client_endpoints": [
+        "/checkout/new"
+      ],
+      "references_count": 9,
+      "files": [
+        "demo-shop/templates/products.html",
+        "demo-shop/templates/base.html",
+        "demo-shop/templates/index.html",
+        "demo-shop/app.py",
+        "demo-shop/templates/checkout.html"
+      ]
+    },
+    "promo_discount_engine": {
+      "flag_name": "promo_discount_engine",
+      "associated_routes": [
+        "/checkout/new"
+      ],
+      "client_endpoints": [
+        "/checkout/new"
+      ],
+      "references_count": 6,
+      "files": [
+        "demo-shop/app.py",
+        "demo-shop/templates/products.html",
+        "demo-shop/templates/checkout.html"
+      ]
+    },
+    "rate_limit_rpm": {
+      "flag_name": "rate_limit_rpm",
+      "associated_routes": [
+        "/payment"
+      ],
+      "client_endpoints": [
+        "/payment"
+      ],
+      "references_count": 3,
+      "files": [
+        "demo-shop/app.py"
+      ]
+    },
+    "fraud_scoring_strict": {
+      "flag_name": "fraud_scoring_strict",
+      "associated_routes": [
+        "/payment"
+      ],
+      "client_endpoints": [
+        "/payment"
+      ],
+      "references_count": 3,
+      "files": [
+        "demo-shop/app.py"
+      ]
+    },
+    "payment_auth_required": {
+      "flag_name": "payment_auth_required",
+      "associated_routes": [
+        "/payment"
+      ],
+      "client_endpoints": [
+        "/payment"
+      ],
+      "references_count": 3,
+      "files": [
+        "demo-shop/app.py"
+      ]
+    },
+    "admin_api_guard": {
+      "flag_name": "admin_api_guard",
+      "associated_routes": [
+        "/api/admin/stats"
+      ],
+      "client_endpoints": [],
+      "references_count": 2,
+      "files": [
+        "demo-shop/app.py"
+      ]
+    },
+    "vip_pricing_override": {
+      "flag_name": "vip_pricing_override",
+      "associated_routes": [
+        "/products",
+        "/",
+        "/login"
+      ],
+      "client_endpoints": [
+        "/products",
+        "/"
+      ],
+      "references_count": 9,
+      "files": [
+        "demo-shop/app.py",
+        "demo-shop/templates/products.html",
+        "demo-shop/templates/login.html"
+      ]
+    },
+    "checkout_banner_experiment": {
+      "flag_name": "checkout_banner_experiment",
+      "associated_routes": [
+        "/products",
+        "/"
+      ],
+      "client_endpoints": [
+        "/products",
+        "/"
+      ],
+      "references_count": 8,
+      "files": [
+        "demo-shop/app.py",
+        "demo-shop/templates/products.html",
+        "demo-shop/templates/index.html"
+      ]
+    },
+    "legacy_checkout_bypass": {
+      "flag_name": "legacy_checkout_bypass",
+      "associated_routes": [
+        "/payment",
+        "/checkout/old"
+      ],
+      "client_endpoints": [
+        "/payment",
+        "/checkout/old"
+      ],
+      "references_count": 3,
+      "files": [
+        "demo-shop/app.py"
+      ]
+    },
+    "guest_checkout_enabled": {
+      "flag_name": "guest_checkout_enabled",
+      "associated_routes": [
+        "/checkout/old"
+      ],
+      "client_endpoints": [
+        "/checkout/old"
+      ],
+      "references_count": 2,
+      "files": [
+        "demo-shop/app.py"
+      ]
+    },
+    "credit_check_gate": {
+      "flag_name": "credit_check_gate",
+      "associated_routes": [
+        "/checkout/new"
+      ],
+      "client_endpoints": [
+        "/checkout/new"
+      ],
+      "references_count": 4,
+      "files": [
+        "demo-shop/app.py",
+        "demo-shop/templates/checkout.html"
+      ]
+    },
+    "order_ledger_v2_migration": {
+      "flag_name": "order_ledger_v2_migration",
+      "associated_routes": [
+        "/checkout/new"
+      ],
+      "client_endpoints": [
+        "/checkout/new"
+      ],
+      "references_count": 4,
+      "files": [
+        "demo-shop/app.py",
+        "demo-shop/templates/checkout.html"
+      ]
+    }
+  }
+}

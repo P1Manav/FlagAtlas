@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import yaml
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.auth import get_current_user
+from app.config import WORKSPACE_ROOT
 from app.db.session import get_connection
-from app.scanner.code_scanner import get_code_scan
+from app.scanner.code_scanner import get_code_scan, get_scan_roots
 from app.self_flags import require_self_flag
 
 router = APIRouter(
@@ -23,6 +25,35 @@ router = APIRouter(
 class SimulateRequest(BaseModel):
     environment: str = "production"
     overrides: dict[str, bool] = {}
+
+
+def load_demo_flow_fallback() -> tuple[list[dict[str, Any]], list[dict[str, Any]]] | None:
+    """Load demo flow fallback from policies/demo_profile.yaml if demo-shop is scanned."""
+    roots = get_scan_roots()
+    if any(r[0] == "demo-shop" for r in roots):
+        p = WORKSPACE_ROOT / "policies" / "demo_profile.yaml"
+        if p.exists():
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    data = yaml.safe_load(f)
+                    if isinstance(data, dict) and "flow_fallback" in data:
+                        ff = data["flow_fallback"]
+                        nodes = list(ff.get("nodes", []))
+                        edges = [
+                            {"id": "e_entry_login", "source": "entry", "target": "login"},
+                            {"id": "e_entry_products", "source": "entry", "target": "products"},
+                            {"id": "e_products_chk_old", "source": "products", "target": "checkout_old"},
+                            {"id": "e_products_chk_new", "source": "products", "target": "checkout_new"},
+                            {"id": "e_chk_old_pay", "source": "checkout_old", "target": "payment"},
+                            {"id": "e_chk_new_pay", "source": "checkout_new", "target": "payment"},
+                            {"id": "e_entry_admin", "source": "entry", "target": "admin_ui"},
+                            {"id": "e_admin_stats", "source": "admin_ui", "target": "admin_stats"},
+                            {"id": "e_direct_stats", "source": "entry", "target": "admin_stats", "animated": True, "style": {"stroke": "#ef4444"}},
+                        ]
+                        return nodes, edges
+            except Exception:
+                pass
+    return None
 
 
 def build_dynamic_flow_graph() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -39,29 +70,36 @@ def build_dynamic_flow_graph() -> tuple[list[dict[str, Any]], list[dict[str, Any
             if rt:
                 path_to_flag[rt] = fname
 
-    nodes = [
-        {"id": "entry", "label": "Client Storefront", "route": "/", "type": "entry", "flag": path_to_flag.get("/"), "category": "entry"},
-        {"id": "login", "label": "User Login", "route": "/login", "type": "auth", "flag": path_to_flag.get("/login"), "category": "auth"},
-        {"id": "products", "label": "Product Catalog", "route": "/products", "type": "feature", "flag": path_to_flag.get("/products"), "category": "feature"},
-        {"id": "checkout_old", "label": "Legacy Checkout", "route": "/checkout/old", "type": "checkout", "flag": path_to_flag.get("/checkout/old", "legacy_checkout_bypass"), "category": "payment"},
-        {"id": "checkout_new", "label": "Modern Checkout", "route": "/checkout/new", "type": "checkout", "flag": path_to_flag.get("/checkout/new", "new_checkout_flow"), "category": "payment"},
-        {"id": "payment", "label": "Payment Processing", "route": "/payment", "type": "payment", "flag": path_to_flag.get("/payment", "payment_auth_required"), "category": "payment"},
-        {"id": "admin_ui", "label": "Admin Panel UI", "route": "/admin", "type": "admin", "flag": path_to_flag.get("/admin", "admin_panel_ui"), "category": "admin"},
-        {"id": "admin_stats", "label": "Admin Stats API", "route": "/admin/stats", "type": "admin", "flag": path_to_flag.get("/admin/stats", "admin_api_guard"), "category": "admin"},
-    ]
+    demo_fb = load_demo_flow_fallback()
+    if demo_fb:
+        nodes, edges = demo_fb
+        for n in nodes:
+            rt = n.get("route")
+            if rt and rt in path_to_flag:
+                n["flag"] = path_to_flag[rt]
+        return nodes, edges
 
-    edges = [
-        {"id": "e_entry_login", "source": "entry", "target": "login"},
-        {"id": "e_entry_products", "source": "entry", "target": "products"},
-        {"id": "e_products_chk_old", "source": "products", "target": "checkout_old"},
-        {"id": "e_products_chk_new", "source": "products", "target": "checkout_new"},
-        {"id": "e_chk_old_pay", "source": "checkout_old", "target": "payment"},
-        {"id": "e_chk_new_pay", "source": "checkout_new", "target": "payment"},
-        {"id": "e_entry_admin", "source": "entry", "target": "admin_ui"},
-        {"id": "e_admin_stats", "source": "admin_ui", "target": "admin_stats"},
-        {"id": "e_direct_stats", "source": "entry", "target": "admin_stats", "animated": True, "style": {"stroke": "#ef4444"}},
-    ]
-
+    # Generic flow graph from endpoints
+    nodes = []
+    edges = []
+    seen_routes = set()
+    for idx, ep in enumerate(endpoints):
+        rt = ep["path"]
+        if rt in seen_routes:
+            continue
+        seen_routes.add(rt)
+        nid = f"node_{idx}"
+        fl = ep.get("guards", [None])[0] if ep.get("guards") else path_to_flag.get(rt)
+        nodes.append({
+            "id": nid,
+            "label": ep["function"].replace("_", " ").title(),
+            "route": rt,
+            "type": ep.get("category", "general"),
+            "flag": fl,
+            "category": ep.get("category", "general"),
+        })
+        if idx > 0:
+            edges.append({"id": f"e_{idx-1}_{idx}", "source": nodes[idx-1]["id"], "target": nid})
     return nodes, edges
 
 

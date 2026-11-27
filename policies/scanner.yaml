@@ -1,0 +1,43 @@
+# FlagAtlas Generic Code Scanner Configuration
+version: 1
+
+sdk_calls:
+  - is_feature_enabled
+  - is_client_feature_enabled
+  - get_feature_value
+  - has_feature
+  - get_flag
+  - is_enabled
+
+js_patterns:
+  - hasFeature
+  - getValue
+  - isFeatureEnabled
+  - isEnabled
+
+endpoint_categories:
+  admin:
+    - admin
+    - stats
+    - management
+    - internal
+    - dashboard
+  payment:
+    - payment
+    - pay
+    - checkout
+    - billing
+    - invoice
+  auth:
+    - login
+    - logout
+    - auth
+    - session
+    - user
+    - signup
+    - register
+
+critical_categories:
+  - admin
+  - payment
+  - auth

@@ -63,11 +63,7 @@ def get_attack_surface(current_user: str = Depends(get_current_user)) -> dict[st
             node_ids.add(node_id)
 
     # 1. Add all scanned source and template files
-    scanned_files = {
-        "demo-shop/app.py",
-        "demo-shop/flag_client.py",
-        "demo-shop/static/app.js",
-    }
+    scanned_files = set(scan.get("scanned_files", []))
     for refs in flag_refs.values():
         for r in refs:
             if r.get("file"):
@@ -97,6 +93,8 @@ def get_attack_surface(current_user: str = Depends(get_current_user)) -> dict[st
                 "category": category,
                 "is_critical": is_crit,
                 "function": ep["function"],
+                "guards": ep.get("guards", []),
+                "ui_only_flags": ep.get("ui_only_flags", []),
             },
         )
         file_id = f"file:{ep['file']}"

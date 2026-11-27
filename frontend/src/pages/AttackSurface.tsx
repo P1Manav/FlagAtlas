@@ -172,10 +172,20 @@ export const AttackSurface: React.FC = () => {
                     className="p-2.5 bg-slate-950 rounded border border-slate-800 text-xs font-mono hover:border-amber-500 transition"
                   >
                     <div className="font-semibold text-white truncate">{ep.label}</div>
-                    <div className="flex items-center space-x-1.5 mt-1">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
                       <span className={`text-[9px] uppercase px-1.5 py-0.5 rounded font-bold ${badgeColor}`}>
                         {ep.category || 'public'}
                       </span>
+                      {ep.guards && ep.guards.length > 0 && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-emerald-950/80 text-emerald-300 border border-emerald-800">
+                          Guarded: {ep.guards.join(', ')}
+                        </span>
+                      )}
+                      {ep.ui_only_flags && ep.ui_only_flags.length > 0 && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-slate-800 text-slate-400">
+                          UI-only: {ep.ui_only_flags.join(', ')}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )

@@ -8,67 +8,51 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
+import yaml
+
 from app.actions.service import apply_action, approve_action, preview_action, undo_action
 from app.auth import get_current_user
 from app.collector.client import FlagsmithAdminClient
-from app.config import settings
+from app.config import WORKSPACE_ROOT, settings
 from app.sandbox.runner import _safe_fetch
+from app.scanner.code_scanner import get_code_scan, get_scan_roots
 
 router = APIRouter(prefix="/api/preview", tags=["preview"])
 admin_client = FlagsmithAdminClient()
 
-PREVIEW_COMPONENTS = [
-    {
-        "id": "promo_banner",
-        "name": "Promotional Discount Banner",
-        "flag_name": "promo_discount_engine",
-        "component": "BannerComponent",
-        "target_route": "/products",
-        "default_state": True,
-        "preview_html": "<div class='p-4 bg-indigo-600 text-white rounded'>Special Hackathon Promo: 20% off all flags!</div>",
-        "description": "Top-level promotional announcement banner on product catalog",
-    },
-    {
-        "id": "new_checkout",
-        "name": "Streamlined 2-Step Checkout",
-        "flag_name": "new_checkout_flow",
-        "component": "NewCheckoutView",
-        "target_route": "/checkout/new",
-        "default_state": True,
-        "preview_html": "<div class='border p-6 rounded shadow'><h3>Streamlined Checkout Pipeline</h3><button class='bg-emerald-600 text-white px-4 py-2 mt-4'>Instant Pay</button></div>",
-        "description": "Multi-step modern checkout flow replacing legacy single-page order form",
-    },
-    {
-        "id": "admin_badge",
-        "name": "Admin Dashboard Navigation Link",
-        "flag_name": "admin_panel_ui",
-        "component": "AdminNavLink",
-        "target_route": "/",
-        "default_state": False,
-        "preview_html": "<a href='/admin' class='text-amber-500 font-bold'>Admin Console &rarr;</a>",
-        "description": "Header navigation link exposing administrative control panel",
-    },
-    {
-        "id": "debug_toolbar",
-        "name": "Developer Debug HUD",
-        "flag_name": "debug_mode",
-        "component": "DebugOverlay",
-        "target_route": "/payment",
-        "default_state": False,
-        "preview_html": "<div class='bg-black text-green-400 font-mono text-xs p-2'>DEBUG: queries=4, time=12ms, env=dev</div>",
-        "description": "In-page developer diagnostic overlay with query timing and memory statistics",
-    },
-    {
-        "id": "dark_mode",
-        "name": "Dark Mode Storefront Palette",
-        "flag_name": "dark_mode_ui",
-        "component": "DarkModeTheme",
-        "target_route": "/",
-        "default_state": True,
-        "preview_html": "<div class='bg-slate-900 text-slate-100 p-4 rounded'>Dark theme palette enabled</div>",
-        "description": "Storefront dark/light mode toggle",
-    },
-]
+
+def load_preview_components() -> list[dict[str, Any]]:
+    """Load preview components from policies/demo_profile.yaml when demo-shop is scanned, or derive dynamically."""
+    roots = get_scan_roots()
+    is_demo = any(r[0] == "demo-shop" for r in roots)
+    if is_demo:
+        profile_path = WORKSPACE_ROOT / "policies" / "demo_profile.yaml"
+        if profile_path.exists():
+            try:
+                with open(profile_path, "r", encoding="utf-8") as f:
+                    data = yaml.safe_load(f)
+                    if isinstance(data, dict) and "preview_components" in data:
+                        return list(data["preview_components"])
+            except Exception:
+                pass
+
+    # Dynamic fallback from scanner endpoints
+    scan = get_code_scan()
+    derived = []
+    for idx, ep in enumerate(scan.get("endpoints", [])[:5], 1):
+        fls = ep.get("guards", []) or ep.get("ui_only_flags", [])
+        if fls:
+            derived.append({
+                "id": f"comp_{idx}",
+                "name": f"Component for {ep['path']}",
+                "flag_name": fls[0],
+                "component": f"{ep['function'].title()}Component",
+                "target_route": ep["path"],
+                "default_state": True,
+                "preview_html": f"<div class='p-4 border rounded'>Preview for {ep['path']}</div>",
+                "description": f"Preview dynamically discovered for endpoint {ep['path']}",
+            })
+    return derived
 
 
 class TogglePreviewRequest(BaseModel):
@@ -79,10 +63,11 @@ class TogglePreviewRequest(BaseModel):
 
 @router.get("/components")
 def get_preview_components(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
-    """Return catalog of demo-shop components with flag bindings, iframe URLs, and fallback HTML."""
+    """Return catalog of components with flag bindings, iframe URLs, and fallback HTML."""
     demoshop_base = getattr(settings, "demo_shop_url", "http://127.0.0.1:8200").rstrip("/")
+    components = load_preview_components()
     components_with_urls = []
-    for c in PREVIEW_COMPONENTS:
+    for c in components:
         item = dict(c)
         item["iframe_url"] = f"{demoshop_base}{c['target_route']}"
         components_with_urls.append(item)
@@ -109,9 +94,10 @@ def toggle_preview(
             detail="Live component toggle preview is only permitted in 'staging' environment to safeguard production.",
         )
 
+    components = load_preview_components()
     comp = next(
         (
-            c for c in PREVIEW_COMPONENTS
+            c for c in components
             if (req.component_id and c["id"] == req.component_id)
             or (req.flag_name and c["flag_name"] == req.flag_name)
         ),

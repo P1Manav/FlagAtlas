@@ -9,17 +9,36 @@ import urllib.error
 import urllib.request
 from typing import Any
 
+import yaml
 from fastapi import HTTPException, status
 
 from app.actions.service import apply_action, approve_action, preview_action, undo_action
 from app.collector.client import FlagsmithAdminClient
-from app.config import is_localhost_url
+from app.config import WORKSPACE_ROOT, is_localhost_url
 from app.db.session import get_connection
 
 admin_client = FlagsmithAdminClient()
 
 MAX_BURST_COUNT = 50
 MAX_REQUEST_TIMEOUT = 5.0
+
+
+def _load_sandbox_probes() -> dict[str, str]:
+    """Load sandbox target probe endpoints from policies/demo_profile.yaml or defaults."""
+    profile_path = WORKSPACE_ROOT / "policies" / "demo_profile.yaml"
+    if profile_path.exists():
+        try:
+            with open(profile_path, "r", encoding="utf-8") as f:
+                data = yaml.safe_load(f)
+                if isinstance(data, dict) and "sandbox_probes" in data:
+                    return dict(data["sandbox_probes"])
+        except Exception:
+            pass
+    return {
+        "admin_endpoint": "/admin/stats",
+        "payment_endpoint": "/payment",
+        "catalog_endpoint": "/products",
+    }
 
 
 class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -153,12 +172,16 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
         )
 
     base = target_url.rstrip("/")
+    probes = _load_sandbox_probes()
+    admin_ep = probes.get("admin_endpoint", "/admin/stats")
+    payment_ep = probes.get("payment_endpoint", "/payment")
+    catalog_ep = probes.get("catalog_endpoint", "/products")
 
     if t_type == "misuse":
         # Probe unauthenticated access to admin and payment
-        admin_status, admin_body = _safe_fetch(f"{base}/admin/stats")
+        admin_status, admin_body = _safe_fetch(f"{base}{admin_ep}")
         pay_status, pay_body = _safe_fetch(
-            f"{base}/payment",
+            f"{base}{payment_ep}",
             headers={"Content-Type": "application/json"},
             data=b'{"amount": 100}',
         )
@@ -168,7 +191,7 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
             findings.append({
                 "severity": "HIGH",
                 "flaw": "UI-Hidden but API-Open",
-                "endpoint": "/admin/stats",
+                "endpoint": admin_ep,
                 "status_code": admin_status,
                 "detail": "Admin stats accessible without administrative session token",
             })
@@ -176,7 +199,7 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
             findings.append({
                 "severity": "INFO",
                 "flaw": "Endpoint Protected",
-                "endpoint": "/admin/stats",
+                "endpoint": admin_ep,
                 "status_code": admin_status,
                 "detail": "Admin endpoint rejected unauthenticated probe",
             })
@@ -185,7 +208,7 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
             findings.append({
                 "severity": "CRITICAL",
                 "flaw": "Payment Guard Disabled",
-                "endpoint": "/payment",
+                "endpoint": payment_ep,
                 "status_code": pay_status,
                 "detail": "Payment processed without authentication guard",
             })
@@ -193,7 +216,7 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
             findings.append({
                 "severity": "INFO",
                 "flaw": "Payment Guard Active",
-                "endpoint": "/payment",
+                "endpoint": payment_ep,
                 "status_code": pay_status,
                 "detail": "Payment rejected unauthenticated probe",
             })
@@ -210,8 +233,8 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
     elif t_type == "tamper":
         # Test client cookie / header tampering
         tamper_cookie = "demo_user=%7B%22user_id%22%3A%22attacker%22%2C%22role%22%3A%22admin%22%7D"
-        c_status, c_body = _safe_fetch(f"{base}/products", headers={"Cookie": tamper_cookie})
-        p_status, p_body = _safe_fetch(f"{base}/products")
+        c_status, c_body = _safe_fetch(f"{base}{catalog_ep}", headers={"Cookie": tamper_cookie})
+        p_status, p_body = _safe_fetch(f"{base}{catalog_ep}")
 
         tamper_detected = (c_status != p_status or "admin" in c_body.lower())
         return {
@@ -234,7 +257,7 @@ def run_sandbox_test(target_url: str, test_type: str) -> dict[str, Any]:
         for _ in range(burst_count):
             if time.time() - start_time > MAX_REQUEST_TIMEOUT:
                 break
-            sc, _ = _safe_fetch(f"{base}/products")
+            sc, _ = _safe_fetch(f"{base}{catalog_ep}")
             statuses.append(sc)
         elapsed = time.time() - start_time
 

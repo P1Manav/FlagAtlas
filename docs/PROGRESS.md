@@ -228,3 +228,17 @@
   - Created 15-question benchmark evaluation harness in `backend/tests/ai_eval.py` measuring accuracy, citation validity, and latency.
 - **Not verified:** Live Ollama model generation (Ollama daemon offline during unit test run; template fallback thoroughly tested and benchmarked 15/15).
 - **Deviations:** None.
+
+### WP1: Make the code scanner generic: DONE
+- **Changed:** `backend/app/scanner/code_scanner.py`, `policies/scanner.yaml`, `policies/demo_profile.yaml`, `backend/tests/fixtures/golden_demo_shop_scan.json`, `backend/tests/fixtures/sample_app/app.py`, `backend/tests/fixtures/sample_app/templates/dashboard.html`, `backend/tests/fixtures/sample_app/static/client.js`, `backend/app/routers/preview.py`, `backend/app/routers/attack_surface.py`, `backend/app/routers/leaks.py`, `backend/app/sandbox/runner.py`, `backend/app/routers/flow.py`, `frontend/src/types/index.ts`, `frontend/src/pages/AttackSurface.tsx`, `backend/tests/test_wp1_generic_scanner.py`
+- **Tests:** `71 passed, 0 failed, 0 skipped` in 46.87s (`pytest backend/tests demo-shop/tests`); frontend `tsc -b` and `vite build` clean (0 errors).
+- **Evidence:** 
+  - Captured golden snapshot `backend/tests/fixtures/golden_demo_shop_scan.json` (15 flags, 25 endpoints). `test_scanner_against_golden` asserts exact reproduction of all 15 flags and all file:line references with 0 missing refs.
+  - Replaced hand-coded template dictionary with real Python AST variable tracking from SDK calls and context dicts into Jinja expressions.
+  - Added `policies/scanner.yaml` defining configurable SDK call patterns, client JS patterns, and critical endpoint categories.
+  - Added AST guard detection per endpoint attaching `guards` and `ui_only_flags` to each endpoint, cross-checked against live probes in `AttackSurface.tsx`.
+  - Added multi-root scanning via `FLAGATLAS_SCAN_ROOTS`.
+  - Created standalone non-demo micro-app `sample_app` with distinct flags (`billing_killswitch`, `metrics_dashboard_v2`, etc.) and verified scanning and guard detection.
+  - Moved demo-specific defaults into `policies/demo_profile.yaml` (loaded only when `demo-shop` is scanned).
+- **Not verified:** Live Flagsmith E2E suite (scheduled for daily checkpoint run).
+- **Deviations:** None.

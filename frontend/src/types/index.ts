@@ -148,8 +148,10 @@ export interface AttackSurfaceNode {
   id: string
   label: string
   type: 'flag' | 'file' | 'endpoint'
-  category?: 'auth' | 'payment' | 'admin' | 'public'
+  category?: string
   status?: string
+  guards?: string[]
+  ui_only_flags?: string[]
 }
 
 export interface AttackSurfaceEdge {

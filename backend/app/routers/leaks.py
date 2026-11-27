@@ -16,6 +16,7 @@ from app.analyzers.leak_radar import (
 from app.auth import get_current_user
 from app.config import WORKSPACE_ROOT
 from app.db.session import get_connection
+from app.scanner.code_scanner import get_scan_roots
 from app.self_flags import require_self_flag
 
 router = APIRouter(
@@ -102,16 +103,16 @@ def get_leaks(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
                 }
             )
 
-    # Also scan demo-shop sources for leaked secrets/PII comments if any
-    demoshop_dir = WORKSPACE_ROOT / "demo-shop"
-    if demoshop_dir.exists():
-        for pyfile in demoshop_dir.glob("*.py"):
-            try:
-                content = pyfile.read_text(encoding="utf-8", errors="replace")
-                file_leaks = scan_for_leaks(content, context_label=f"code:{pyfile.name}")
-                findings.extend(file_leaks)
-            except Exception:
-                pass
+    # Also scan configured source files for leaked secrets/PII comments if any
+    for root_name, root_path in get_scan_roots():
+        if root_path.exists():
+            for pyfile in root_path.glob("*.py"):
+                try:
+                    content = pyfile.read_text(encoding="utf-8", errors="replace")
+                    file_leaks = scan_for_leaks(content, context_label=f"code:{root_name}/{pyfile.name}")
+                    findings.extend(file_leaks)
+                except Exception:
+                    pass
 
     # Ensure every finding has masked_value, preview, value fields properly masked
     for item in findings:
