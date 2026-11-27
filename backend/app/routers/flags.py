@@ -33,6 +33,9 @@ def list_flags(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
         cur = conn.cursor()
         cur.execute("SELECT * FROM flag_snapshots ORDER BY feature_id ASC")
         rows = [dict(r) for r in cur.fetchall()]
+        # Retrieve latest modification timestamp from ledger for honest staleness calculation
+        cur.execute("SELECT flag_name, MAX(timestamp) AS last_ts FROM ledger WHERE flag_name IS NOT NULL GROUP BY flag_name")
+        ledger_timestamps = {r["flag_name"]: r["last_ts"] for r in cur.fetchall() if r["flag_name"]}
     finally:
         conn.close()
 
@@ -61,15 +64,15 @@ def list_flags(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
         except Exception:
             states = {}
 
-        # Age in days
-        updated_at_str = r.get("updated_at")
-        age_days = 14.0
-        if updated_at_str:
+        # Age in days: derived from last modification in ledger
+        last_change_ts = ledger_timestamps.get(name) or r.get("updated_at")
+        age_days = 0.0
+        if last_change_ts:
             try:
-                up_dt = datetime.fromisoformat(updated_at_str.replace("Z", "+00:00"))
-                age_days = max(0.0, (now - up_dt).total_seconds() / 86400.0)
+                ch_dt = datetime.fromisoformat(str(last_change_ts).replace("Z", "+00:00"))
+                age_days = max(0.0, (now - ch_dt).total_seconds() / 86400.0)
             except Exception:
-                age_days = 14.0
+                age_days = 0.0
 
         refs = flag_refs.get(name, [])
         deps = KNOWN_DEPENDENCIES.get(name, [])

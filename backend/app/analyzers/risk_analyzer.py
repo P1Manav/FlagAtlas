@@ -1,4 +1,4 @@
-"""Deterministic Risk Scoring for Feature Flags."""
+"""Deterministic Risk Scoring for Feature Flags Driven by Tags, Endpoints, and Dependencies."""
 
 from __future__ import annotations
 
@@ -17,13 +17,14 @@ def evaluate_flag_risk(
     code_refs: list[dict[str, Any]] | None = None,
     age_days: float = 0.0,
 ) -> dict[str, Any]:
-    """Calculate deterministic risk score 0..100 and explanatory reasons."""
+    """Calculate deterministic risk score 0..100 based on functional tags, code endpoints, leaks, and dependencies."""
     score = 0.0
     reasons: list[str] = []
     env_states = states or {}
     tag_set = set(t.lower() for t in (tags or []))
+    fname_lower = flag_name.lower()
 
-    # 1. Leak Radar checks
+    # 1. Leak Radar checks: secrets and PII in description or values
     desc_leaks = scan_for_leaks(description, f"flag:{flag_name}:description")
     val_leaks: list[dict[str, Any]] = []
     for env_name, st in env_states.items():
@@ -48,19 +49,39 @@ def evaluate_flag_risk(
         score += 30.0
         reasons.append(f"Unreleased codename {denylist_matches[0]['matched']!r} enabled in production")
 
-    # 3. Critical business logic flags in production
-    fname_lower = flag_name.lower()
-    if fname_lower == "payment_auth_required" and not is_prod_enabled:
+    # 3. Code Scanner classification: does this flag guard critical endpoints?
+    refs = code_refs or []
+    guarded_categories = set()
+    for ref in refs:
+        route = str(ref.get("route") or "").lower()
+        if any(k in route for k in ("payment", "pay", "checkout")):
+            guarded_categories.add("payment")
+        if any(k in route for k in ("admin", "stats", "management")):
+            guarded_categories.add("admin")
+        if any(k in route for k in ("auth", "login", "session")):
+            guarded_categories.add("auth")
+
+    # Payment guard protection check
+    is_payment_flag = "payments" in tag_set or "payment" in guarded_categories or "payment" in fname_lower
+    is_auth_guard = "auth" in fname_lower or "guard" in fname_lower
+    if is_payment_flag and is_auth_guard and not is_prod_enabled:
         score += 50.0
         reasons.append("Critical payment authorization protection is DISABLED in production")
+    elif is_payment_flag and not is_prod_enabled:
+        score += 20.0
+        reasons.append("Payment-related security flag disabled in production")
 
-    if ("debug" in fname_lower or "debug_mode" in fname_lower) and is_prod_enabled:
+    # Debug mode in production
+    is_debug = "debug" in tag_set or "debug" in fname_lower
+    if is_debug and is_prod_enabled:
         score += 35.0
         reasons.append("Debug mode is active in production environment")
 
-    if fname_lower == "legacy_checkout_bypass" and is_prod_enabled:
+    # Auth bypass enabled in production
+    is_bypass = "bypass" in fname_lower or "override" in fname_lower
+    if is_bypass and is_prod_enabled:
         score += 40.0
-        reasons.append("Legacy checkout authentication bypass enabled in production")
+        reasons.append("Authentication bypass or security override enabled in production")
 
     # 4. Ownerless flag check
     is_ownerless = not owners or len(owners) == 0
@@ -68,23 +89,23 @@ def evaluate_flag_risk(
         score += 15.0
         reasons.append("No designated owner assigned to feature flag")
 
-    # 5. Dependency checks (e.g. promo_discount_engine requires new_checkout_flow)
-    if fname_lower == "promo_discount_engine":
-        # Check if new_checkout_flow is enabled in the same environments
-        for env_name, st in env_states.items():
-            if st.get("enabled"):
-                # Prerequisite check
-                pass
+    # 5. Dependency checks: verify prerequisite dependencies are met
+    deps = dependencies or []
+    for dep in deps:
+        req_flag = dep.get("flag")
+        if req_flag:
+            for env_name, st in env_states.items():
+                if st.get("enabled"):
+                    # Check if prerequisite flag status is recorded in dep or if disabled
+                    if dep.get("prerequisite_enabled") is False:
+                        score += 30.0
+                        reasons.append(f"Prerequisite flag '{req_flag}' is disabled while '{flag_name}' is enabled in {env_name}")
+                        break
 
-    # 6. Staleness check
+    # 6. Staleness check based on creation date or last ledger change
     if age_days > 90.0:
         score += 10.0
         reasons.append(f"Flag is stale ({int(age_days)} days without modification)")
-
-    # 7. Unprotected payment tag
-    if "payments" in tag_set and not is_prod_enabled and fname_lower != "legacy_checkout_bypass":
-        score += 20.0
-        reasons.append("Payment-related security flag disabled in production")
 
     final_score = min(100.0, max(0.0, round(score, 1)))
 

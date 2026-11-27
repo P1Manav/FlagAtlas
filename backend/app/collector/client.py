@@ -33,6 +33,30 @@ class FlagsmithAdminClient:
             data = resp.json()
             return data.get("results", data) if isinstance(data, dict) else data
 
+    def get_organisation_users(self, org_id: int) -> list[dict[str, Any]]:
+        with httpx.Client(base_url=self.base_url, timeout=10.0) as client:
+            resp = client.get(f"/api/v1/organisations/{org_id}/users/", headers=self._headers(auth_type="token"))
+            if resp.status_code != 200:
+                return []
+            data = resp.json()
+            return data.get("results", data) if isinstance(data, dict) else data
+
+    def get_organisation_groups(self, org_id: int) -> list[dict[str, Any]]:
+        with httpx.Client(base_url=self.base_url, timeout=10.0) as client:
+            resp = client.get(f"/api/v1/organisations/{org_id}/groups/", headers=self._headers(auth_type="token"))
+            if resp.status_code != 200:
+                return []
+            data = resp.json()
+            return data.get("results", data) if isinstance(data, dict) else data
+
+    def get_master_api_keys(self, org_id: int) -> list[dict[str, Any]]:
+        with httpx.Client(base_url=self.base_url, timeout=10.0) as client:
+            resp = client.get(f"/api/v1/organisations/{org_id}/master-api-keys/", headers=self._headers(auth_type="token"))
+            if resp.status_code != 200:
+                return []
+            data = resp.json()
+            return data.get("results", data) if isinstance(data, dict) else data
+
     def get_projects(self, org_id: int | None = None) -> list[dict[str, Any]]:
         with httpx.Client(base_url=self.base_url, timeout=10.0) as client:
             params = {"organisation": org_id} if org_id else {}

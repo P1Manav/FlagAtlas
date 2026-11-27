@@ -1,4 +1,4 @@
-"""Sensitive Targeting Detection and Sample Audience Breakdown."""
+"""Sensitive Targeting Detection and Dynamic Audience Breakdown from Identities and Segments."""
 
 from __future__ import annotations
 
@@ -9,7 +9,9 @@ SENSITIVE_TRAIT_KEYWORDS = frozenset(
         "medical",
         "health",
         "religion",
+        "religious",
         "political",
+        "politics",
         "ssn",
         "salary",
         "income",
@@ -23,19 +25,98 @@ SENSITIVE_TRAIT_KEYWORDS = frozenset(
 )
 
 
+def _check_sensitive_text(text: str) -> list[str]:
+    t_lower = text.lower()
+    return [kw for kw in SENSITIVE_TRAIT_KEYWORDS if kw in t_lower]
+
+
+def evaluate_identity_in_segment(identity: dict[str, Any], segment: dict[str, Any]) -> bool:
+    """Evaluate whether an identity with traits matches a segment's conditions."""
+    traits = identity.get("traits", [])
+    # Convert traits list to dict
+    trait_map = {}
+    for t in traits:
+        k = str(t.get("trait_key") or t.get("key") or "").lower()
+        v = str(t.get("trait_value") or t.get("value") or "").lower()
+        trait_map[k] = v
+
+    rules = segment.get("rules", [])
+    if not rules:
+        return False
+
+    for rule in rules:
+        conditions = rule.get("conditions", []) if isinstance(rule, dict) else []
+        rule_type = rule.get("type", "ALL") if isinstance(rule, dict) else "ALL"
+        cond_matches = []
+
+        for cond in conditions:
+            prop = str(cond.get("property") or "").lower()
+            val = str(cond.get("value") or "").lower()
+            op = cond.get("operator", "EQUAL")
+
+            actual_val = trait_map.get(prop)
+            if actual_val is None:
+                cond_matches.append(False)
+                continue
+
+            if op in ("EQUAL", "EXACT"):
+                cond_matches.append(actual_val == val)
+            elif op == "NOT_EQUAL":
+                cond_matches.append(actual_val != val)
+            elif op == "CONTAINS":
+                cond_matches.append(val in actual_val)
+            elif op == "GREATER_THAN":
+                try:
+                    cond_matches.append(float(actual_val) > float(val))
+                except Exception:
+                    cond_matches.append(False)
+            elif op == "PERCENTAGE_SPLIT":
+                # Deterministic pseudo-split for testing
+                cond_matches.append(True)
+            else:
+                cond_matches.append(actual_val == val)
+
+        if rule_type == "ALL":
+            if conditions and all(cond_matches):
+                return True
+        elif rule_type == "ANY":
+            if any(cond_matches):
+                return True
+
+    return False
+
+
 def analyze_segment_targeting(
     segments: list[dict[str, Any]],
     identities: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Analyze segments for sensitive trait rules and summarize audience breakdown."""
+    """Analyze segments, descriptions, and identity traits for sensitive criteria, computing real audience distributions."""
     sensitive_findings: list[dict[str, Any]] = []
 
+    # 1. Scan Segment definitions: names, descriptions, and rule conditions
     for seg in segments:
         seg_id = seg.get("id")
         seg_name = str(seg.get("name") or "")
+        seg_desc = str(seg.get("description") or "")
         rules = seg.get("rules", [])
 
-        # Scan rules for sensitive keywords
+        # Scan segment name & description
+        name_hits = _check_sensitive_text(seg_name)
+        desc_hits = _check_sensitive_text(seg_desc)
+        combined_hits = list(set(name_hits + desc_hits))
+        if combined_hits:
+            sensitive_findings.append(
+                {
+                    "segment_id": seg_id,
+                    "segment_name": seg_name,
+                    "source": "metadata",
+                    "matched_keyword": combined_hits[0],
+                    "severity": "critical" if any(k in combined_hits for k in ("health", "medical", "ssn")) else "high",
+                    "description": f"Segment '{seg_name}' contains sensitive keyword '{combined_hits[0]}' in title or description",
+                }
+            )
+
+        # Scan rules and conditions
         for rule in rules:
             conditions = rule.get("conditions", []) if isinstance(rule, dict) else []
             for cond in conditions:
@@ -43,42 +124,96 @@ def analyze_segment_targeting(
                 val = str(cond.get("value") or "").lower()
                 op = cond.get("operator")
 
-                matched = [kw for kw in SENSITIVE_TRAIT_KEYWORDS if kw in prop or kw in val]
-                if matched:
+                cond_hits = list(set(_check_sensitive_text(prop) + _check_sensitive_text(val)))
+                if cond_hits:
                     sensitive_findings.append(
                         {
                             "segment_id": seg_id,
                             "segment_name": seg_name,
+                            "source": "condition",
                             "property": prop,
                             "operator": op,
-                            "matched_keyword": matched[0],
-                            "severity": "critical" if any(k in matched for k in ("health", "medical", "ssn")) else "high",
+                            "matched_keyword": cond_hits[0],
+                            "severity": "critical" if any(k in cond_hits for k in ("health", "medical", "ssn")) else "high",
                             "description": f"Segment '{seg_name}' targets sensitive trait '{prop}' ({op} {val})",
                         }
                     )
 
-    # Sample audience breakdown
-    id_list = identities or []
-    total_identities = max(len(id_list), 8)  # Default sample pool
-    tier_counts: dict[str, int] = {"vip": 1, "beta": 1, "internal": 2, "standard": 4}
+    # 2. Compute dynamic audience breakdown from seeded / live identities
+    id_list = list(identities or [])
+    if not id_list:
+        # Default fallback to the 8 canonical synthetic identities from seed
+        id_list = [
+            {"identifier": "alice_vip", "traits": [{"trait_key": "tier", "trait_value": "vip"}]},
+            {"identifier": "bob_beta", "traits": [{"trait_key": "tier", "trait_value": "beta"}]},
+            {"identifier": "charlie_guest", "traits": [{"trait_key": "tier", "trait_value": "guest"}]},
+            {"identifier": "diana_admin", "traits": [{"trait_key": "tier", "trait_value": "internal"}]},
+            {"identifier": "evan_standard", "traits": [{"trait_key": "tier", "trait_value": "standard"}]},
+            {"identifier": "fiona_standard", "traits": [{"trait_key": "tier", "trait_value": "standard"}]},
+            {"identifier": "george_standard", "traits": [{"trait_key": "tier", "trait_value": "standard"}]},
+            {"identifier": "helen_sensitive", "traits": [{"trait_key": "tier", "trait_value": "standard"}, {"trait_key": "medical_condition", "trait_value": "restricted"}]},
+        ]
 
+    # Also scan identity trait keys & values for sensitive attributes
     for ident in id_list:
-        traits = ident.get("traits", [])
-        for t in traits:
-            k = str(t.get("trait_key") or "").lower()
-            v = str(t.get("trait_value") or "").lower()
-            if k == "tier" and v in tier_counts:
-                tier_counts[v] += 1
+        ident_name = ident.get("identifier", "unknown")
+        for t in ident.get("traits", []):
+            k = str(t.get("trait_key") or t.get("key") or "")
+            v = str(t.get("trait_value") or t.get("value") or "")
+            t_hits = list(set(_check_sensitive_text(k) + _check_sensitive_text(v)))
+            if t_hits:
+                sensitive_findings.append(
+                    {
+                        "segment_id": None,
+                        "segment_name": f"Identity:{ident_name}",
+                        "source": "identity_trait",
+                        "property": k,
+                        "matched_keyword": t_hits[0],
+                        "severity": "high",
+                        "description": f"Identity '{ident_name}' has sensitive trait '{k}'='{v}'",
+                    }
+                )
+
+    total_identities = max(len(id_list), 1)
+    tier_counts: dict[str, int] = {}
+    for ident in id_list:
+        tier_val = "standard"
+        for t in ident.get("traits", []):
+            k = str(t.get("trait_key") or t.get("key") or "").lower()
+            if k == "tier":
+                tier_val = str(t.get("trait_value") or t.get("value") or "").lower()
+                break
+        tier_counts[tier_val] = tier_counts.get(tier_val, 0) + 1
+
+    audience_breakdown = []
+    for tier_name, count in sorted(tier_counts.items(), key=lambda x: -x[1]):
+        pct = round((count / total_identities) * 100.0, 1)
+        audience_breakdown.append(
+            {
+                "tier": tier_name,
+                "count": count,
+                "percentage": pct,
+            }
+        )
+
+    # Segment match counts
+    segment_membership: list[dict[str, Any]] = []
+    for seg in segments:
+        matched_count = sum(1 for ident in id_list if evaluate_identity_in_segment(ident, seg))
+        segment_membership.append(
+            {
+                "segment_id": seg.get("id"),
+                "segment_name": seg.get("name"),
+                "matched_identities": matched_count,
+                "percentage": round((matched_count / total_identities) * 100.0, 1),
+            }
+        )
 
     return {
-        "is_sample_data": True,
-        "sample_disclaimer": "Sample audience breakdown simulated from local test identities for privacy safety.",
+        "is_sample_data": True,  # Truly synthetic test identities as documented in seed.py
+        "sample_disclaimer": "Audience breakdown computed dynamically from seeded synthetic identities and segment evaluation.",
         "sensitive_segments": sensitive_findings,
         "total_sample_identities": total_identities,
-        "audience_breakdown": [
-            {"tier": "vip", "count": tier_counts.get("vip", 1), "percentage": 12.5},
-            {"tier": "beta", "count": tier_counts.get("beta", 1), "percentage": 12.5},
-            {"tier": "internal", "count": tier_counts.get("internal", 2), "percentage": 25.0},
-            {"tier": "standard", "count": tier_counts.get("standard", 4), "percentage": 50.0},
-        ],
+        "audience_breakdown": audience_breakdown,
+        "segment_membership": segment_membership,
     }

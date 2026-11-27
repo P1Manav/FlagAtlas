@@ -1,4 +1,4 @@
-"""Sensitive Targeting and Sample Audience Breakdown Router."""
+"""Sensitive Targeting and Dynamic Audience Breakdown Router."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from app.analyzers.leak_radar import sanitize_data
 from app.analyzers.targeting_analyzer import analyze_segment_targeting
 from app.auth import get_current_user
 from app.collector.client import FlagsmithAdminClient
+from app.config import settings
 
 router = APIRouter(prefix="/api/targeting", tags=["targeting"])
 admin_client = FlagsmithAdminClient()
@@ -34,7 +35,7 @@ SEEDED_SEGMENTS = [
     {
         "id": 2,
         "name": "VIP Premium Tier Split",
-        "description": "Targets 25% percentage split of tier=vip accounts",
+        "description": "Targets percentage split of tier=vip accounts",
         "rules": [
             {
                 "type": "ALL",
@@ -52,20 +53,30 @@ SEEDED_SEGMENTS = [
 
 @router.get("")
 def get_targeting_analysis(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
-    """Audit segments for sensitive trait rules and provide privacy-safe sample audience breakdown."""
+    """Audit segments for sensitive trait rules and provide dynamically evaluated audience breakdown."""
     segments = list(SEEDED_SEGMENTS)
+    identities: list[dict[str, Any]] = []
 
-    # Attempt to query live segments from Flagsmith
+    # Attempt to query live segments and identities from Flagsmith
     try:
         projs = admin_client.get_projects()
         if projs:
             live_segs = admin_client.get_segments(int(projs[0]["id"]))
             if live_segs:
-                segments.extend(live_segs)
+                segments = live_segs
+
+        # Query identities from development/staging environment
+        envs = admin_client.get_environments(int(projs[0]["id"])) if projs else []
+        for e in envs:
+            if e.get("api_key"):
+                ids = admin_client.get_identities(e["api_key"])
+                if ids:
+                    identities.extend(ids)
+                    break
     except Exception:
         pass
 
-    result = analyze_segment_targeting(segments)
+    result = analyze_segment_targeting(segments=segments, identities=identities if identities else None)
     result["segments"] = segments
     result["affected_environments"] = ["development", "staging", "production"]
     return sanitize_data(result)

@@ -12,7 +12,11 @@ DEMO_SHOP_DIR = Path(__file__).resolve().parent.parent
 if str(DEMO_SHOP_DIR) not in sys.path:
     sys.path.insert(0, str(DEMO_SHOP_DIR))
 
-import app as demo_app  # noqa: E402
+import importlib.util
+spec = importlib.util.spec_from_file_location("demo_shop_app", DEMO_SHOP_DIR / "app.py")
+demo_app = importlib.util.module_from_spec(spec)
+sys.modules["demo_shop_app"] = demo_app
+spec.loader.exec_module(demo_app)
 from flag_client import flag_client  # noqa: E402
 
 

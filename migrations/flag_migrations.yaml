@@ -1,0 +1,11 @@
+version: "1.0"
+migrations:
+  - flag_name: "order_ledger_v2_migration"
+    migration_id: "0002_order_ledger_v2"
+    description: "Order ledger partitioned table schema v2"
+    required_for_enabled: true
+
+  - flag_name: "unapplied_db_schema_gate"
+    migration_id: "0003_future_unapplied_table"
+    description: "Future unapplied database schema migration"
+    required_for_enabled: true

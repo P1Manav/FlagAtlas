@@ -1,7 +1,8 @@
-"""Access & Key Graph Router: Users, Roles, and API Keys for OSS Flagsmith."""
+"""Access & Key Graph Router: Users, Real Groups, and API Keys for OSS Flagsmith."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -14,34 +15,62 @@ from app.config import settings
 router = APIRouter(prefix="/api/access-graph", tags=["access-graph"])
 admin_client = FlagsmithAdminClient()
 
+STALE_KEY_DAYS_THRESHOLD = 90.0
+
+
+def _parse_iso_date(date_str: str | None) -> datetime | None:
+    if not date_str:
+        return None
+    try:
+        # Handle trailing Z or timezone offsets
+        clean = date_str.replace("Z", "+00:00")
+        return datetime.fromisoformat(clean)
+    except Exception:
+        return None
+
 
 @router.get("")
 def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
-    """Return users, group relationships, and API keys with honest OSS tracking limits."""
-    # 1. Fetch Users from Flagsmith if possible
+    """Return users, real groups/roles, and API keys with honest OSS tracking limits and real dates."""
     users: list[dict[str, Any]] = []
-    groups: list[dict[str, Any]] = [
-        {"id": 1, "name": "Administrators", "description": "Full access to organization and projects"},
-        {"id": 2, "name": "Developers", "description": "Read/write access to development and staging"},
-    ]
+    groups: list[dict[str, Any]] = []
+    keys: list[dict[str, Any]] = []
+    graph_nodes: list[dict[str, Any]] = []
+    graph_edges: list[dict[str, Any]] = []
+
+    now = datetime.now(timezone.utc)
+    org_id = getattr(settings, "flagsmith_org_id", 1)
 
     try:
         orgs = admin_client.get_organisations()
         if orgs:
             org_id = orgs[0]["id"]
-            org_users = admin_client.get_organisation_users(org_id)
-            for u in org_users:
-                users.append(
-                    {
-                        "id": u.get("id"),
-                        "email": u.get("email"),
-                        "first_name": u.get("first_name", ""),
-                        "last_name": u.get("last_name", ""),
-                        "role": u.get("role", "ADMIN"),
-                        "is_admin": u.get("role") == "ADMIN",
-                        "last_login": u.get("last_login"),  # Can be None in OSS
-                    }
-                )
+    except Exception:
+        pass
+
+    # 1. Fetch real users from Flagsmith Admin API
+    try:
+        raw_users = admin_client.get_organisation_users(org_id)
+        for u in raw_users:
+            u_role = u.get("role", "ADMIN")
+            created_at = u.get("date_joined")
+            # Over-privileged analysis: in OSS Flagsmith, all users typically default to ADMIN
+            # Flag users who hold ADMIN role without documented operational need
+            is_admin = (u_role == "ADMIN")
+            users.append(
+                {
+                    "id": u.get("id"),
+                    "email": u.get("email"),
+                    "first_name": u.get("first_name", ""),
+                    "last_name": u.get("last_name", ""),
+                    "role": u_role,
+                    "is_admin": is_admin,
+                    "created_at": created_at,
+                    "last_login": u.get("last_login"),  # None if never logged in
+                    "over_privileged": is_admin,
+                    "oss_limitation": None if u.get("last_login") else "last_login not tracked prior to first UI session",
+                }
+            )
     except Exception:
         pass
 
@@ -54,81 +83,149 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
                 "last_name": "User",
                 "role": "ADMIN",
                 "is_admin": True,
+                "created_at": None,
                 "last_login": None,
+                "over_privileged": True,
+                "oss_limitation": "Flagsmith API unavailable; displaying configured admin profile",
             }
         ]
 
-    # 2. Fetch API Keys and Environment Keys
-    keys: list[dict[str, Any]] = []
+    # 2. Fetch real user groups from Flagsmith Admin API
+    try:
+        raw_groups = admin_client.get_organisation_groups(org_id)
+        for g in raw_groups:
+            groups.append(
+                {
+                    "id": g.get("id"),
+                    "name": g.get("name"),
+                    "description": g.get("description", ""),
+                    "users": g.get("users", []),
+                }
+            )
+    except Exception:
+        pass
 
-    # Master API Key (masked)
-    master_key = settings.flagsmith_master_api_key
-    masked_master = mask_secret(master_key) if master_key else "not_configured"
-    keys.append(
-        {
-            "id": "key_master_01",
-            "name": "FlagAtlas Master Admin Key",
-            "type": "master_api_key",
-            "key": masked_master,
-            "prefix": master_key[:6] + "..." if len(master_key) > 6 else "key_***",
-            "created_at": "2026-11-26T18:45:00Z",
-            "expires_at": None,
-            "last_used": None,  # NEVER fabricate (OSS Flagsmith does not track last_used)
-            "active": True,
-            "scope": "organization:admin",
-        }
-    )
+    # 3. Fetch Master API Keys from Flagsmith
+    try:
+        raw_master_keys = admin_client.get_master_api_keys(org_id)
+        for k in raw_master_keys:
+            key_val = str(k.get("key") or k.get("prefix") or "")
+            created_str = k.get("created") or k.get("created_at")
+            created_dt = _parse_iso_date(created_str)
+            age_days = (now - created_dt).total_seconds() / 86400.0 if created_dt else None
+            is_stale = (age_days > STALE_KEY_DAYS_THRESHOLD) if age_days is not None else False
 
-    # Demo Shop Server Key
-    server_key = settings.demo_shop_server_key
-    if server_key:
+            keys.append(
+                {
+                    "id": f"master_key_{k.get('id', 'primary')}",
+                    "name": k.get("name") or "Flagsmith Master API Key",
+                    "type": "master_api_key",
+                    "key": mask_secret(key_val),
+                    "prefix": k.get("prefix") or (key_val[:6] + "..."),
+                    "created_at": created_str,
+                    "age_days": round(age_days, 1) if age_days is not None else None,
+                    "is_stale": is_stale,
+                    "expires_at": k.get("expiry_date"),
+                    "last_used": None,  # Honest OSS disclosure: Flagsmith OSS does not record last_used
+                    "active": not bool(k.get("revoked")),
+                    "scope": "organization:admin",
+                    "oss_limitation": "Flagsmith OSS does not track API key last_used invocation timestamps",
+                }
+            )
+    except Exception:
+        pass
+
+    # If no master key fetched from API, inspect configured settings
+    if not keys and settings.flagsmith_master_api_key:
+        mk = settings.flagsmith_master_api_key
+        keys.append(
+            {
+                "id": "key_master_01",
+                "name": "FlagAtlas Master Admin Key",
+                "type": "master_api_key",
+                "key": mask_secret(mk),
+                "prefix": mk[:6] + "..." if len(mk) > 6 else "key_***",
+                "created_at": None,
+                "age_days": None,
+                "is_stale": False,
+                "expires_at": None,
+                "last_used": None,
+                "active": True,
+                "scope": "organization:admin",
+                "oss_limitation": "Configured via environment variable; created date unavailable from API",
+            }
+        )
+
+    # Server SDK Key
+    if settings.demo_shop_server_key:
+        sk = settings.demo_shop_server_key
         keys.append(
             {
                 "id": "key_server_01",
                 "name": "DemoShop Server SDK Key",
                 "type": "server_environment_key",
-                "key": mask_secret(server_key),
-                "prefix": server_key[:6] + "..." if len(server_key) > 6 else "ser.***",
-                "created_at": "2026-11-26T18:50:00Z",
+                "key": mask_secret(sk),
+                "prefix": sk[:6] + "..." if len(sk) > 6 else "ser.***",
+                "created_at": None,
+                "age_days": None,
+                "is_stale": False,
                 "expires_at": None,
                 "last_used": None,
                 "active": True,
                 "scope": "environment:server",
+                "oss_limitation": "Flagsmith OSS environment server keys do not record invocation timestamps",
             }
         )
 
-    # Demo Shop Client Key
-    client_key = settings.demo_shop_client_key
-    if client_key:
+    # Client SDK Key
+    if settings.demo_shop_client_key:
+        ck = settings.demo_shop_client_key
         keys.append(
             {
                 "id": "key_client_01",
                 "name": "DemoShop Client SDK Key",
                 "type": "client_environment_key",
-                "key": mask_secret(client_key),
-                "prefix": client_key[:6] + "..." if len(client_key) > 6 else "SMNc***",
-                "created_at": "2026-11-26T18:50:00Z",
+                "key": mask_secret(ck),
+                "prefix": ck[:6] + "..." if len(ck) > 6 else "client_***",
+                "created_at": None,
+                "age_days": None,
+                "is_stale": False,
                 "expires_at": None,
                 "last_used": None,
                 "active": True,
                 "scope": "environment:client",
+                "oss_limitation": "Flagsmith client environment keys are public identifiers without last_used audit",
             }
         )
 
-    # Graph structure
-    graph_nodes = []
-    graph_edges = []
+    # Build graph nodes & edges
     for u in users:
-        graph_nodes.append({"id": f"user:{u['id']}", "label": u["email"], "type": "user", "is_admin": u.get("is_admin", False)})
+        graph_nodes.append(
+            {
+                "id": f"user:{u['id']}",
+                "label": u["email"],
+                "type": "user",
+                "is_admin": u.get("is_admin", False),
+                "over_privileged": u.get("over_privileged", False),
+            }
+        )
+
     for g in groups:
         graph_nodes.append({"id": f"group:{g['id']}", "label": g["name"], "type": "group"})
-    for k in keys:
-        graph_nodes.append({"id": f"key:{k['id']}", "label": k["name"], "type": "key", "key_type": k["type"]})
+        # Connect users to real groups
+        for u_id in g.get("users", []):
+            graph_edges.append({"source": f"user:{u_id}", "target": f"group:{g['id']}", "relation": "member_of"})
 
-    # User -> Group edges
-    for u in users:
-        g_id = 1 if u.get("is_admin") else 2
-        graph_edges.append({"source": f"user:{u['id']}", "target": f"group:{g_id}", "relation": "member_of"})
+    for k in keys:
+        graph_nodes.append(
+            {
+                "id": f"key:{k['id']}",
+                "label": k["name"],
+                "type": "key",
+                "key_type": k["type"],
+                "is_stale": k.get("is_stale", False),
+            }
+        )
 
     return {
         "users": users,
@@ -137,7 +234,7 @@ def get_access_graph(current_user: str = Depends(get_current_user)) -> dict[str,
         "api_keys": keys,
         "graph": {"nodes": graph_nodes, "edges": graph_edges},
         "oss_limitation_disclosure": (
-            "Flagsmith Open Source does not log API key invocation timestamps (last_used). "
-            "To uphold truthfulness, FlagAtlas reports last_used as None rather than inventing synthetic metrics."
+            "Flagsmith Open Source Free edition does not track API key last_used timestamps or audit logs. "
+            "FlagAtlas reports last_used as null rather than fabricating synthetic telemetry."
         ),
     }

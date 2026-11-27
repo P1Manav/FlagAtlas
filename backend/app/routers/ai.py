@@ -17,6 +17,21 @@ class ChatRequest(BaseModel):
     question: str | None = None
 
 
+@router.get("/health")
+def health() -> dict[str, Any]:
+    """Return AI service health, mode (ollama or template_fallback), and configuration."""
+    return ai_service.check_health()
+
+
+@router.get("/suggestions")
+def suggestions(
+    flag_name: str | None = None,
+    current_user: str = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Return rule-grounded governance and safety suggestions from policy and scanner evidence."""
+    return {"suggestions": ai_service.suggest_improvements(flag_name=flag_name)}
+
+
 @router.post("/chat")
 def chat(req: ChatRequest, current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Provide grounded, read-only AI answers with file:line citations and template fallback."""

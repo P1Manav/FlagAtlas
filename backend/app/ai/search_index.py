@@ -1,22 +1,30 @@
-"""Local Search Index for FlagAtlas AI Chat and Query Retrieval."""
+"""Local BM25 Search Index for FlagAtlas AI Chat and Evidence Retrieval."""
 
 from __future__ import annotations
 
 import re
 from typing import Any
 
+from rank_bm25 import BM25Okapi
+
 from app.db.session import get_connection
 from app.scanner.code_scanner import get_code_scan
 
 
+def _tokenize(text: str) -> list[str]:
+    return [t.lower() for t in re.findall(r"\w+", text) if len(t) >= 2]
+
+
 class SearchIndex:
-    """In-memory keyword and token search index across flag metadata, code references, and ledger."""
+    """In-memory BM25 search index across flag metadata, code references, endpoints, and ledger changes."""
 
     def __init__(self) -> None:
         self.documents: list[dict[str, Any]] = []
+        self.bm25: BM25Okapi | None = None
+        self.corpus: list[list[str]] = []
 
     def refresh(self) -> None:
-        """Rebuild documents from current database snapshots and AST code scanner."""
+        """Rebuild documents from current database snapshots and AST code scanner, and index via BM25."""
         docs: list[dict[str, Any]] = []
         conn = get_connection()
         try:
@@ -38,6 +46,7 @@ class SearchIndex:
             name = f["name"]
             desc = f.get("description") or ""
             refs = flag_refs.get(name, [])
+            search_str = f"{name} {desc} {' '.join(r.get('function', '') + ' ' + str(r.get('route', '')) for r in refs)}"
             docs.append(
                 {
                     "type": "flag",
@@ -49,7 +58,7 @@ class SearchIndex:
                     "tags": f.get("tags", "[]"),
                     "states": f.get("states", "{}"),
                     "code_refs": refs,
-                    "search_text": f"{name} {desc} {' '.join(r.get('function', '') + ' ' + str(r.get('route', '')) for r in refs)}".lower(),
+                    "search_text": search_str.lower(),
                 }
             )
 
@@ -68,33 +77,26 @@ class SearchIndex:
             )
 
         self.documents = docs
+        self.corpus = [_tokenize(doc["search_text"]) for doc in docs]
+        if self.corpus:
+            self.bm25 = BM25Okapi(self.corpus)
+        else:
+            self.bm25 = None
 
     def search(self, query: str, top_k: int = 5) -> list[dict[str, Any]]:
-        """Retrieve most relevant documents matching query tokens."""
-        if not self.documents:
+        """Retrieve most relevant documents matching query tokens using BM25 ranking."""
+        if not self.documents or not self.bm25:
             self.refresh()
 
-        tokens = re.findall(r"\w+", query.lower())
-        if not tokens:
+        tokens = _tokenize(query)
+        if not tokens or not self.bm25:
             return []
 
-        scored: list[tuple[float, dict[str, Any]]] = []
-        for doc in self.documents:
-            score = 0.0
-            search_text = doc.get("search_text", "")
-            doc_name = doc.get("name", "").lower()
-            for t in tokens:
-                if len(t) < 2:
-                    continue
-                if t in doc_name:
-                    score += 5.0  # Exact or partial match on flag name
-                if t in search_text:
-                    score += 1.0
-            if score > 0:
-                scored.append((score, doc))
+        scores = self.bm25.get_scores(tokens)
+        scored_pairs = [(score, doc) for score, doc in zip(scores, self.documents) if score > 0.0]
+        scored_pairs.sort(key=lambda x: x[0], reverse=True)
 
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return [doc for _, doc in scored[:top_k]]
+        return [doc for _, doc in scored_pairs[:top_k]]
 
 
 search_index = SearchIndex()

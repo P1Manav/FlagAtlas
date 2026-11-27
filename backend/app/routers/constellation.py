@@ -1,4 +1,4 @@
-"""3D Constellation Graph Router with 2D Fallback."""
+"""3D Constellation Graph Router: Derived Strictly from Real Relations (Dependencies, Shared Files/Endpoints, and Tags)."""
 
 from __future__ import annotations
 
@@ -10,13 +10,15 @@ from fastapi import APIRouter, Depends
 from app.analyzers.risk_analyzer import evaluate_flag_risk
 from app.auth import get_current_user
 from app.db.session import get_connection
+from app.policy.engine import load_policy_config
+from app.scanner.code_scanner import get_code_scan
 
 router = APIRouter(prefix="/api/constellation", tags=["constellation"])
 
 
 @router.get("")
 def get_constellation(current_user: str = Depends(get_current_user)) -> dict[str, Any]:
-    """Return 3D/2D force-directed constellation graph with risk coloring and valid link endpoints."""
+    """Return 3D/2D force-directed constellation graph with risk coloring and real evidence-based relations only."""
     conn = get_connection()
     try:
         cur = conn.cursor()
@@ -25,8 +27,15 @@ def get_constellation(current_user: str = Depends(get_current_user)) -> dict[str
     finally:
         conn.close()
 
+    scan = get_code_scan()
+    flag_refs = scan.get("flag_refs", {})
+    policy_cfg = load_policy_config()
+
     nodes: list[dict[str, Any]] = []
     node_id_map: dict[str, str] = {}  # flag_name -> node_id
+    flag_tags_map: dict[str, set[str]] = {}
+    flag_routes_map: dict[str, set[str]] = {}
+    flag_files_map: dict[str, set[str]] = {}
 
     for r in rows:
         fid = int(r["feature_id"])
@@ -48,6 +57,15 @@ def get_constellation(current_user: str = Depends(get_current_user)) -> dict[str
             states = {}
 
         ownerless = not owners or len(owners) == 0
+        tag_set = set(t.lower() for t in tags)
+        flag_tags_map[name] = tag_set
+
+        # Collect code routes and files for this flag
+        refs = flag_refs.get(name, [])
+        routes = {ref["route"] for ref in refs if ref.get("route")}
+        files = {ref["file"] for ref in refs if ref.get("file")}
+        flag_routes_map[name] = routes
+        flag_files_map[name] = files
 
         risk_eval = evaluate_flag_risk(
             flag_name=name,
@@ -55,18 +73,19 @@ def get_constellation(current_user: str = Depends(get_current_user)) -> dict[str
             owners=owners,
             tags=tags,
             states=states,
+            code_refs=refs,
         )
         score = float(risk_eval["risk_score"])
         level = risk_eval["risk_level"]
 
         if score >= 70:
-            color = "#ef4444"  # Red
+            color = "#ef4444"  # Red (Critical)
         elif score >= 40:
-            color = "#f97316"  # Orange
+            color = "#f97316"  # Orange (High)
         elif score >= 20:
-            color = "#eab308"  # Yellow
+            color = "#eab308"  # Yellow (Medium)
         else:
-            color = "#22c55e"  # Green
+            color = "#22c55e"  # Green (Low)
 
         nodes.append(
             {
@@ -84,38 +103,50 @@ def get_constellation(current_user: str = Depends(get_current_user)) -> dict[str
             }
         )
 
-    # Valid node IDs set
     valid_ids = {n["id"] for n in nodes}
-
-    # Links: connect flags with dependencies or related tags
     links: list[dict[str, Any]] = []
     link_pairs: set[tuple[str, str]] = set()
 
-    # Pre-defined dependency links
-    dep_pairs = [
-        ("promo_discount_engine", "new_checkout_flow"),
-        ("new_checkout_flow", "order_ledger_v2_migration"),
-        ("admin_panel_ui", "admin_api_guard"),
-        ("payment_auth_required", "legacy_checkout_bypass"),
-        ("payment_auth_required", "new_checkout_flow"),
-    ]
+    def add_link(src: str, tgt: str, link_type: str, weight: int) -> None:
+        if src in node_id_map and tgt in node_id_map:
+            s_id = node_id_map[src]
+            t_id = node_id_map[tgt]
+            if s_id != t_id and s_id in valid_ids and t_id in valid_ids:
+                pair = tuple(sorted((s_id, t_id)))
+                if pair not in link_pairs:
+                    links.append({
+                        "source": s_id,
+                        "target": t_id,
+                        "type": link_type,
+                        "value": weight,
+                    })
+                    link_pairs.add(pair)
 
-    for src_name, tgt_name in dep_pairs:
-        if src_name in node_id_map and tgt_name in node_id_map:
-            s_id = node_id_map[src_name]
-            t_id = node_id_map[tgt_name]
-            if s_id in valid_ids and t_id in valid_ids and (s_id, t_id) not in link_pairs:
-                links.append({"source": s_id, "target": t_id, "type": "dependency", "value": 2})
-                link_pairs.add((s_id, t_id))
+    # 1. Real Relation: Policy "requires" rules (B needs A)
+    for rule in policy_cfg.get("rules", []):
+        if rule.get("rule_type") in ("requires_flag", "invalid_state"):
+            f1 = rule.get("flag")
+            f2 = rule.get("requires")
+            if f1 and f2:
+                add_link(f1, f2, "policy_dependency", 3)
 
-    # Also link sequential nodes if few links exist so graph forms a constellation
-    for i in range(len(nodes) - 1):
-        s_id = nodes[i]["id"]
-        t_id = nodes[i + 1]["id"]
-        if (s_id, t_id) not in link_pairs and (t_id, s_id) not in link_pairs:
-            # Check shared tags or connect loosely
-            links.append({"source": s_id, "target": t_id, "type": "topology", "value": 1})
-            link_pairs.add((s_id, t_id))
+    # 2. Real Relation: Shared endpoints and code files in scanner
+    all_flag_names = list(node_id_map.keys())
+    for i in range(len(all_flag_names)):
+        f1 = all_flag_names[i]
+        for j in range(i + 1, len(all_flag_names)):
+            f2 = all_flag_names[j]
+
+            # Shared routes (e.g. both guard or are evaluated in /payment or /admin)
+            shared_routes = flag_routes_map.get(f1, set()) & flag_routes_map.get(f2, set())
+            if shared_routes:
+                add_link(f1, f2, "shared_endpoint", 2)
+                continue
+
+            # Shared functional tags (e.g. payments, migration, ui)
+            shared_tags = flag_tags_map.get(f1, set()) & flag_tags_map.get(f2, set())
+            if shared_tags:
+                add_link(f1, f2, "shared_tag", 1)
 
     return {
         "nodes": nodes,
@@ -128,6 +159,7 @@ def get_constellation(current_user: str = Depends(get_current_user)) -> dict[str
             "high": "#f97316",
             "medium": "#eab308",
             "low": "#22c55e",
+            "link_types": ["policy_dependency", "shared_endpoint", "shared_tag"],
             "ownerless_indicator": "Hollow ring or dashed border",
         },
     }
