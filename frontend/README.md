@@ -1,32 +1,31 @@
-# React + TypeScript + Vite
+# FlagAtlas Frontend Cockpit
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The web control plane for **FlagAtlas**, built with Vite, React 19, TypeScript, and Tailwind CSS.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Inventory & Flag Dossier**: Real-time feature flag inventory with automated risk scoring and slide-out dossier detailing AST code references (`file:line`), protection scopes, and blast radiuses.
+- **Hero Action Drawer**: 4-step guarded workflow (Preview Diff -> Approve exact SHA-256 `diff_hash` -> Apply with live drift check & verify -> Safe Undo).
+- **Interactive Flow Routes**: Canvas powered by `@xyflow/react` showing live route health (`active`, `blocked`, `unreachable`, `vulnerable`) and simulated overrides.
+- **Attack Surface Graph**: Multi-tier graph mapping flags -> files -> endpoints, detecting UI-hidden yet API-open vulnerabilities.
+- **Cryptographic Timeline**: Chronological event scrub bar with one-click **Verify Ledger Chain** validation.
+- **Leak Radar**: Secret credential exposure detection across client and server keys with strictly masked values (`sk_test_***`).
+- **Policy Board**: Active rule violations showing live auto-revert badges, loop guards, and Action Service remediation.
+- **Local AI Copilot**: Ollama-powered assistant with clickable `file:line` source citations and read-only safety guardrails.
+- **3D Constellation**: Force-directed graph powered by `react-force-graph-2d` showing flag dependencies and ownerless rings.
 
-## React Compiler
+## Development
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Runs the development server on `http://127.0.0.1:5173`. Proxies API calls to `http://127.0.0.1:8100`.
+
+## Production Build
+
+```bash
+npm run build
+npm run preview
+```
