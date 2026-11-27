@@ -260,3 +260,80 @@ export interface ExperimentGuardResponse {
     total_findings: number
   }
 }
+
+export interface IncidentTimelineBucket {
+  bucket_index: number
+  timestamp: string
+  time_label: string
+  error_count: number
+  flag_change_count: number
+  policy_violation_count: number
+  has_flag_change: boolean
+  has_violation: boolean
+  has_error: boolean
+  marker_label: string
+  incident_ids: number[]
+  incidents: Incident[]
+  flag_changes: Array<{
+    seq: number
+    flag_name: string
+    event_type: string
+    timestamp: string
+    actor: string
+    environment: string
+    details: any
+  }>
+  policy_violations: Array<{
+    id: string
+    rule_id: string
+    rule_name: string
+    flag_name: string
+    severity: string
+    message: string
+    auto_reverted: boolean
+  }>
+}
+
+export interface IncidentTimelineEvent {
+  id: string
+  type: 'flag_change' | 'incident' | 'policy_violation'
+  timestamp: string
+  summary: string
+  flag_name?: string
+  event_type?: string
+  actor?: string
+  environment?: string
+  endpoint?: string
+  service?: string
+  status_code?: number
+  message?: string
+  suspect_flags?: any[]
+  rollback_proposal?: any
+  rule_id?: string
+  rule_name?: string
+  severity?: string
+  auto_reverted?: boolean
+  details?: any
+}
+
+export interface IncidentTimelineResponse {
+  buckets: IncidentTimelineBucket[]
+  events: IncidentTimelineEvent[]
+  total_errors: number
+  total_flag_changes: number
+  total_violations: number
+  time_range: {
+    start: string
+    end: string
+    bucket_seconds: number
+  }
+  suspect_summary?: {
+    flag_name: string
+    confidence: number
+    reason: string
+    file?: string | null
+    line?: number | null
+  } | null
+  correlation_disclaimer: string
+}
+

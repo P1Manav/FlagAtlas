@@ -10,6 +10,7 @@ import type {
   FlowEdge,
   FlowNode,
   Incident,
+  IncidentTimelineResponse,
   LedgerEntry,
   LedgerVerifyResult,
   LeakFinding,
@@ -278,6 +279,21 @@ export const api = {
   // Incidents
   async getIncidents(): Promise<{ incidents: Incident[] }> {
     return apiFetch('/api/incidents')
+  },
+
+  async getIncidentTimeline(params?: {
+    from?: string
+    to?: string
+    bucket?: string
+    env?: string
+  }): Promise<IncidentTimelineResponse> {
+    const q = new URLSearchParams()
+    if (params?.from) q.set('from', params.from)
+    if (params?.to) q.set('to', params.to)
+    if (params?.bucket) q.set('bucket', params.bucket)
+    if (params?.env && params.env !== 'all') q.set('env', params.env)
+    const qs = q.toString()
+    return apiFetch(`/api/incidents/timeline${qs ? `?${qs}` : ''}`)
   },
 
   // Constellation Map
