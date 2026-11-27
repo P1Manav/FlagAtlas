@@ -147,22 +147,46 @@ export interface FlowEdge {
 export interface AttackSurfaceNode {
   id: string
   label: string
+  name?: string
   type: 'flag' | 'file' | 'endpoint'
   category?: string
   status?: string
   guards?: string[]
   ui_only_flags?: string[]
+  path?: string
+  method?: string
+  is_critical?: boolean
+  function?: string
+  server_only?: boolean
+  tags?: string[]
 }
 
 export interface AttackSurfaceEdge {
   source: string
   target: string
   label?: string
+  relation?: string
+}
+
+export interface AttackSurfaceFlaw {
+  flaw_id: string
+  category: string
+  endpoint: string
+  method: string
+  guard_flags: string[]
+  off_guards: string[]
+  severity: string
+  title: string
+  description: string
+  status: string
+  probe_status_code?: number | null
+  probe_executed?: boolean
 }
 
 export interface AttackSurfaceResponse {
   nodes: AttackSurfaceNode[]
   edges: AttackSurfaceEdge[]
+  flaws?: AttackSurfaceFlaw[]
   critical_flaws: {
     id: string
     title: string
@@ -172,6 +196,12 @@ export interface AttackSurfaceResponse {
     description: string
     live_probe_status: string
   }[]
+  summary?: {
+    total_files: number
+    total_endpoints: number
+    total_flags: number
+    vulnerable_flaws: number
+  }
 }
 
 export interface AIChatCitation {
