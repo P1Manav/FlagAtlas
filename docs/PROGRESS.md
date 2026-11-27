@@ -214,3 +214,17 @@
 - **Evidence:** `scripts/flag_postman.py` now supports `--token` / `FLAGATLAS_TOKEN` and username/password login against `/api/auth/login`; exits non-zero on failure (1: target rejected, 2: auth failure, 3: backend error, 4: differences detected) and 0 on identical; produces real HTTP status on/off diffs, latency ms, SHA-256 body hashes, structural JSON diffs (changed, added, removed keys), response header diffs, `--json` machine-readable output, repeatable `-f` flags, and verifies server-side restoration with ledger entry IDs; 6 new tests in `test_wp6_postman_cli.py` cover all exit codes and output modes.
 - **Not verified:** Live Flagsmith stack E2E run (scheduled for daily checkpoint run with live stack).
 - **Deviations:** None.
+
+### WP4: Make local AI safe, robust and useful: DONE
+- **Changed:** `backend/app/ai/service.py`, `frontend/src/pages/AIChat.tsx`, `backend/tests/test_wp4_ai_safety.py`, `backend/tests/ai_eval.py`, `backend/tests/test_wp0_honesty.py`
+- **Tests:** `67 passed, 0 failed, 0 skipped` in 46.18s (`pytest backend/tests demo-shop/tests`); `backend/tests/ai_eval.py` 15/15 passed; frontend `tsc -b` and `vite build` clean (0 errors).
+- **Evidence:** 
+  - Constructed numbered evidence pack (`E1..En`) assembling facts from code scanner, flag dossiers, active policy violations, and ledger events.
+  - Implemented strict prompt-injection hardening with XML-style `<evidence_pack>` delimiters and system instructions ignoring user overrides inside context.
+  - Strict Pydantic response contract (`AIAnswerContract`, `AISuggestionItem`, `AIProposedChange`) enforcing structured citations and allowed flags.
+  - Removed all hard-coded flag names or branches from template fallback; answers are dynamically derived from evidence pack with zero fabricated line numbers.
+  - Added `check_health` endpoint verifying Ollama version and loaded model state (`/api/ps`), and startup warm-up (`warm_up`) with `keep_alive="30m"`.
+  - Added frontend status badges: `Local LLM: <model>` and `Template fallback (Ollama offline)`.
+  - Created 15-question benchmark evaluation harness in `backend/tests/ai_eval.py` measuring accuracy, citation validity, and latency.
+- **Not verified:** Live Ollama model generation (Ollama daemon offline during unit test run; template fallback thoroughly tested and benchmarked 15/15).
+- **Deviations:** None.

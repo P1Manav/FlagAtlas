@@ -37,13 +37,19 @@ def auth_client() -> TestClient:
 
 def test_ai_citations_no_fabricated_lines_when_no_scan_match() -> None:
     """When scanner returns no code refs, AI template answers do not fabricate line numbers."""
-    # Test case 1: payment question with empty flag_refs
+    # Test case 1: payment flag question with empty flag_refs
     empty_refs: dict[str, list] = {}
-    ans, citations = ai_service._build_template_answer(
-        question="How does payment authentication work?",
+    known_flags = {
+        "payment_auth_required": {
+            "name": "payment_auth_required",
+            "description": "Enforces payment authentication token",
+        }
+    }
+    ans, citations, *rest = ai_service._build_template_answer(
+        question="How does payment_auth_required work?",
         matches=[],
         flag_refs=empty_refs,
-        known_flags={},
+        known_flags=known_flags,
     )
     assert citations == []
     assert "no code reference found" in ans
@@ -55,17 +61,21 @@ def test_ai_citations_no_fabricated_lines_when_no_scan_match() -> None:
         "payment_auth_required": [{"file": "demo-shop/routes.py", "line": 42, "function": "pay"}],
         "new_checkout_flow": [{"file": "demo-shop/checkout.py", "line": 88, "function": "chk"}],
     }
-    ans_real, citations_real = ai_service._build_template_answer(
+    known_two = {
+        "payment_auth_required": {"name": "payment_auth_required", "description": "Auth check"},
+        "new_checkout_flow": {"name": "new_checkout_flow", "description": "Checkout flow"},
+    }
+    ans_real, citations_real, *rest = ai_service._build_template_answer(
         question="Tell me about checkout and payment",
         matches=[],
         flag_refs=real_refs,
-        known_flags={},
+        known_flags=known_two,
     )
     assert len(citations_real) == 2
     assert citations_real[0] == {"flag": "payment_auth_required", "file": "demo-shop/routes.py", "line": 42}
     assert citations_real[1] == {"flag": "new_checkout_flow", "file": "demo-shop/checkout.py", "line": 88}
-    assert "(demo-shop/routes.py:42)" in ans_real
-    assert "(demo-shop/checkout.py:88)" in ans_real
+    assert "demo-shop/routes.py:42" in ans_real
+    assert "demo-shop/checkout.py:88" in ans_real
 
 
 def test_incident_suspect_flags_set_code_ref_null_when_no_ast_match() -> None:

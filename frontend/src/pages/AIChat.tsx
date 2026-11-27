@@ -123,7 +123,7 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
                   }`}
                 />
                 <span>
-                  Mode: {aiHealth.mode === 'ollama' ? `Ollama (${aiHealth.ollama_model})` : 'Deterministic Template'}
+                  {aiHealth.mode === 'ollama' ? `Local LLM: ${aiHealth.ollama_model}` : 'Template fallback (Ollama offline)'}
                 </span>
               </span>
             </div>
@@ -166,7 +166,11 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
                 {/* Mode Tag */}
                 {msg.mode && (
                   <div className="pt-1 text-[10px] text-slate-500 font-mono flex items-center justify-between border-t border-slate-800/60">
-                    <span>Grounded Engine: {msg.mode}</span>
+                    <span>
+                      {msg.mode === 'ollama'
+                        ? `Local LLM: ${aiHealth?.ollama_model || 'Ollama'}`
+                        : 'Template fallback (Ollama offline)'}
+                    </span>
                   </div>
                 )}
 
