@@ -242,3 +242,15 @@
   - Moved demo-specific defaults into `policies/demo_profile.yaml` (loaded only when `demo-shop` is scanned).
 - **Not verified:** Live Flagsmith E2E suite (scheduled for daily checkpoint run).
 - **Deviations:** None.
+
+### WP2: Dynamic flow routes derived from scanner: DONE
+- **Changed:** `backend/app/routers/flow.py`, `backend/tests/test_wp2_dynamic_flow.py`, `docs/PROGRESS.md`
+- **Tests:** `75 passed, 0 failed, 0 skipped` in 47.69s (`pytest backend/tests demo-shop/tests`); frontend `tsc -b` and `vite build` clean (0 errors).
+- **Evidence:**
+  - `build_dynamic_flow_graph()` now dynamically constructs DAG nodes from scanner endpoints, binding controlling guard flags and endpoint methods.
+  - Edges derived from template links `<a href="...">` and `<form action="...">`, AST redirects `RedirectResponse(...)`, and category-based reachability chaining.
+  - Node state computation (`compute_route_states`) accurately assigns `active`, `blocked`, `vulnerable`, `unreachable`, and `unknown`, including reachability propagation when upstream checkout routes are blocked.
+  - Shared identical simulation logic in `POST /api/flow/simulate` supporting runtime flag overrides without live mutations.
+  - Unit tests prove `sample_app` produces a clean flow graph containing only `sample_app`'s routes with zero demo-shop node names, while `demo-shop` reliably retains all canonical routes and edge connections.
+- **Not verified:** Live Flagsmith E2E suite.
+- **Deviations:** None.
