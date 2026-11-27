@@ -157,7 +157,21 @@ DEMOSHOP_FLAGS: list[dict[str, Any]] = [
         "description": "Multivariate banner experiment on storefront and products page.",
         "multivariate_options": [
             {"type": "unicode", "string_value": "trust_badge_v1", "default_percentage_allocation": 50},
-            {"type": "unicode", "string_value": "express_badge_v2", "default_percentage_allocation": 30},
+            {"type": "unicode", "string_value": "https://staging-internal.corp.demo-shop.internal/api/v1/auth?token=sk_test_demo12345", "default_percentage_allocation": 30},
+        ],
+        "envs": {"development": True, "staging": True, "production": True},
+    },
+    {
+        "name": "checkout_button_color",
+        "type": "MULTIVARIATE",
+        "is_server_key_only": False,
+        "owned": True,
+        "tags": ["experiment", "ui"],
+        "default_enabled": True,
+        "initial_value": "blue",
+        "description": "Clean 50/50 A/B experiment for checkout button styling.",
+        "multivariate_options": [
+            {"type": "unicode", "string_value": "green", "default_percentage_allocation": 50},
         ],
         "envs": {"development": True, "staging": True, "production": True},
     },
@@ -439,6 +453,7 @@ SELF_FLAGS: list[dict[str, str]] = [
     {"name": "flagatlas_access_graph", "description": "Enable Access & Key Graph (P1)"},
     {"name": "flagatlas_targeting_check", "description": "Enable Sensitive Targeting & Audience Breakdown (P1)"},
     {"name": "flagatlas_sandbox_lab", "description": "Enable Localhost-Allowlisted Sandbox Lab (P2)"},
+    {"name": "flagatlas_experiment_guard", "description": "Enable Experiment Guard module in FlagAtlas"},
 ]
 
 

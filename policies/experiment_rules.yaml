@@ -1,0 +1,28 @@
+# FlagAtlas Experiment Guard Rules Configuration
+version: 1
+
+sensitive_traits:
+  - salary
+  - income
+  - net_worth
+  - health
+  - medical
+  - diagnosis
+  - ssn
+  - social_security
+  - credit_score
+  - race
+  - ethnicity
+  - religion
+  - political_affiliation
+  - biometrics
+
+stale_experiment_days: 30
+
+critical_tags:
+  - payment
+  - payments
+  - auth
+  - admin
+  - security
+  - checkout

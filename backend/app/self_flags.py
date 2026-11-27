@@ -23,6 +23,7 @@ CANONICAL_SELF_FLAGS: dict[str, str] = {
     "flagatlas_access_graph": "Enable Access & Key Graph (P1)",
     "flagatlas_targeting_check": "Enable Sensitive Targeting & Audience Breakdown (P1)",
     "flagatlas_sandbox_lab": "Enable Localhost-Allowlisted Sandbox Lab (P2)",
+    "flagatlas_experiment_guard": "Enable Experiment Guard module in FlagAtlas",
 }
 
 # In-memory cached states (default to enabled)

@@ -4,6 +4,7 @@ import type {
   AIChatResponse,
   AISuggestion,
   AttackSurfaceResponse,
+  ExperimentGuardResponse,
   FlagDossier,
   FlagItem,
   FlowEdge,
@@ -401,5 +402,10 @@ export const api = {
         environment: 'production',
       }),
     })
+  },
+
+  async getExperiments(environment?: string): Promise<ExperimentGuardResponse> {
+    const q = environment ? `?environment=${encodeURIComponent(environment)}` : ''
+    return apiFetch(`/api/experiments${q}`)
   },
 }

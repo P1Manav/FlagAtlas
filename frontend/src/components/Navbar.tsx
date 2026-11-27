@@ -25,6 +25,7 @@ export type TabId =
   | 'inventory'
   | 'flow'
   | 'attack'
+  | 'experiments'
   | 'timeline'
   | 'leaks'
   | 'policies'
@@ -106,6 +107,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'inventory', label: 'Inventory', icon: SlidersHorizontal },
     { id: 'flow', label: 'Flow Routes', icon: GitFork, flagKey: 'flagatlas_flow_routes' },
     { id: 'attack', label: 'Attack Surface', icon: Shield, flagKey: 'flagatlas_attack_graph' },
+    { id: 'experiments', label: 'Experiment Guard', icon: FlaskConical, flagKey: 'flagatlas_experiment_guard' },
     { id: 'timeline', label: 'Change Timeline', icon: Layers },
     { id: 'leaks', label: 'Leak Radar', icon: Radio, flagKey: 'flagatlas_leak_radar' },
     { id: 'policies', label: 'Policy Board', icon: FileCheck2, flagKey: 'flagatlas_policy_engine' },

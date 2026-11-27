@@ -312,6 +312,10 @@ def compute_route_states(
         nid = n["id"]
         g_flag = n.get("guard_flag")
 
+        if nid == "entry" or n.get("type") == "entry":
+            route_statuses[nid] = "active"
+            continue
+
         if g_flag:
             if g_flag not in known_flags and (not overrides or g_flag not in overrides):
                 route_statuses[nid] = "unknown"
@@ -329,9 +333,12 @@ def compute_route_states(
                         route_statuses[nid] = "vulnerable"
                     else:
                         route_statuses[nid] = "blocked"
-            else:
-                # Feature toggle gating rendering/feature access
+            elif nid in ("checkout_new", "checkout_old", "admin_ui"):
+                # Feature toggle gating specific route availability
                 route_statuses[nid] = "active" if enabled else "blocked"
+            else:
+                # Optional UI / experiment flags do not block the underlying endpoint
+                route_statuses[nid] = "active"
         else:
             # Node without controlling flag
             if n.get("category") == "admin" and not n.get("guards"):

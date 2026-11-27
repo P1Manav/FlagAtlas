@@ -254,3 +254,19 @@
   - Unit tests prove `sample_app` produces a clean flow graph containing only `sample_app`'s routes with zero demo-shop node names, while `demo-shop` reliably retains all canonical routes and edge connections.
 - **Not verified:** Live Flagsmith E2E suite.
 - **Deviations:** None.
+
+### WP8: Experiment Guard: DONE
+- **Changed:** `backend/app/analyzers/experiment_analyzer.py`, `policies/experiment_rules.yaml`, `backend/app/routers/experiments.py`, `backend/app/main.py`, `backend/app/self_flags.py`, `backend/app/collector/collector.py`, `scripts/seed.py`, `backend/tests/conftest.py`, `backend/tests/test_wp8_experiment_guard.py`, `frontend/src/types/index.ts`, `frontend/src/api/client.ts`, `frontend/src/pages/ExperimentGuard.tsx`, `frontend/src/components/Navbar.tsx`, `frontend/src/components/HelpAndGlossary.tsx`, `frontend/src/App.tsx`, `backend/app/routers/flow.py`, `docs/PROGRESS.md`
+- **Tests:** `82 passed, 0 failed, 0 skipped` in 48.10s (`pytest backend/tests demo-shop/tests`); frontend `tsc -b` and `vite build` clean (0 errors).
+- **Evidence:**
+  - Implemented `backend/app/analyzers/experiment_analyzer.py` executing 5 deterministic audit rules:
+    - `EXP001_WEIGHT_SUM`: Catches variant allocations summing != 100%.
+    - `EXP002_CRITICAL_PROD`: Detects critical flags running live multivariate splits in production without approval.
+    - `EXP003_SENSITIVE_TRAITS`: Catches sensitive audience traits (`salary`, `health`, `ssn`, etc.) targeting based on `policies/experiment_rules.yaml`.
+    - `EXP004_VARIANT_LEAK`: Detects unmasked tokens and internal staging/corp URLs in variant values via `leak_radar`.
+    - `EXP005_STALE_EXPERIMENT`: Flags unbalanced experiments (> 30 days active with unequal splits) needing graduation or rollback.
+  - Added router `GET /api/experiments` protected by `flagatlas_experiment_guard` self-flag.
+  - Seeded clean 50/50 experiment (`checkout_button_color`) and broken 80% experiment with credential leak (`checkout_banner_experiment`) in `scripts/seed.py` and test fixtures.
+  - Built React page `ExperimentGuard.tsx` with horizontal stacked variant allocation bars, summary KPI cards, and findings table with one-click Action Service remediation drawer dispatch.
+- **Not verified:** Live Flagsmith E2E suite (scheduled for daily checkpoint run).
+- **Deviations:** None.

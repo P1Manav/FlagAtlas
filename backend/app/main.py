@@ -22,6 +22,7 @@ from app.routers import (
     auth,
     collector,
     constellation,
+    experiments,
     flags,
     flow,
     incidents,
@@ -126,6 +127,7 @@ app.include_router(access_graph.router)
 app.include_router(targeting.router)
 app.include_router(sandbox.router)
 app.include_router(preview.router)
+app.include_router(experiments.router)
 app.include_router(migrations.router)
 app.include_router(setup.router)
 

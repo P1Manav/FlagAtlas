@@ -13,6 +13,7 @@ import { StartHere } from './pages/StartHere'
 import { Inventory } from './pages/Inventory'
 import { FlowRoutes } from './pages/FlowRoutes'
 import { AttackSurface } from './pages/AttackSurface'
+import { ExperimentGuard } from './pages/ExperimentGuard'
 import { Timeline } from './pages/Timeline'
 import { LeakRadar } from './pages/LeakRadar'
 import { PolicyBoard } from './pages/PolicyBoard'
@@ -29,6 +30,7 @@ const PATH_TO_TAB: Record<string, TabId> = {
   '/inventory': 'inventory',
   '/flow': 'flow',
   '/attack': 'attack',
+  '/experiments': 'experiments',
   '/timeline': 'timeline',
   '/leaks': 'leaks',
   '/policies': 'policies',
@@ -153,6 +155,7 @@ export function App() {
         )}
         {activeTab === 'flow' && <FlowRoutes />}
         {activeTab === 'attack' && <AttackSurface />}
+        {activeTab === 'experiments' && <ExperimentGuard />}
         {activeTab === 'timeline' && <Timeline />}
         {activeTab === 'leaks' && <LeakRadar />}
         {activeTab === 'policies' && (

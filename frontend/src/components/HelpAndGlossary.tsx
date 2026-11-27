@@ -39,6 +39,13 @@ export const PAGE_HELP: Record<TabId, PageHelpMeta> = {
     howToPopulate: 'Run Scenario 4 in Scenario Lab (or keep admin_panel_ui=OFF & admin_api_guard=OFF) and click Rerun Live Security Probes.',
     scenarioHint: 'Scenario 4 demonstrates the UI-hidden / API-open flaw on /admin/stats.',
   },
+  experiments: {
+    title: 'Experiment Guard & Multivariate Safety',
+    what: 'Audits multivariate percentage splits, variant value credential leaks, and sensitive audience targeting.',
+    why: 'Flagsmith supports multivariate flags, but misallocated splits (sum != 100%) or unmasked tokens in variants create production risks.',
+    howToPopulate: 'Automatically audits all multivariate flags and segment overrides across environments.',
+    scenarioHint: 'Inspect checkout_banner_experiment (80% allocation with leaked staging token) vs checkout_button_color (50/50 clean).',
+  },
   timeline: {
     title: 'Cryptographic Change Timeline & Ledger',
     what: 'Playable chronological logbook of every flag discovery, edit, Action Service approval/apply, and policy auto-revert, chained with SHA-256 hashes.',

@@ -217,3 +217,46 @@ export interface Incident {
     code_ref?: { file: string; line: number; function: string } | null
   }[]
 }
+
+export interface ExperimentVariant {
+  id?: number | string
+  value: string
+  percentage: number
+  type: string
+}
+
+export interface ExperimentFinding {
+  rule_id: string
+  severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'
+  flag_name: string
+  environment: string
+  title: string
+  evidence: string
+  recommendation: string
+}
+
+export interface ExperimentItem {
+  flag_name: string
+  feature_id: number
+  environment: string
+  is_enabled: boolean
+  control_value: string
+  control_percentage: number
+  variants: ExperimentVariant[]
+  total_weight: number
+  tags: string[]
+  findings: ExperimentFinding[]
+  risk_score: number
+  status: 'healthy' | 'at_risk' | 'misconfigured'
+}
+
+export interface ExperimentGuardResponse {
+  experiments: ExperimentItem[]
+  findings: ExperimentFinding[]
+  summary: {
+    total_experiments: number
+    at_risk_count: number
+    misconfigured_weights_count: number
+    total_findings: number
+  }
+}

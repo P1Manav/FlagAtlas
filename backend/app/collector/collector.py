@@ -141,6 +141,8 @@ def _sync_flagsmith_state_locked(actor: str = "collector") -> dict[str, Any]:
                             "feature_state_value": fs.get("feature_state_value"),
                             "environment_key": e_key,
                             "version": fs.get("version", 1),
+                            "multivariate_feature_state_values": fs.get("multivariate_feature_state_values") or [],
+                            "multivariate_options": feat.get("multivariate_options") or [],
                         }
 
                 # Sanitize data before persistence (never store raw secrets)
