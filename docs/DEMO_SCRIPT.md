@@ -4,7 +4,7 @@ A precise, high-impact demonstration script and shot list for **FlagAtlas** — 
 
 ---
 
-## 🎬 3-Minute Master Walkthrough Shot List
+## 3-Minute Master Walkthrough Shot List
 
 | Timing | Segment | Target URL / View | Core Narration & On-Screen Click Path |
 |---|---|---|---|
@@ -17,7 +17,7 @@ A precise, high-impact demonstration script and shot list for **FlagAtlas** — 
 
 ---
 
-## 🎙️ Verbatim Voiceover & Action Guide
+## Verbatim Voiceover & Action Guide
 
 ### Segment 1: Rogue Edit, Policy Auto-Revert & Loop Guard (0:00 - 0:35)
 - **Visual**: Start in Flagsmith OSS Dashboard (`:8080`) or FlagAtlas `/policies`.
@@ -107,7 +107,7 @@ A precise, high-impact demonstration script and shot list for **FlagAtlas** — 
 
 ---
 
-## 📋 Click-Path Quick Reference for Recording
+## Click-Path Quick Reference for Recording
 
 1. **Browser Tab 1**: FlagAtlas (`http://127.0.0.1:5173`)
 2. **Browser Tab 2**: Flagsmith Dashboard (`http://127.0.0.1:8080`)

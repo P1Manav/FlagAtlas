@@ -18,7 +18,7 @@
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 
 - [Overview](#overview)
 - [System Architecture](#system-architecture)
@@ -30,14 +30,14 @@
   - [Option A: Native Scripts (Recommended)](#option-a-native-scripts-recommended)
   - [Option B: Docker Compose](#option-b-docker-compose)
 - [Security Model](#security-model)
-- [Limitations](#️-limitations)
+- [Limitations](#-limitations)
 - [Verification & Test Results](#-verification--test-results)
 - [Project Documentation](#-project-documentation)
 - [License](#-license)
 
 ---
 
-## 🎯 Overview
+## Overview
 
 Feature flags give engineering teams superpowers — decoupling code deployment from feature release, enabling dark launches, and executing instant rollbacks. However, **feature flags are live production deployments operating without compiler checks, type verification, or automated test pipelines.**
 
@@ -47,7 +47,7 @@ A single misconfigured flag can bypass authentication, expose secret credentials
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
 
 FlagAtlas sits alongside your self-hosted Flagsmith instance, monitoring configuration changes, scanning target application repositories with Python AST analysis, and serving a rich visual cockpit:
 
@@ -129,9 +129,9 @@ flowchart TB
 
 ---
 
-## ✨ Key Features
+## Key Features
 
-### 1. 🛡️ The Guarded Action Service (Hero Workflow)
+### 1.  The Guarded Action Service (Hero Workflow)
 - **Zero Direct Writes**: Neither the web UI nor AI agents can arbitrarily write to Flagsmith.
 - **4-Step Guarded Pipeline**:
   1. **Preview**: Computes exact before/after JSON diff, verifies database migrations via the Migration Gatekeeper, and generates a canonical SHA-256 `diff_hash`.
@@ -179,7 +179,7 @@ stateDiagram-v2
     Applied --> [*]: Retained in audit history
 ```
 
-### 2. ⛓️ Cryptographic SHA-256 Hash-Chained Ledger
+### 2.  Cryptographic SHA-256 Hash-Chained Ledger
 - Appends every toggle, creation, value edit, and policy auto-revert to a local SQLite hash chain.
 - Binds all columns (`version, seq, prev_hash, timestamp, event_type, actor, flag_name, environment, details`) into the block digest.
 - Features a **Verify Ledger Chain** button in the UI that validates mathematical integrity from genesis to head in milliseconds.
@@ -212,12 +212,12 @@ flowchart LR
     CHECK -.->|If payload altered| TAMPER
 ```
 
-### 3. 🎯 Code-Scanner-Powered Attack Surface & Flow Routes
+### 3.  Code-Scanner-Powered Attack Surface & Flow Routes
 - Python `ast` parsing combined with regex matchers for JavaScript/TypeScript/HTML/Jinja files maps feature flags to exact routes, functions, and `file:line` references.
 - **Interactive Flow Routes**: Canvas powered by `@xyflow/react` displays routes as `active`, `blocked`, `unreachable`, or `vulnerable`. Interactive simulation lets operators preview route changes before toggling flags.
 - **Attack Surface Graph**: Detects **UI-Hidden / API-Open** flaws (where a UI component is hidden when a flag is disabled, but the underlying REST endpoint remains accessible and unprotected). Validated via live sandbox misuse probes.
 
-### 4. 🚨 Policy Engine with Live Auto-Revert & Loop Guard
+### 4.  Policy Engine with Live Auto-Revert & Loop Guard
 - Declarative YAML policies enforce organizational guardrails (e.g. `forbid_enabled_in_env`, generic `invalid_state` rules like "B requires A", and approval requirements for payments).
 - When a forbidden production toggle occurs, FlagAtlas initiates a **live auto-revert** via the Action Service using system actor `policy:<rule_id>`, records the rollback in the ledger, and updates the persistent `policy_violations` table.
 - An intelligent **Loop Guard** halts remediation if flapping or external interference is detected.
@@ -253,18 +253,18 @@ sequenceDiagram
     end
 ```
 
-### 5. 🤖 100% Local AI Copilot (Zero Cloud Calls)
+### 5.  100% Local AI Copilot (Zero Cloud Calls)
 - Built on local Ollama models (e.g., `llama3.2:3b` fitting in ~6 GB VRAM) with in-memory BM25 index and template fallbacks.
 - Strictly read-only: explains flag risks and proposes remediation diffs, but cannot mutate Flagsmith state.
 - Embeds clickable AST code citations directly in responses (e.g., `demo-shop/app.py:490`).
 
-### 6. 🔍 Masked Leak Radar
+### 6.  Masked Leak Radar
 - Proactively scans flag values across client and server environments for exposed API tokens, secrets, or keys.
 - **Strict Masking Guarantee**: All secrets are systematically masked (`sk_test_***`) across all API responses, logs, and UI displays.
 
 ---
 
-## 📸 Visual Tour & Screenshots
+## Visual Tour & Screenshots
 
 All views (Start Here + 12 analytical views + Dossier + Action Drawer + Flagsmith UI + DemoShop showcase/Lab) have verified Playwright screenshots in `docs/screenshots/`:
 
@@ -291,7 +291,7 @@ All views (Start Here + 12 analytical views + Dossier + Action Drawer + Flagsmit
 
 ---
 
-## 🔌 Deep Flagsmith Integration
+## Deep Flagsmith Integration
 
 FlagAtlas integrates comprehensively with open-source Flagsmith:
 
@@ -338,7 +338,7 @@ flowchart TD
 
 ---
 
-## 🔍 Honest Disclosure: Working with OSS Flagsmith
+## Honest Disclosure: Working with OSS Flagsmith
 
 Open-source Flagsmith is an outstanding, lightweight self-hosted platform. However, open-source editions naturally omit several enterprise SaaS features. FlagAtlas addresses these realities head-on without fabricating data:
 
@@ -351,7 +351,7 @@ Open-source Flagsmith is an outstanding, lightweight self-hosted platform. Howev
 
 ---
 
-## 🚀 Quickstart Guide
+## Quickstart Guide
 
 ### Option A: Native Scripts (Recommended, One-Command Demo)
 
@@ -398,7 +398,7 @@ docker compose up -d --build
 
 ---
 
-## 🔒 Security Model
+## Security Model
 
 - **Authentication**: Constant-time bcrypt password hashing (`FLAGATLAS_ADMIN_PASSWORD_HASH`), IP-based login rate limiting (5 attempts/min), and `HttpOnly` `SameSite=Lax` cookies.
 - **Fail-Closed Secrets**: In production (`FLAGATLAS_ENV=production`), FlagAtlas refuses to start if placeholder or default JWT secrets are detected.
@@ -407,7 +407,7 @@ docker compose up -d --build
 
 ---
 
-## ⚠️ Limitations
+## Limitations
 
 We believe in complete engineering transparency regarding the scope and boundaries of FlagAtlas:
 
@@ -420,7 +420,7 @@ We believe in complete engineering transparency regarding the scope and boundari
 
 ---
 
-## 🧪 Verification & Test Results
+## Verification & Test Results
 
 FlagAtlas has been verified live against running Flagsmith, DemoShop, and FlagAtlas services on this workstation (Windows 11, Python 3.12, Node 24, NVIDIA GeForce RTX 3060 Ti):
 
@@ -453,7 +453,7 @@ $env:RUN_OLLAMA_EVAL="1"; .\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
 
 ---
 
-## 📚 Project Documentation
+## Project Documentation
 
 - [Demo Flow Guide](docs/DEMO_FLOW.md): Complete step-by-step beginner walkthrough verified against the live stack (Parts A–G, glossary, troubleshooting).
 - [Video Presentation Script](docs/VIDEO_SCRIPT.md): Timed 3:00 master script and 90-second speed-cut with spoken lines, exact clicks, and pre-recording checklist.
@@ -466,6 +466,6 @@ $env:RUN_OLLAMA_EVAL="1"; .\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
 
 ---
 
-## 📄 License
+## License
 
 This project is licensed under the **Apache License 2.0**. See the [LICENSE](LICENSE) file for details.

@@ -5,7 +5,7 @@
 
 ---
 
-## 📋 Devpost Submission Fields
+## Devpost Submission Fields
 
 | Field | Submission Value | Notes |
 |---|---|---|
@@ -20,7 +20,7 @@
 
 ---
 
-## 🔬 Verified Test Numbers (100% Measured Locally)
+## Verified Test Numbers (100% Measured Locally)
 
 Every number below was executed and verified on this workstation (NVIDIA RTX 3060 Ti, Windows 11, Python 3.12, Node 24):
 
@@ -35,7 +35,7 @@ Every number below was executed and verified on this workstation (NVIDIA RTX 306
 
 ---
 
-## 📦 Submission Artifacts Checklist
+## Submission Artifacts Checklist
 
 - [x] **Architecture Diagrams & Specs**:
   - Mermaid source: `docs/architecture.mmd`
@@ -73,7 +73,7 @@ Every number below was executed and verified on this workstation (NVIDIA RTX 306
 
 ---
 
-## 🚀 5 Manual Pre-Submission Steps for the Owner
+## 5 Manual Pre-Submission Steps for the Owner
 
 Follow these exact 5 steps before the deadline on Nov 29, 2026:
 

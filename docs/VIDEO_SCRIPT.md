@@ -5,7 +5,7 @@
 
 ---
 
-## 📋 Pre-Recording Checklist
+## Pre-Recording Checklist
 
 Before hitting record, run through this 2-minute checklist to ensure a clean, reproducible take:
 
@@ -30,7 +30,7 @@ Before hitting record, run through this 2-minute checklist to ensure a clean, re
 
 ---
 
-## 🎬 3-Minute Master Walkthrough (180 Seconds)
+## 3-Minute Master Walkthrough (180 Seconds)
 
 ### Segment 1: The Hook — Rogue Edit, Policy Auto-Revert & Loop Guard (0:00 – 0:30)
 - **Visual**: Flagsmith OSS Dashboard (`:8080`) side-by-side with FlagAtlas **Policy Board** (`:5173`).
@@ -133,7 +133,7 @@ Before hitting record, run through this 2-minute checklist to ensure a clean, re
 
 ---
 
-## ⚡ 90-Second Speed Cut (Quick Summary)
+## 90-Second Speed Cut (Quick Summary)
 
 | Timestamp | Visual | Narration / Action |
 |---|---|---|
@@ -144,7 +144,7 @@ Before hitting record, run through this 2-minute checklist to ensure a clean, re
 
 ---
 
-## 🎯 Post-Recording Sanity Check
+## Post-Recording Sanity Check
 
 1. Run `./scripts/demo_reset.ps1` to return the environment to baseline.
 2. Confirm the video length is **under 3:00** (for master) or **under 1:30** (for speed cut).
