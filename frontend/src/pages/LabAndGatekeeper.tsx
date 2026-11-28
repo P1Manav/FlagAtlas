@@ -5,13 +5,9 @@ import { GlassPanel, MonoLabel } from '../ui'
 import {
   FlaskConical,
   Layers,
-  ArrowRight,
   ShieldCheck,
   CheckCircle2,
-  AlertTriangle,
   Play,
-  RotateCcw,
-  Sliders,
   ExternalLink,
 } from 'lucide-react'
 

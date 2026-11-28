@@ -11,7 +11,6 @@ import {
   Scale,
   History,
   CheckCircle,
-  AlertTriangle,
 } from 'lucide-react'
 
 interface FlagDossierProps {

@@ -116,6 +116,16 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
         </div>
       </div>
 
+      {error && (
+        <div className="p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-300 text-xs font-mono flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <span className="font-semibold text-rose-200">Flagsmith Unreachable:</span> {error}.
+            {" "}Verify that Flagsmith is operational and reachable, or run demo scenarios to populate local state.
+          </div>
+        </div>
+      )}
+
       {/* Summary Bento Top Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Stat

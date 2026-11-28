@@ -2,17 +2,12 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { AIChatCitation, AISuggestion } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
-import { GlassPanel, MonoLabel, CodeRef, Stat } from '../ui'
+import { GlassPanel, MonoLabel, CodeRef } from '../ui'
 import {
-  Cpu,
   Send,
-  AlertCircle,
   FileCode,
   ShieldAlert,
   Sparkles,
-  CheckCircle2,
-  Terminal,
-  Info,
   Bot,
   User as UserIcon,
 } from 'lucide-react'
@@ -190,7 +185,7 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
                     <span>
                       {msg.mode === 'ollama'
                         ? `Model: ${aiHealth?.ollama_model || 'Ollama'}`
-                        : 'Mode: Deterministic Template Engine'}
+                        : 'Mode: Deterministic Template Engine (Demo Output - Zero AI Dependency)'}
                     </span>
                   </div>
                 )}

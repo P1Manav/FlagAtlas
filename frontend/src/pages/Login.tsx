@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { api } from '../api/client'
-import { GlassPanel, MonoLabel } from '../ui'
-import { Shield, Lock, User, AlertTriangle, KeyRound, Compass, CheckCircle2 } from 'lucide-react'
+import { MonoLabel } from '../ui'
+import { Lock, User, AlertTriangle, KeyRound, CheckCircle2 } from 'lucide-react'
 
 interface LoginProps {
   onLoginSuccess: (user: { username: string; role: string }) => void

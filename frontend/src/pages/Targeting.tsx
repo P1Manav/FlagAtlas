@@ -4,8 +4,6 @@ import { PageHelpButton } from '../components/HelpAndGlossary'
 import { GlassPanel, MonoLabel } from '../ui'
 import {
   Target,
-  AlertTriangle,
-  Users,
   ShieldAlert,
   CheckCircle2,
   RefreshCw,

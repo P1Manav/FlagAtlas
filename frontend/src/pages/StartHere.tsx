@@ -172,6 +172,15 @@ const HeroGlobeCanvas: React.FC<{ reducedMotion?: boolean }> = ({ reducedMotion 
       if (renderer.domElement && container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement)
       }
+      sphereGeo.dispose()
+      sphereMat.dispose()
+      equatorGeo.dispose()
+      meridianGeo.dispose()
+      ringMat.dispose()
+      nodeGeo.dispose()
+      nodeMats.forEach((m) => m.dispose())
+      starGeo.dispose()
+      starMat.dispose()
       renderer.dispose()
     }
   }, [reducedMotion])

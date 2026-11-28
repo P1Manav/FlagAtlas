@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type {
   Incident,
@@ -9,20 +9,17 @@ import type {
 import { PageHelpButton } from '../components/HelpAndGlossary'
 import {
   Flame,
-  AlertTriangle,
   RotateCcw,
   Clock,
   Activity,
   CheckCircle2,
   RefreshCw,
-  ArrowRight,
   ShieldAlert,
   Play,
   Pause,
   SkipBack,
   SkipForward,
   Layers,
-  Sliders,
   TrendingUp,
   Info,
   Code2,
@@ -99,16 +96,6 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
   const events = timeline?.events || []
   const buckets = timeline?.buckets || []
   const currentEvent: IncidentTimelineEvent | undefined = events[currentEventIndex]
-
-  // Find bucket corresponding to current event or find bucket index
-  const activeBucket = currentEvent
-    ? buckets.find((b) => {
-        const evTime = new Date(currentEvent.timestamp).getTime()
-        const bTime = new Date(b.timestamp).getTime()
-        const bSec = (timeline?.time_range?.bucket_seconds || 60) * 1000
-        return evTime >= bTime && evTime < bTime + bSec
-      }) || buckets[buckets.length - 1]
-    : buckets[buckets.length - 1]
 
   // Custom Chart Tooltip
   const CustomTooltip = ({ active, payload, label }: any) => {
