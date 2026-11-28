@@ -1,0 +1,25 @@
+flowchart LR
+    classDef block fill:#0B1020,stroke:#00E5FF,stroke-width:1.5px,color:#EAF0FF;
+    classDef head fill:#111833,stroke:#E8B04B,stroke-width:2px,color:#E8B04B;
+    classDef tamper fill:#3B0B14,stroke:#F43F5E,stroke-width:2px,stroke-dasharray: 4 4,color:#FDA4AF;
+    classDef verified fill:#062319,stroke:#10B981,stroke-width:1.5px,color:#A7F3D0;
+
+    GEN["Block #0<br/><b>Genesis Anchor</b><br/><code>prev_hash: 00000000</code><br/><code>hash: 8f4a...e102</code>"]:::verified
+    B1["Block #1<br/><b>Flag Created</b><br/><code>flag: checkout_v2</code><br/><code>hash: 4c1d...9a21</code>"]:::block
+    B2["Block #2<br/><b>State Toggled</b><br/><code>env: production (ON)</code><br/><code>hash: 7b9e...3f14</code>"]:::block
+    B3["Block #3<br/><b>Action Reverted</b><br/><code>reason: POL-001</code><br/><code>hash: 2a8f...6c90</code>"]:::block
+    HEAD["<b>Head Pointer</b><br/><code>seq: 3</code><br/><code>head_hash: 2a8f...6c90</code>"]:::head
+
+    GEN -->|SHA-256 binding| B1
+    B1 -->|prev_hash: 8f4a...| B2
+    B2 -->|prev_hash: 4c1d...| B3
+    B3 -.->|Verified reference| HEAD
+
+    subgraph TamperCheck["Cryptographic Verification Engine"]
+        direction TB
+        CHECK["Compute H(seq + prev_hash + payload)<br/>Assert H == entry_hash"]:::verified
+        TAMPER["Tampered Record at #2<br/><code>Hash mismatch!</code><br/>Broken chain downstream"]:::tamper
+    end
+
+    B2 -.-> CHECK
+    CHECK -.->|If payload altered| TAMPER

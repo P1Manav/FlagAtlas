@@ -138,10 +138,78 @@ flowchart TB
   3. **Apply with Drift Check**: Before writing to Flagsmith, checks for external state drift (returns HTTP 409 Conflict if modified externally), applies the PATCH, and verifies live state.
   4. **Safe Undo**: Every applied action can be reversed with a single click, complete with drift protection and reverse ledger entries.
 
+```mermaid
+stateDiagram-v2
+    [*] --> Idle: Service Initialized
+
+    Idle --> PreviewCreated: POST /api/action/preview
+    note right of PreviewCreated
+        Computes target diff
+        Evaluates migration gate
+        Generates SHA-256 diff_hash
+        Issues single-use preview token
+    end note
+
+    PreviewCreated --> DriftDetected: Pre-flight state drift check fails
+    PreviewCreated --> GateBlocked: Migration check blocks (unapplied schema)
+    PreviewCreated --> Approved: POST /api/action/approve (diff_hash match)
+
+    DriftDetected --> Idle: Action rejected (stale state)
+    GateBlocked --> Idle: Blocked pending migration
+
+    Approved --> Expired: Token TTL elapsed (>60s)
+    Expired --> Idle: Discard token
+
+    Approved --> Applied: POST /api/action/apply (write to Flagsmith)
+    note right of Applied
+        Flagsmith Admin API updated
+        State verified via re-fetch
+        Appended to SQLite hash-chain
+        Issues reversible undo_token
+    end note
+
+    Applied --> Undone: POST /api/action/undo (drift check pass)
+    note right of Undone
+        Original state restored in Flagsmith
+        Recorded in ledger with link
+    end note
+
+    Undone --> Idle: Change reverted
+    Applied --> [*]: Retained in audit history
+```
+
 ### 2. ⛓️ Cryptographic SHA-256 Hash-Chained Ledger
 - Appends every toggle, creation, value edit, and policy auto-revert to a local SQLite hash chain.
 - Binds all columns (`version, seq, prev_hash, timestamp, event_type, actor, flag_name, environment, details`) into the block digest.
 - Features a **Verify Ledger Chain** button in the UI that validates mathematical integrity from genesis to head in milliseconds.
+
+```mermaid
+flowchart LR
+    classDef block fill:#0B1020,stroke:#00E5FF,stroke-width:1.5px,color:#EAF0FF;
+    classDef head fill:#111833,stroke:#E8B04B,stroke-width:2px,color:#E8B04B;
+    classDef tamper fill:#3B0B14,stroke:#F43F5E,stroke-width:2px,stroke-dasharray: 4 4,color:#FDA4AF;
+    classDef verified fill:#062319,stroke:#10B981,stroke-width:1.5px,color:#A7F3D0;
+
+    GEN["Block #0<br/><b>Genesis Anchor</b><br/><code>prev_hash: 00000000</code><br/><code>hash: 8f4a...e102</code>"]:::verified
+    B1["Block #1<br/><b>Flag Created</b><br/><code>flag: checkout_v2</code><br/><code>hash: 4c1d...9a21</code>"]:::block
+    B2["Block #2<br/><b>State Toggled</b><br/><code>env: production (ON)</code><br/><code>hash: 7b9e...3f14</code>"]:::block
+    B3["Block #3<br/><b>Action Reverted</b><br/><code>reason: POL-001</code><br/><code>hash: 2a8f...6c90</code>"]:::block
+    HEAD["<b>Head Pointer</b><br/><code>seq: 3</code><br/><code>head_hash: 2a8f...6c90</code>"]:::head
+
+    GEN -->|SHA-256 binding| B1
+    B1 -->|prev_hash: 8f4a...| B2
+    B2 -->|prev_hash: 4c1d...| B3
+    B3 -.->|Verified reference| HEAD
+
+    subgraph TamperCheck["Cryptographic Verification Engine"]
+        direction TB
+        CHECK["Compute H(seq + prev_hash + payload)<br/>Assert H == entry_hash"]:::verified
+        TAMPER["Tampered Record at #2<br/><code>Hash mismatch!</code><br/>Broken chain downstream"]:::tamper
+    end
+
+    B2 -.-> CHECK
+    CHECK -.->|If payload altered| TAMPER
+```
 
 ### 3. 🎯 Code-Scanner-Powered Attack Surface & Flow Routes
 - Python `ast` parsing combined with regex matchers for JavaScript/TypeScript/HTML/Jinja files maps feature flags to exact routes, functions, and `file:line` references.
@@ -152,6 +220,37 @@ flowchart TB
 - Declarative YAML policies enforce organizational guardrails (e.g. `forbid_enabled_in_env`, generic `invalid_state` rules like "B requires A", and approval requirements for payments).
 - When a forbidden production toggle occurs, FlagAtlas initiates a **live auto-revert** via the Action Service using system actor `policy:<rule_id>`, records the rollback in the ledger, and updates the persistent `policy_violations` table.
 - An intelligent **Loop Guard** halts remediation if flapping or external interference is detected.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant FS as Self-hosted Flagsmith
+    participant WH as Webhook Receiver
+    participant COL as Change Collector
+    participant LED as SQLite Ledger
+    participant POL as Policy Engine
+    participant ACT as Action Service (Port 8000)
+    participant UI as FlagAtlas UI
+
+    Note over FS,UI: Autonomous Drift Detection & Safe Action Remediation
+
+    FS->>WH: POST /api/webhooks/flagsmith (flag_updated)
+    WH->>COL: Enqueue mutation payload
+    COL->>LED: Record event (seq N, prev_hash, entry_hash)
+    LED-->>POL: Trigger policy audit on append
+    POL->>POL: Evaluate YAML rules against live snapshot
+    alt Violation Detected (e.g. POL-001 No Auth Bypass in Prod)
+        POL->>LED: Record POLICY_VIOLATION event
+        POL->>ACT: Propose auto-revert / remediation diff
+        ACT->>ACT: Generate SHA-256 bound preview token
+        ACT->>FS: PUT /api/v1/environments/{env}/feature-states/ (Revert state)
+        FS-->>ACT: 200 OK (State restored)
+        ACT->>LED: Record ACTION_APPLIED (seq N+1, verified)
+        ACT-->>UI: Real-time notification & violation card updated
+    else Compliant State
+        POL->>LED: Record audit pass
+    end
+```
 
 ### 5. 🤖 100% Local AI Copilot (Zero Cloud Calls)
 - Built on local Ollama models (e.g., `llama3.2:3b` fitting in ~6 GB VRAM) with in-memory BM25 index and template fallbacks.
@@ -204,6 +303,37 @@ FlagAtlas integrates comprehensively with open-source Flagsmith:
    - The FlagAtlas Collector ingests live Flagsmith webhook events with dual-format HMAC-SHA256 signature verification and replay protection.
 4. **Self-Flags (Background Synced)**:
    - FlagAtlas gates its own 10 modules via Flagsmith's `FlagAtlas Self-Flags` project (`flagatlas_leak_radar`, `flagatlas_policy_engine`, `flagatlas_flow_routes`, `flagatlas_attack_graph`, `flagatlas_ai_chat`, `flagatlas_incidents`, `flagatlas_constellation_3d`, `flagatlas_access_graph`, `flagatlas_targeting_check`, `flagatlas_sandbox_lab`), refreshed every ~10 seconds in the background and on webhooks.
+
+```mermaid
+flowchart TD
+    classDef start fill:#0B1020,stroke:#00E5FF,stroke-width:2px,color:#EAF0FF;
+    classDef decision fill:#111833,stroke:#E8B04B,stroke-width:1.5px,color:#EAF0FF;
+    classDef active fill:#062319,stroke:#10B981,stroke-width:1.5px,color:#A7F3D0;
+    classDef fallback fill:#1B1530,stroke:#A855F7,stroke-width:1.5px,color:#E9D5FF;
+    classDef offline fill:#3B0B14,stroke:#F43F5E,stroke-width:1.5px,color:#FDA4AF;
+
+    BOOT(["FlagAtlas Backend Startup"]):::start
+    FETCH{"Poll Flagsmith Project<br/>for flagatlas_* flags?"}:::decision
+
+    FS_OK["Flagsmith Online<br/>HTTP 200 with Feature States"]:::active
+    FS_FAIL["Flagsmith Unreachable<br/>Network Timeout / Error"]:::offline
+
+    PARSE["Parse Self-Flags & Age<br/>• flagatlas_ai_chat<br/>• flagatlas_leak_radar<br/>• flagatlas_constellation<br/>• flagatlas_flow_routes<br/>• flagatlas_export_mermaid"]:::active
+
+    FALLBACK["Apply Safe Local Defaults<br/>(Deterministic Safe Fallback)"]:::fallback
+
+    GATE_API["Gate Backend API Endpoints<br/>Return 403 Disabled if Flag OFF"]:::decision
+    GATE_UI["Deliver Flags to Web App<br/>Toggle Navigation & Views"]:::decision
+
+    BOOT --> FETCH
+    FETCH -->|Connected| FS_OK
+    FETCH -->|Connection Failed| FS_FAIL
+    FS_OK --> PARSE
+    FS_FAIL --> FALLBACK
+    PARSE --> GATE_API
+    FALLBACK --> GATE_API
+    GATE_API --> GATE_UI
+```
 
 ---
 

@@ -25,6 +25,37 @@ Think of a big building with hundreds of light switches. Anyone with access can 
 
 One honest limit to remember: FlagAtlas can detect and undo a bad change quickly. It cannot stop someone clicking a switch inside Flagsmith itself.
 
+```mermaid
+sequenceDiagram
+    autonumber
+    participant FS as Self-hosted Flagsmith
+    participant WH as Webhook Receiver
+    participant COL as Change Collector
+    participant LED as SQLite Ledger
+    participant POL as Policy Engine
+    participant ACT as Action Service (Port 8000)
+    participant UI as FlagAtlas UI
+
+    Note over FS,UI: Autonomous Drift Detection & Safe Action Remediation
+
+    FS->>WH: POST /api/webhooks/flagsmith (flag_updated)
+    WH->>COL: Enqueue mutation payload
+    COL->>LED: Record event (seq N, prev_hash, entry_hash)
+    LED-->>POL: Trigger policy audit on append
+    POL->>POL: Evaluate YAML rules against live snapshot
+    alt Violation Detected (e.g. POL-001 No Auth Bypass in Prod)
+        POL->>LED: Record POLICY_VIOLATION event
+        POL->>ACT: Propose auto-revert / remediation diff
+        ACT->>ACT: Generate SHA-256 bound preview token
+        ACT->>FS: PUT /api/v1/environments/{env}/feature-states/ (Revert state)
+        FS-->>ACT: 200 OK (State restored)
+        ACT->>LED: Record ACTION_APPLIED (seq N+1, verified)
+        ACT-->>UI: Real-time notification & violation card updated
+    else Compliant State
+        POL->>LED: Record audit pass
+    end
+```
+
 ---
 
 ## 2. Words you will see
@@ -72,6 +103,37 @@ Login credentials are read from your local `.env` file (`FLAGATLAS_ADMIN_USERNAM
    - Linux / macOS: `./scripts/demo_up.sh`
 2. Open FlagAtlas at http://127.0.0.1:5173, sign in with your `.env` credentials, and stay on **Start Here**. Every item in the **Live Setup Checklist** should be green (`Local AI` shows `Local LLM (Ready)` if Ollama is running, or `Template Fallback (Ready)` if off — both are healthy).
 3. Keep three browser tabs open side-by-side: **Flagsmith Dashboard** (`:8080`), **DemoShop** (`:8200`), and **FlagAtlas** (`:5173`).
+
+```mermaid
+flowchart TD
+    classDef start fill:#0B1020,stroke:#00E5FF,stroke-width:2px,color:#EAF0FF;
+    classDef decision fill:#111833,stroke:#E8B04B,stroke-width:1.5px,color:#EAF0FF;
+    classDef active fill:#062319,stroke:#10B981,stroke-width:1.5px,color:#A7F3D0;
+    classDef fallback fill:#1B1530,stroke:#A855F7,stroke-width:1.5px,color:#E9D5FF;
+    classDef offline fill:#3B0B14,stroke:#F43F5E,stroke-width:1.5px,color:#FDA4AF;
+
+    BOOT(["FlagAtlas Backend Startup"]):::start
+    FETCH{"Poll Flagsmith Project<br/>for flagatlas_* flags?"}:::decision
+
+    FS_OK["Flagsmith Online<br/>HTTP 200 with Feature States"]:::active
+    FS_FAIL["Flagsmith Unreachable<br/>Network Timeout / Error"]:::offline
+
+    PARSE["Parse Self-Flags & Age<br/>• flagatlas_ai_chat<br/>• flagatlas_leak_radar<br/>• flagatlas_constellation<br/>• flagatlas_flow_routes<br/>• flagatlas_export_mermaid"]:::active
+
+    FALLBACK["Apply Safe Local Defaults<br/>(Deterministic Safe Fallback)"]:::fallback
+
+    GATE_API["Gate Backend API Endpoints<br/>Return 403 Disabled if Flag OFF"]:::decision
+    GATE_UI["Deliver Flags to Web App<br/>Toggle Navigation & Views"]:::decision
+
+    BOOT --> FETCH
+    FETCH -->|Connected| FS_OK
+    FETCH -->|Connection Failed| FS_FAIL
+    FS_OK --> PARSE
+    FS_FAIL --> FALLBACK
+    PARSE --> GATE_API
+    FALLBACK --> GATE_API
+    GATE_API --> GATE_UI
+```
 
 ![Start Here Setup Checklist](screenshots/baseline_00_start_here.png)
 
@@ -199,6 +261,34 @@ Open **Scenario Lab** at http://127.0.0.1:8200/lab. Every Run button is explicit
 8. **Scenario 8 — Tamper proof on a DB copy.**
    Run **Scenario 8**. It creates a copy of `.runtime/flagatlas.db` as `flagatlas_tamper_copy.db`, alters a historical row's actor, and proves the SHA-256 chain is broken at that exact sequence number.
 
+   ```mermaid
+   flowchart LR
+       classDef block fill:#0B1020,stroke:#00E5FF,stroke-width:1.5px,color:#EAF0FF;
+       classDef head fill:#111833,stroke:#E8B04B,stroke-width:2px,color:#E8B04B;
+       classDef tamper fill:#3B0B14,stroke:#F43F5E,stroke-width:2px,stroke-dasharray: 4 4,color:#FDA4AF;
+       classDef verified fill:#062319,stroke:#10B981,stroke-width:1.5px,color:#A7F3D0;
+
+       GEN["Block #0<br/><b>Genesis Anchor</b><br/><code>prev_hash: 00000000</code><br/><code>hash: 8f4a...e102</code>"]:::verified
+       B1["Block #1<br/><b>Flag Created</b><br/><code>flag: checkout_v2</code><br/><code>hash: 4c1d...9a21</code>"]:::block
+       B2["Block #2<br/><b>State Toggled</b><br/><code>env: production (ON)</code><br/><code>hash: 7b9e...3f14</code>"]:::block
+       B3["Block #3<br/><b>Action Reverted</b><br/><code>reason: POL-001</code><br/><code>hash: 2a8f...6c90</code>"]:::block
+       HEAD["<b>Head Pointer</b><br/><code>seq: 3</code><br/><code>head_hash: 2a8f...6c90</code>"]:::head
+
+       GEN -->|SHA-256 binding| B1
+       B1 -->|prev_hash: 8f4a...| B2
+       B2 -->|prev_hash: 4c1d...| B3
+       B3 -.->|Verified reference| HEAD
+
+       subgraph TamperCheck["Cryptographic Verification Engine"]
+           direction TB
+           CHECK["Compute H(seq + prev_hash + payload)<br/>Assert H == entry_hash"]:::verified
+           TAMPER["Tampered Record at #2<br/><code>Hash mismatch!</code><br/>Broken chain downstream"]:::tamper
+       end
+
+       B2 -.-> CHECK
+       CHECK -.->|If payload altered| TAMPER
+   ```
+
 9. **Scenario 9 — Dangerous Experiment Guard Audit.**
    Run **Scenario 9** (or `python scripts/demo_scenarios.py 9`). It injects restricted audience traits (`salary` and `income`) into the seeded `checkout_banner_experiment`, which already suffers from an incomplete 80% weight allocation. Switch to FlagAtlas **Experiment Guard** (`/experiments`):
    - **Rule EXP001**: Invalid experiment weight allocation (variants sum to 80% != 100%).
@@ -217,6 +307,46 @@ Open **Scenario Lab** at http://127.0.0.1:8200/lab. Every Run button is explicit
    - **Step 4 — Undo / Drift Guard:** displays **Applied & Cryptographically Verified**, the ledger sequence number, and an **Undo This Change (Safe Drift Check)** button.
 3. Confirm in **Flagsmith Dashboard** (`:8080`) that `payment_auth_required` is **ON** again, and open DemoShop `/payment` to see the red `"UNPROTECTED"` ribbon disappear.
 4. Optional drift demo: generate a Preview, flip that same flag in Flagsmith directly, then click **Apply & Verify Live** — FlagAtlas aborts with HTTP `409 Conflict` (`Live Flagsmith state drifted since preview`).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle: Service Initialized
+
+    Idle --> PreviewCreated: POST /api/action/preview
+    note right of PreviewCreated
+        Computes target diff
+        Evaluates migration gate
+        Generates SHA-256 diff_hash
+        Issues single-use preview token
+    end note
+
+    PreviewCreated --> DriftDetected: Pre-flight state drift check fails
+    PreviewCreated --> GateBlocked: Migration check blocks (unapplied schema)
+    PreviewCreated --> Approved: POST /api/action/approve (diff_hash match)
+
+    DriftDetected --> Idle: Action rejected (stale state)
+    GateBlocked --> Idle: Blocked pending migration
+
+    Approved --> Expired: Token TTL elapsed (>60s)
+    Expired --> Idle: Discard token
+
+    Approved --> Applied: POST /api/action/apply (write to Flagsmith)
+    note right of Applied
+        Flagsmith Admin API updated
+        State verified via re-fetch
+        Appended to SQLite hash-chain
+        Issues reversible undo_token
+    end note
+
+    Applied --> Undone: POST /api/action/undo (drift check pass)
+    note right of Undone
+        Original state restored in Flagsmith
+        Recorded in ledger with link
+    end note
+
+    Undone --> Idle: Change reverted
+    Applied --> [*]: Retained in audit history
+```
 
 ![Action Drawer Preview & Apply](screenshots/04_action_drawer.png)
 

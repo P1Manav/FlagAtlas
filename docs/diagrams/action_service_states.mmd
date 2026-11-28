@@ -1,0 +1,37 @@
+stateDiagram-v2
+    [*] --> Idle: Service Initialized
+
+    Idle --> PreviewCreated: POST /api/action/preview
+    note right of PreviewCreated
+        Computes target diff
+        Evaluates migration gate
+        Generates SHA-256 diff_hash
+        Issues single-use preview token
+    end note
+
+    PreviewCreated --> DriftDetected: Pre-flight state drift check fails
+    PreviewCreated --> GateBlocked: Migration check blocks (unapplied schema)
+    PreviewCreated --> Approved: POST /api/action/approve (diff_hash match)
+
+    DriftDetected --> Idle: Action rejected (stale state)
+    GateBlocked --> Idle: Blocked pending migration
+
+    Approved --> Expired: Token TTL elapsed (>60s)
+    Expired --> Idle: Discard token
+
+    Approved --> Applied: POST /api/action/apply (write to Flagsmith)
+    note right of Applied
+        Flagsmith Admin API updated
+        State verified via re-fetch
+        Appended to SQLite hash-chain
+        Issues reversible undo_token
+    end note
+
+    Applied --> Undone: POST /api/action/undo (drift check pass)
+    note right of Undone
+        Original state restored in Flagsmith
+        Recorded in ledger with link
+    end note
+
+    Undone --> Idle: Change reverted
+    Applied --> [*]: Retained in audit history

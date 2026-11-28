@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    participant FS as Self-hosted Flagsmith
+    participant WH as Webhook Receiver
+    participant COL as Change Collector
+    participant LED as SQLite Ledger
+    participant POL as Policy Engine
+    participant ACT as Action Service (Port 8000)
+    participant UI as FlagAtlas UI
+
+    Note over FS,UI: Autonomous Drift Detection & Safe Action Remediation
+
+    FS->>WH: POST /api/webhooks/flagsmith (flag_updated)
+    WH->>COL: Enqueue mutation payload
+    COL->>LED: Record event (seq N, prev_hash, entry_hash)
+    LED-->>POL: Trigger policy audit on append
+    POL->>POL: Evaluate YAML rules against live snapshot
+    alt Violation Detected (e.g. POL-001 No Auth Bypass in Prod)
+        POL->>LED: Record POLICY_VIOLATION event
+        POL->>ACT: Propose auto-revert / remediation diff
+        ACT->>ACT: Generate SHA-256 bound preview token
+        ACT->>FS: PUT /api/v1/environments/{env}/feature-states/ (Revert state)
+        FS-->>ACT: 200 OK (State restored)
+        ACT->>LED: Record ACTION_APPLIED (seq N+1, verified)
+        ACT-->>UI: Real-time notification & violation card updated
+    else Compliant State
+        POL->>LED: Record audit pass
+    end

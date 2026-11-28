@@ -1,0 +1,28 @@
+flowchart TD
+    classDef start fill:#0B1020,stroke:#00E5FF,stroke-width:2px,color:#EAF0FF;
+    classDef decision fill:#111833,stroke:#E8B04B,stroke-width:1.5px,color:#EAF0FF;
+    classDef active fill:#062319,stroke:#10B981,stroke-width:1.5px,color:#A7F3D0;
+    classDef fallback fill:#1B1530,stroke:#A855F7,stroke-width:1.5px,color:#E9D5FF;
+    classDef offline fill:#3B0B14,stroke:#F43F5E,stroke-width:1.5px,color:#FDA4AF;
+
+    BOOT(["FlagAtlas Backend Startup"]):::start
+    FETCH{"Poll Flagsmith Project<br/>for flagatlas_* flags?"}:::decision
+
+    FS_OK["Flagsmith Online<br/>HTTP 200 with Feature States"]:::active
+    FS_FAIL["Flagsmith Unreachable<br/>Network Timeout / Error"]:::offline
+
+    PARSE["Parse Self-Flags & Age<br/>• flagatlas_ai_chat<br/>• flagatlas_leak_radar<br/>• flagatlas_constellation<br/>• flagatlas_flow_routes<br/>• flagatlas_export_mermaid"]:::active
+
+    FALLBACK["Apply Safe Local Defaults<br/>(Deterministic Safe Fallback)"]:::fallback
+
+    GATE_API["Gate Backend API Endpoints<br/>Return 403 Disabled if Flag OFF"]:::decision
+    GATE_UI["Deliver Flags to Web App<br/>Toggle Navigation & Views"]:::decision
+
+    BOOT --> FETCH
+    FETCH -->|Connected| FS_OK
+    FETCH -->|Connection Failed| FS_FAIL
+    FS_OK --> PARSE
+    FS_FAIL --> FALLBACK
+    PARSE --> GATE_API
+    FALLBACK --> GATE_API
+    GATE_API --> GATE_UI
