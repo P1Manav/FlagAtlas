@@ -94,6 +94,7 @@ services:
       DEMO_SHOP_URL: http://demo-shop:8200
       OLLAMA_BASE_URL: http://host.docker.internal:11434
       FLAGATLAS_SANDBOX_ALLOWLIST: '127.0.0.1,localhost,demo-shop'
+      PORT: '8100'
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     ports:
@@ -112,6 +113,9 @@ services:
     build:
       context: ./frontend
     restart: unless-stopped
+    environment:
+      PORT: '5173'
+      BACKEND_URL: http://flagatlas-backend:8100
     ports:
       - '127.0.0.1:5173:5173'
     healthcheck:

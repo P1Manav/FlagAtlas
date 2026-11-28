@@ -1,0 +1,43 @@
+# Git and CI/CD
+.git
+.github
+.gitignore
+
+# Virtual environment and Python cache
+.venv
+venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+
+# Tests, E2E, and Documentation captures
+tests
+e2e
+docs/screenshots
+
+# Frontend build artifacts
+node_modules
+frontend/node_modules
+frontend/dist
+
+# Runtime databases and models
+.runtime
+*.db
+*.sqlite
+models
+
+# Sibling checkouts and repos
+flagsmith
+
+# Secrets, keys, certificates, and environments
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.cert
+*-key.json
+*key.json
+service-account*.json
