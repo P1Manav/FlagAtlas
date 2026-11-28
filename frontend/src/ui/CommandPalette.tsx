@@ -208,7 +208,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Bot className="w-4 h-4 text-purple-400" />
-                <span>AI Copilot (Local Ollama)</span>
+                <span>AI Copilot (Groq AI)</span>
               </Command.Item>
               <Command.Item
                 onSelect={() => {

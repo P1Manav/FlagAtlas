@@ -17,7 +17,7 @@ interface Message {
   sender: 'user' | 'assistant'
   text: string
   citations?: AIChatCitation[]
-  mode?: 'ollama' | 'template_fallback'
+  mode?: 'groq' | 'ollama' | 'template_fallback'
   action_note?: string
 }
 
@@ -30,7 +30,7 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
     {
       id: 'welcome',
       sender: 'assistant',
-      text: 'Greetings. I am the FlagAtlas Local Security Copilot. I analyze your Flagsmith feature flag inventory, AST code references, and policies using local Ollama models or deterministic AST templates. What feature flag or security perimeter question can I assist you with?',
+      text: 'Greetings. I am the FlagAtlas Security Copilot. I analyze your Flagsmith feature flag inventory, AST code references, and policies using cloud Groq AI or deterministic AST templates. What feature flag or security perimeter question can I assist you with?',
       mode: 'template_fallback',
     },
   ])
@@ -96,14 +96,14 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <MonoLabel text="LOCAL LLM INTELLIGENCE" coordinate="COPILOT-007 / OLLAMA" accent />
+            <MonoLabel text="AI COPILOT INTELLIGENCE" coordinate="COPILOT-007 / GROQ" accent />
           </div>
           <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
             <Bot className="w-7 h-7 text-purple-400" />
             <span>AI Copilot & Code Intelligence</span>
           </h1>
           <p className="text-xs font-mono text-[#8FA0C4] mt-1">
-            Local Ollama with BM25 retrieval and deterministic AST citations. Strictly read-only; cannot mutate production states.
+            Groq Cloud API with BM25 retrieval and deterministic AST citations. Strictly read-only; cannot mutate production states.
           </p>
         </div>
 
@@ -113,20 +113,20 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
             <div className="flex items-center space-x-2 text-xs font-mono">
               <span
                 className={`px-3 py-1 rounded-xl border flex items-center space-x-2 ${
-                  aiHealth.mode === 'ollama'
+                  aiHealth.mode === 'groq' || aiHealth.mode === 'ollama'
                     ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                     : 'bg-[#111833] text-indigo-300 border-white/10'
                 }`}
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    aiHealth.mode === 'ollama' ? 'bg-emerald-400 animate-pulse' : 'bg-indigo-400'
+                    aiHealth.mode === 'groq' || aiHealth.mode === 'ollama' ? 'bg-emerald-400 animate-pulse' : 'bg-indigo-400'
                   }`}
                 />
                 <span>
-                  {aiHealth.mode === 'ollama'
-                    ? `Local LLM: ${aiHealth.ollama_model}`
-                    : 'Template Fallback (Ollama Offline)'}
+                  {aiHealth.mode === 'groq' || aiHealth.mode === 'ollama'
+                    ? `Groq AI: ${aiHealth.model || aiHealth.groq_model || aiHealth.ollama_model || 'qwen/qwen3.8-27b'}`
+                    : 'Template Fallback (Groq Offline)'}
                 </span>
               </span>
             </div>
@@ -183,8 +183,8 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
                 {msg.mode && (
                   <div className="pt-2 text-[10px] text-slate-500 font-mono flex items-center justify-between border-t border-white/5">
                     <span>
-                      {msg.mode === 'ollama'
-                        ? `Model: ${aiHealth?.ollama_model || 'Ollama'}`
+                      {msg.mode === 'groq' || msg.mode === 'ollama'
+                        ? `Model: ${aiHealth?.model || aiHealth?.groq_model || aiHealth?.ollama_model || 'Groq AI'}`
                         : 'Mode: Deterministic Template Engine (Demo Output - Zero AI Dependency)'}
                     </span>
                   </div>

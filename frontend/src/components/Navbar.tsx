@@ -272,12 +272,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       id: "intelligence",
       label: "Intelligence",
       icon: "compass",
-      description: "Local Ollama LLM copilot and interactive operator guides",
+      description: "Groq AI copilot and interactive operator guides",
       items: [
         {
           id: "ai",
           label: "AI Copilot",
-          desc: "Local Ollama agent with clickable code citations",
+          desc: "Groq AI agent with clickable code citations",
           icon: Cpu,
           flagKey: "flagatlas_ai_chat",
         },

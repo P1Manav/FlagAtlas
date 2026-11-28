@@ -255,10 +255,14 @@ export const api = {
   // AI Copilot
   async getAIHealth(): Promise<{
     status: string
-    mode: 'ollama' | 'template_fallback'
-    ollama_base_url: string
-    ollama_model: string
-    ollama_reachable: boolean
+    mode: 'groq' | 'ollama' | 'template_fallback'
+    provider?: string
+    model?: string
+    groq_configured?: boolean
+    groq_reachable?: boolean
+    ollama_base_url?: string
+    ollama_model?: string
+    ollama_reachable?: boolean
     read_only: boolean
   }> {
     return apiFetch('/api/ai/health')

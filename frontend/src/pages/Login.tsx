@@ -70,7 +70,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-[#E8B04B] shrink-0" />
-              <span>100% offline local AI agent (Ollama)</span>
+              <span>Guarded AI copilot with AST code citations</span>
             </div>
           </div>
         </div>
