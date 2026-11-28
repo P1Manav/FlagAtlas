@@ -1,7 +1,24 @@
+import struct
 from pathlib import Path
-from PIL import Image
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
+
+
+def get_png_dimensions(png_path: Path) -> tuple[int, int]:
+    """Extract width and height from PNG IHDR chunk without requiring Pillow."""
+    if Image is not None:
+        with Image.open(png_path) as img:
+            return img.size
+    with open(png_path, "rb") as f:
+        data = f.read(24)
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):
+            return struct.unpack(">II", data[16:24])
+    raise ValueError(f"Not a valid PNG file: {png_path}")
 
 
 def test_architecture_diagram_assets():
@@ -13,10 +30,9 @@ def test_architecture_diagram_assets():
     assert svg_path.exists(), "docs/architecture.svg must exist"
     assert png_path.exists(), "docs/architecture.png must exist"
 
-    with Image.open(png_path) as img:
-        width, height = img.size
-        assert width >= 2000, f"Architecture PNG width {width} must be >= 2000px"
-        assert height >= 1000, f"Architecture PNG height {height} must be >= 1000px"
+    width, height = get_png_dimensions(png_path)
+    assert width >= 2000, f"Architecture PNG width {width} must be >= 2000px"
+    assert height >= 1000, f"Architecture PNG height {height} must be >= 1000px"
 
 
 def test_native_mermaid_diagram_files():
