@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { api } from "../api/client";
 import {
   Shield,
@@ -22,7 +22,6 @@ import {
   Search,
   Menu,
   X,
-  Sparkles,
 } from "lucide-react";
 
 export type TabId =
@@ -44,7 +43,7 @@ export type TabId =
 interface NavGroup {
   id: string;
   label: string;
-  icon: string; // 3D icon
+  icon: string;
   description: string;
   items: {
     id: TabId;
@@ -87,6 +86,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const menuTimeoutRef = useRef<any>(null);
 
+  // Tabs scroll container refs for auto-scroll and edge fade masks
+  const tabsContainerRef = useRef<HTMLDivElement>(null);
+  const activeTabRef = useRef<HTMLButtonElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScrollBounds = useCallback(() => {
+    const el = tabsContainerRef.current;
+    if (!el) return;
+    const hasOverflow = el.scrollWidth > el.clientWidth + 2;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(hasOverflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
+  }, []);
+
   const loadSelfFlags = () => {
     api
       .getSelfFlagsWithMeta()
@@ -113,6 +126,34 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => clearInterval(timer);
   }, []);
 
+  // Update scroll bounds on resize and tab change
+  useEffect(() => {
+    checkScrollBounds();
+    window.addEventListener("resize", checkScrollBounds);
+    return () => window.removeEventListener("resize", checkScrollBounds);
+  }, [checkScrollBounds]);
+
+  // Auto-scroll the active tab into view when activeTab changes
+  useEffect(() => {
+    if (activeTabRef.current && tabsContainerRef.current) {
+      const tabEl = activeTabRef.current;
+      const container = tabsContainerRef.current;
+      const tabRect = tabEl.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+
+      if (tabRect.left < containerRect.left + 20 || tabRect.right > containerRect.right - 20) {
+        tabEl.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+          inline: "center",
+        });
+      }
+    }
+    // Recheck scroll bounds after auto-scroll animation
+    const timer = setTimeout(checkScrollBounds, 300);
+    return () => clearTimeout(timer);
+  }, [activeTab, checkScrollBounds]);
+
   const handleSync = async () => {
     setSyncing(true);
     try {
@@ -126,18 +167,18 @@ export const Navbar: React.FC<NavbarProps> = ({
     }
   };
 
-  // 5 Canonical Mega-Menu Groups as defined in V6 Master Prompt
+  // 5 Canonical Mega-Menu Groups
   const groups: NavGroup[] = [
     {
       id: "observe",
       label: "Observe",
       icon: "magnifier",
-      description: "State snapshots, cryptochain ledger & client exposure",
+      description: "State snapshots, cryptochain ledger and client exposure",
       items: [
         {
           id: "inventory",
           label: "Inventory",
-          desc: "Complete flag catalog, blast radii & evidence dossiers",
+          desc: "Complete flag catalog, blast radii and evidence dossiers",
           icon: SlidersHorizontal,
         },
         {
@@ -149,7 +190,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {
           id: "leaks",
           label: "Leak Radar",
-          desc: "Secret & PII exposure radar across client SDK bundles",
+          desc: "Secret and PII exposure radar across client SDK bundles",
           icon: Radio,
           flagKey: "flagatlas_leak_radar",
         },
@@ -159,47 +200,47 @@ export const Navbar: React.FC<NavbarProps> = ({
       id: "analyze",
       label: "Analyze",
       icon: "target",
-      description: "Topological route graphs, attack surfaces & constellations",
+      description: "Topological route graphs, attack surfaces and constellations",
       items: [
         {
           id: "flow",
           label: "Flow Routes",
-          desc: "Live route flow, simulation & guarded endpoint gates",
+          desc: "Live route flow, simulation and guarded endpoint gates",
           icon: GitBranch,
           flagKey: "flagatlas_flow_routes",
         },
         {
           id: "attack",
           label: "Attack Surface",
-          desc: "Flags-to-files-to-endpoints misuse & bypass graph",
+          desc: "Flags-to-files-to-endpoints misuse and bypass graph",
           icon: Shield,
           flagKey: "flagatlas_attack_graph",
         },
         {
           id: "constellation",
           label: "Constellation",
-          desc: "Celestial 3D & 2D cluster map of flag dependencies",
+          desc: "Celestial 3D and 2D cluster map of flag dependencies",
           icon: Globe2,
           flagKey: "flagatlas_constellation_3d",
         },
         {
           id: "experiments",
           label: "Experiment Guard",
-          desc: "Live A/B allocation & segment degradation detector",
+          desc: "Live A/B allocation and segment degradation detector",
           icon: FlaskConical,
           flagKey: "flagatlas_experiment_guard",
         },
         {
           id: "targeting",
           label: "Targeting",
-          desc: "Audience segmentation & sensitive PII trait radar",
+          desc: "Audience segmentation and sensitive PII trait radar",
           icon: Target,
           flagKey: "flagatlas_targeting_check",
         },
         {
           id: "access",
           label: "Access Graph",
-          desc: "User roles, tokens & honest OSS credential boundaries",
+          desc: "User roles, tokens and honest OSS credential boundaries",
           icon: Users2,
           flagKey: "flagatlas_access_graph",
         },
@@ -209,19 +250,19 @@ export const Navbar: React.FC<NavbarProps> = ({
       id: "defend",
       label: "Defend",
       icon: "shield",
-      description: "Policy enforcement, incident correlation & atomic remediations",
+      description: "Policy enforcement, incident correlation and atomic remediations",
       items: [
         {
           id: "policies",
           label: "Policy Board",
-          desc: "Real-time violation rules & auto-revert execution",
+          desc: "Real-time violation rules and auto-revert execution",
           icon: FileCheck2,
           flagKey: "flagatlas_policy_engine",
         },
         {
           id: "incidents",
           label: "Incidents",
-          desc: "Error burst correlation & suspect flag rollback proposals",
+          desc: "Error burst correlation and suspect flag rollback proposals",
           icon: Flame,
           flagKey: "flagatlas_incidents",
         },
@@ -231,7 +272,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       id: "intelligence",
       label: "Intelligence",
       icon: "compass",
-      description: "Local Ollama LLM copilot & interactive operator guides",
+      description: "Local Ollama LLM copilot and interactive operator guides",
       items: [
         {
           id: "ai",
@@ -243,7 +284,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {
           id: "start",
           label: "Start Here",
-          desc: "Cinematic 3D landing, posture strip & setup guide",
+          desc: "Cinematic 3D landing, posture strip and setup guide",
           icon: Compass,
         },
       ],
@@ -252,12 +293,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       id: "lab",
       label: "Lab",
       icon: "gear",
-      description: "Component preview sandbox & migration gatekeeper",
+      description: "Component preview sandbox and migration gatekeeper",
       items: [
         {
           id: "lab",
           label: "Preview & Lab",
-          desc: "Safe local component toggles & schema migration gatekeeper",
+          desc: "Safe local component toggles and schema migration gatekeeper",
           icon: FlaskConical,
           flagKey: "flagatlas_sandbox_lab",
         },
@@ -265,7 +306,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
   ];
 
-  // Helper to test if item is allowed by self-flags
   const isItemEnabled = (item: { flagKey?: string }) => {
     if (!item.flagKey) return true;
     return selfFlags[item.flagKey] !== false;
@@ -298,51 +338,71 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const formattedTime = selfFlagsMeta.last_sync_at
+    ? new Date(selfFlagsMeta.last_sync_at).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "Active";
+
   return (
-    <header className="sticky top-0 z-40 bg-[#06080F]/90 backdrop-blur-xl border-b border-white/8 transition-all">
+    <header className="sticky top-0 z-40 bg-[#06080F]/95 backdrop-blur-xl border-b border-white/8 transition-all w-full select-none" role="banner">
       {/* Top Main Navigation Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand */}
+      <div className="w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4 min-w-0">
+        {/* Brand Block */}
         <div
           onClick={() => onSelectTab("start")}
-          className="flex items-center space-x-3 cursor-pointer group select-none"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onSelectTab("start");
+            }
+          }}
+          tabIndex={0}
+          role="button"
+          aria-label="FlagAtlas Home"
+          className="flex items-center gap-2.5 cursor-pointer group shrink-0 min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none py-1"
         >
-          <div className="relative w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-amber-500 p-[1px] shadow-lg shadow-cyan-950/50 group-hover:shadow-cyan-500/20 transition-all">
+          <div className="relative w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-amber-500 p-[1px] shadow-lg shadow-cyan-950/50 group-hover:shadow-cyan-500/20 transition-all shrink-0">
             <div className="w-full h-full bg-[#0B1020] rounded-[11px] flex items-center justify-center">
               <img
                 src="/3d-icons/compass.svg"
-                alt="FlagAtlas Logo"
+                alt=""
+                aria-hidden="true"
                 className="w-5 h-5 object-contain group-hover:rotate-45 transition-transform duration-500"
               />
             </div>
           </div>
-          <div>
-            <div className="flex items-center space-x-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
               <span className="text-base font-serif font-bold tracking-tight text-[#EAF0FF]">
                 FlagAtlas
               </span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-[#E8B04B] border border-amber-500/20">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-[#E8B04B] border border-amber-500/20 shrink-0">
                 V6
               </span>
             </div>
-            <p className="text-[10px] font-mono text-[#8FA0C4] hidden sm:block">
+            {/* Priority 2 Collapse: Subtitle hides first on viewports < 1536px before nav items squeeze */}
+            <p className="text-[10px] font-mono text-[#8FA0C4] whitespace-nowrap hidden 2xl:block truncate">
               Cartographer&apos;s Control Plane
             </p>
           </div>
         </div>
 
         {/* Grouped Mega-Menu Trigger Buttons (Desktop) */}
-        <nav className="hidden lg:flex items-center space-x-1 relative" aria-label="Main Navigation">
-          {groups.map((group) => {
+        <nav className="hidden lg:flex items-center gap-1 min-w-0 shrink" aria-label="Main Navigation">
+          {groups.map((group, groupIdx) => {
             const isGroupActive = currentGroup?.id === group.id;
             const isOpen = activeGroupMenu === group.id;
+            // Right-align dropdown panel for groups on right side of navbar to prevent viewport clipping
+            const isRightSide = groupIdx >= 3;
 
             return (
               <div
                 key={group.id}
                 onMouseEnter={() => handleMouseEnter(group.id)}
                 onMouseLeave={handleMouseLeave}
-                className="relative"
+                className="relative shrink-0"
               >
                 <button
                   type="button"
@@ -350,12 +410,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     const firstValid = group.items.find(isItemEnabled);
                     if (firstValid) onSelectTab(firstValid.id);
                   }}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-mono whitespace-nowrap transition-all focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${
                     isGroupActive
                       ? "text-[#E8B04B] bg-[#111833]/80 border border-amber-500/20"
                       : "text-slate-300 hover:text-white hover:bg-white/5 border border-transparent"
                   }`}
                   aria-expanded={isOpen}
+                  aria-haspopup="true"
                 >
                   <span>{group.label}</span>
                   <ChevronDown
@@ -365,10 +426,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   />
                 </button>
 
-                {/* Mega-Menu Panel */}
+                {/* Mega-Menu Panel (Safely clamped within viewport) */}
                 {isOpen && (
                   <div
-                    className="absolute top-full left-0 mt-2 w-80 glass-panel-elevated p-3 rounded-2xl border border-white/10 shadow-2xl z-50 animate-in fade-in-0 slide-in-from-top-2 duration-150"
+                    role="menu"
+                    className={`absolute top-full mt-2 w-80 max-w-[calc(100vw-2rem)] glass-panel-elevated p-3 rounded-2xl border border-white/10 shadow-2xl z-50 animate-in fade-in-0 slide-in-from-top-2 duration-150 ${
+                      isRightSide ? "right-0" : "left-0"
+                    }`}
                     onMouseEnter={() => handleMouseEnter(group.id)}
                     onMouseLeave={handleMouseLeave}
                   >
@@ -376,9 +440,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <img
                         src={`/3d-icons/${group.icon}.svg`}
                         alt=""
-                        className="w-5 h-5 object-contain"
+                        aria-hidden="true"
+                        className="w-5 h-5 object-contain shrink-0"
                       />
-                      <div>
+                      <div className="min-w-0">
                         <div className="text-[11px] font-mono uppercase text-[#E8B04B] font-semibold">
                           {group.label}
                         </div>
@@ -396,20 +461,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                         return (
                           <button
                             key={item.id}
+                            role="menuitem"
                             id={`mega-tab-${item.id}`}
                             data-testid={`nav-item-${item.id}`}
                             onClick={() => {
                               onSelectTab(item.id);
                               setActiveGroupMenu(null);
                             }}
-                            className={`w-full flex items-start gap-3 p-2.5 rounded-xl text-left transition-all ${
+                            className={`w-full flex items-start gap-3 p-2.5 rounded-xl text-left transition-all focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${
                               isCurrent
                                 ? "bg-[#111833] text-[#EAF0FF] border border-white/15 shadow-sm"
-                                : "hover:bg-white/5 text-slate-300 hover:text-white"
+                                : "hover:bg-white/5 text-slate-300 hover:text-white border border-transparent"
                             }`}
                           >
                             <div
-                              className={`p-1.5 rounded-lg ${
+                              className={`p-1.5 rounded-lg shrink-0 ${
                                 isCurrent
                                   ? "bg-amber-500/20 text-[#E8B04B]"
                                   : "bg-white/5 text-slate-400"
@@ -419,9 +485,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="text-xs font-medium font-sans flex items-center justify-between">
-                                <span>{item.label}</span>
+                                <span className="truncate">{item.label}</span>
                                 {isCurrent && (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#E8B04B] animate-pulse" />
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#E8B04B] animate-pulse shrink-0 ml-1.5" />
                                 )}
                               </div>
                               <p className="text-[10px] text-slate-400 truncate mt-0.5">
@@ -439,163 +505,262 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Command Palette Trigger + Status Cluster + Actions + Profile */}
-        <div className="flex items-center space-x-2.5">
-          {/* Quick Command Palette Button */}
+        {/* Command Palette + Status Cluster + Actions + Profile */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+          {/* Priority 4: Quick Command Palette Trigger (Full on wide, Icon button on medium) */}
           {onOpenCommandPalette && (
-            <button
-              onClick={onOpenCommandPalette}
-              title="Quick Finder (Ctrl/Cmd+K)"
-              className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B1020] border border-white/10 hover:border-white/20 text-slate-400 hover:text-slate-200 text-xs font-mono transition-colors"
-            >
-              <Search className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Search...</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-white/5 text-[10px] text-slate-400 border border-white/10">
-                ⌘K
-              </kbd>
-            </button>
+            <>
+              {/* Full button on >= 1280px */}
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                title="Quick Finder (Ctrl+K)"
+                aria-label="Search flags and routes (Ctrl+K)"
+                className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0B1020] border border-white/10 hover:border-white/20 text-slate-400 hover:text-slate-200 text-xs font-mono whitespace-nowrap shrink-0 transition-colors focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+              >
+                <Search className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <span>Search...</span>
+                <kbd className="px-1.5 py-0.5 rounded bg-white/5 text-[10px] text-slate-400 border border-white/10 shrink-0">
+                  Ctrl+K
+                </kbd>
+              </button>
+
+              {/* Icon-only button on 640px - 1279px */}
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                title="Quick Finder (Ctrl+K)"
+                aria-label="Search flags and routes (Ctrl+K)"
+                className="hidden sm:flex xl:hidden items-center justify-center p-2 rounded-xl bg-[#0B1020] border border-white/10 hover:border-white/20 text-slate-400 hover:text-cyan-400 shrink-0 transition-colors focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+              >
+                <Search className="w-4 h-4 text-cyan-400" />
+              </button>
+            </>
           )}
 
-          {/* Persistent Live Status Cluster */}
-          <div className="hidden xl:flex items-center space-x-1.5 text-[11px] font-mono">
+          {/* Priority 3: Status Cluster (Strict single-line nowrap, gracefully collapses labels on compact) */}
+          {/* Full labels on >= 1440px */}
+          <div className="hidden 2xl:flex items-center gap-1.5 text-[11px] font-mono shrink-0">
             <span
               title="Connected to Flagsmith OSS Backend"
-              className="px-2.5 py-1 rounded-lg bg-[#0B1020] border border-white/8 text-slate-300 flex items-center space-x-1.5"
+              className="px-2.5 py-1 rounded-lg bg-[#0B1020] border border-white/8 text-slate-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
               <span>Flagsmith</span>
             </span>
 
             <span
-              title="Cryptographic Chain Invariant"
-              className="px-2.5 py-1 rounded-lg bg-[#0B1020] border border-white/8 text-slate-300 flex items-center space-x-1.5"
+              title="Cryptographic SHA-256 Ledger Chain Valid"
+              className="px-2.5 py-1 rounded-lg bg-[#0B1020] border border-white/8 text-slate-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
               <span>Ledger Valid</span>
             </span>
 
             {selfFlagsMeta.stale ? (
               <span
                 title={selfFlagsMeta.last_error || "Self-flag sync is stale"}
-                className="px-2.5 py-1 rounded-lg bg-amber-950/60 border border-amber-800 text-amber-300 flex items-center space-x-1"
+                className="px-2.5 py-1 rounded-lg bg-amber-950/60 border border-amber-800 text-amber-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span>Self-Flags Stale</span>
               </span>
             ) : (
               <span
-                title="Flagsmith Self-Flags Active"
-                className="px-2.5 py-1 rounded-lg bg-[#0B1020] border border-white/8 text-slate-300"
+                title={`Flagsmith Self-Flags Active (Last Sync: ${formattedTime})`}
+                className="px-2.5 py-1 rounded-lg bg-[#0B1020] border border-white/8 text-slate-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                Self-Flags:{" "}
-                <strong className="text-emerald-400">
-                  {selfFlagsMeta.last_sync_at
-                    ? new Date(selfFlagsMeta.last_sync_at).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : "Active"}
-                </strong>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                <span>Self-Flags:</span>
+                <strong className="text-emerald-400 font-semibold">{formattedTime}</strong>
               </span>
             )}
           </div>
 
-          {/* Action Service Hero Button */}
+          {/* Compact Status Badges on 1024px - 1439px: Dot icons with rich tooltips */}
+          <div className="hidden lg:flex 2xl:hidden items-center gap-1.5 px-2 py-1 rounded-lg bg-[#0B1020] border border-white/8 text-[11px] font-mono shrink-0 whitespace-nowrap">
+            <span
+              title="Connected to Flagsmith OSS Backend"
+              className="flex items-center gap-1 text-slate-300 shrink-0 cursor-help"
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="hidden xl:inline text-[10px]">Flagsmith</span>
+            </span>
+            <span className="text-slate-600">•</span>
+            <span
+              title="Cryptographic SHA-256 Ledger Chain Invariant Valid"
+              className="flex items-center gap-1 text-slate-300 shrink-0 cursor-help"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+              <span className="hidden xl:inline text-[10px]">Ledger</span>
+            </span>
+            <span className="text-slate-600">•</span>
+            <span
+              title={`Self-Flags Sync: ${formattedTime}`}
+              className="flex items-center gap-1 text-emerald-400 font-semibold text-[10px] shrink-0 cursor-help"
+            >
+              <span className="hidden xl:inline text-slate-400 font-normal">Self:</span>
+              <span>{formattedTime}</span>
+            </span>
+          </div>
+
+          {/* Action Service Hero Button (Never wraps, prominent across desktop & tablet) */}
           <button
+            type="button"
             id="btn-action-service"
             onClick={onOpenActionDrawer}
-            className="px-3 py-1.5 bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 hover:from-amber-400 hover:to-pink-400 text-white text-xs font-medium rounded-xl shadow-lg shadow-orange-950/50 transition-all flex items-center space-x-1.5 cursor-pointer"
+            className="px-2.5 sm:px-3 py-1.5 bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 hover:from-amber-400 hover:to-pink-400 text-white text-xs font-medium rounded-xl shadow-lg shadow-orange-950/50 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
           >
-            <Shield className="w-3.5 h-3.5" />
+            <Shield className="w-3.5 h-3.5 shrink-0" />
             <span className="font-sans">Action Service</span>
           </button>
 
-          {/* Sync Trigger */}
+          {/* Sync Trigger Button */}
           <button
+            type="button"
             onClick={handleSync}
             disabled={syncing}
             title="Poll Flagsmith API for latest flag snapshots"
-            className="p-2 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/8 text-slate-300 transition-colors"
+            aria-label="Poll Flagsmith API for latest flag snapshots"
+            className="p-2 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/8 text-slate-300 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin text-cyan-400" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${syncing ? "animate-spin text-cyan-400" : ""}`} />
           </button>
 
-          {/* Glossary */}
+          {/* Glossary / Docs Button */}
           <button
+            type="button"
             onClick={onOpenGlossary}
             title="Open Flagsmith & FlagAtlas Glossary"
-            className="p-2 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/8 text-slate-300 transition-colors hidden sm:block"
+            aria-label="Open Flagsmith & FlagAtlas Glossary"
+            className="p-2 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/8 text-slate-300 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none hidden sm:block"
           >
-            <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
+            <BookOpen className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
           </button>
 
           {/* User Profile & Logout (Never cut off) */}
           {user && (
-            <div className="flex items-center space-x-2 pl-2 border-l border-white/10 shrink-0">
-              <span className="text-xs font-mono text-slate-300 px-2 py-1 rounded-lg bg-[#0B1020] border border-white/8">
+            <div className="flex items-center gap-1 sm:gap-1.5 pl-1.5 sm:pl-2 border-l border-white/10 shrink-0">
+              <span className="text-xs font-mono text-slate-300 px-2 py-1 rounded-lg bg-[#0B1020] border border-white/8 whitespace-nowrap truncate max-w-[80px] sm:max-w-[120px]">
                 {user.username}
               </span>
               <button
+                type="button"
                 onClick={onLogout}
                 title="Logout"
-                className="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 transition-colors"
+                aria-label="Logout"
+                className="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:outline-none"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-4 h-4 shrink-0" />
               </button>
             </div>
           )}
 
-          {/* Mobile Hamburger */}
+          {/* Mobile Hamburger Toggle */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl bg-[#0B1020] lg:hidden text-slate-300 border border-white/8"
-            aria-label="Toggle mobile navigation"
+            className="p-2 rounded-xl bg-[#0B1020] lg:hidden text-slate-300 border border-white/8 shrink-0 focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none"
+            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Persistent Streamlined Secondary Strip: Active Group Items & Playwright Selectors */}
-      <div className="border-t border-white/5 bg-[#06080F]/60 overflow-x-auto scrollbar-none px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between">
-        <div className="flex items-center space-x-1 min-w-max">
-          {groups
-            .flatMap((g) => g.items)
-            .filter(isItemEnabled)
-            .map((item) => {
-              const ItemIcon = item.icon;
-              const isActive = activeTab === item.id;
+      {/* Persistent Secondary Strip: Horizontally Scrollable Page Tabs with Edge Fade Masks & Auto-Scroll */}
+      <div className="relative border-t border-white/5 bg-[#06080F]/70 w-full overflow-hidden">
+        {/* Left Fade Mask (visible when scrolled right) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-[#06080F] to-transparent z-10 transition-opacity duration-200 ${
+            canScrollLeft ? "opacity-100" : "opacity-0"
+          }`}
+        />
 
-              return (
-                <button
-                  key={item.id}
-                  id={`nav-tab-${item.id}`}
-                  onClick={() => onSelectTab(item.id)}
-                  className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-mono transition-all ${
-                    isActive
-                      ? "bg-[#111833] text-[#E8B04B] border border-amber-500/30 shadow-sm"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent"
-                  }`}
-                >
-                  <ItemIcon
-                    className={`w-3 h-3 ${isActive ? "text-[#E8B04B]" : "text-slate-500"}`}
-                  />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-        </div>
-        <div className="hidden xl:flex items-center space-x-2 text-[10px] font-mono text-slate-500 shrink-0 pl-4">
-          <span>LAT 45.17N</span>
-          <span>•</span>
-          <span>LNG 122.28W</span>
+        {/* Right Fade Mask (visible when scrollable right) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#06080F] to-transparent z-10 transition-opacity duration-200 ${
+            canScrollRight ? "opacity-100" : "opacity-0"
+          }`}
+        />
+
+        <div className="w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-6 flex items-center justify-between min-w-0">
+          {/* Scrollable Tabs Track */}
+          <div
+            ref={tabsContainerRef}
+            onScroll={checkScrollBounds}
+            className="flex-1 overflow-x-auto scrollbar-none py-1.5 flex items-center gap-1 min-w-0 scroll-smooth snap-x snap-mandatory"
+            style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+            role="tablist"
+            aria-label="Secondary Page Navigation"
+          >
+            {groups
+              .flatMap((g) => g.items)
+              .filter(isItemEnabled)
+              .map((item) => {
+                const ItemIcon = item.icon;
+                const isActive = activeTab === item.id;
+
+                return (
+                  <button
+                    key={item.id}
+                    ref={isActive ? activeTabRef : undefined}
+                    role="tab"
+                    aria-selected={isActive}
+                    id={`nav-tab-${item.id}`}
+                    onClick={() => onSelectTab(item.id)}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono whitespace-nowrap shrink-0 snap-start transition-all focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:outline-none ${
+                      isActive
+                        ? "bg-[#111833] text-[#E8B04B] border border-amber-500/30 shadow-sm"
+                        : "text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent"
+                    }`}
+                  >
+                    <ItemIcon
+                      className={`w-3 h-3 shrink-0 ${
+                        isActive ? "text-[#E8B04B]" : "text-slate-500"
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+          </div>
+
+          {/* Priority 1 Collapse: LAT/LNG readout collapses first on screens < 1536px */}
+          <div className="hidden 2xl:flex items-center gap-2 text-[10px] font-mono text-slate-500 shrink-0 pl-4 border-l border-white/5 select-none">
+            <span>LAT 45.17N</span>
+            <span>•</span>
+            <span>LNG 122.28W</span>
+          </div>
         </div>
       </div>
 
-      {/* Mobile Drawer (Accessible full-screen overlay) */}
+      {/* Accessible Mobile Drawer Overlay */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 top-16 bg-[#06080F]/95 backdrop-blur-2xl z-50 p-6 overflow-y-auto lg:hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation Drawer"
+          className="fixed inset-0 top-16 bg-[#06080F]/98 backdrop-blur-2xl z-50 p-4 sm:p-6 overflow-y-auto lg:hidden animate-in fade-in-0 duration-200"
+        >
+          {/* Mobile Quick Status Header */}
+          <div className="mb-6 p-3 rounded-2xl bg-[#0B1020] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-slate-300">Flagsmith Connected</span>
+            </div>
+            <div className="flex items-center gap-2 text-slate-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+              <span>Ledger Valid</span>
+            </div>
+            <div className="text-emerald-400">
+              Self-Flags: {formattedTime}
+            </div>
+          </div>
+
           <div className="space-y-6">
             {groups.map((group) => (
               <div key={group.id} className="space-y-2">
@@ -614,16 +779,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                           onSelectTab(item.id);
                           setMobileMenuOpen(false);
                         }}
-                        className={`flex items-center gap-3 p-3 rounded-xl border text-left ${
+                        className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
                           isCurrent
                             ? "bg-[#111833] text-[#E8B04B] border-amber-500/30"
-                            : "bg-[#0B1020] text-slate-300 border-white/5"
+                            : "bg-[#0B1020] text-slate-300 border-white/5 hover:border-white/10 hover:bg-white/5"
                         }`}
                       >
-                        <ItemIcon className="w-4 h-4" />
-                        <div>
-                          <div className="text-sm font-medium">{item.label}</div>
-                          <div className="text-xs text-slate-400">{item.desc}</div>
+                        <div className={`p-2 rounded-lg shrink-0 ${isCurrent ? "bg-amber-500/20 text-[#E8B04B]" : "bg-white/5 text-slate-400"}`}>
+                          <ItemIcon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium truncate">{item.label}</div>
+                          <div className="text-xs text-slate-400 truncate mt-0.5">{item.desc}</div>
                         </div>
                       </button>
                     );
