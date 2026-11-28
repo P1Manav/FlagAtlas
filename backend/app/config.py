@@ -122,7 +122,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security(self) -> Settings:
-        is_dev = self.flagatlas_env.lower() in ("dev", "development")
+        is_dev = self.flagatlas_env.lower() in ("dev", "development", "test", "testing")
 
         if self.flagatlas_cookie_secure is None:
             self.flagatlas_cookie_secure = not is_dev
@@ -131,7 +131,7 @@ class Settings(BaseSettings):
         jwt_sec = (self.flagatlas_jwt_secret or "").strip()
         if not jwt_sec or jwt_sec in INSECURE_JWT_PLACEHOLDERS:
             if is_dev:
-                # Generate a secure per-run secret in development mode
+                # Generate a secure per-run secret in development/test mode
                 self.flagatlas_jwt_secret = secrets.token_hex(32)
             else:
                 raise ValueError(
@@ -146,32 +146,32 @@ class Settings(BaseSettings):
         if not has_hash:
             if not plain_pwd or plain_pwd in INSECURE_PASSWORD_PLACEHOLDERS:
                 if is_dev:
-                    # In dev mode with placeholder/missing password, generate a secure random password,
-                    # persist it to the git-ignored .env file, and print it once.
+                    # In dev/test mode with placeholder/missing password, generate a secure random password
                     dev_pwd = secrets.token_urlsafe(18)
                     self.flagatlas_admin_password = dev_pwd
                     self.flagatlas_admin_password_hash = bcrypt.hashpw(
                         dev_pwd.encode("utf-8"), bcrypt.gensalt(rounds=4)
                     ).decode("utf-8")
-                    try:
-                        if ENV_FILE.exists():
-                            lines = ENV_FILE.read_text(encoding="utf-8").splitlines()
-                            updated = False
-                            new_lines = []
-                            for line in lines:
-                                if line.strip().startswith("FLAGATLAS_ADMIN_PASSWORD="):
+                    if self.flagatlas_env.lower() in ("dev", "development"):
+                        try:
+                            if ENV_FILE.exists():
+                                lines = ENV_FILE.read_text(encoding="utf-8").splitlines()
+                                updated = False
+                                new_lines = []
+                                for line in lines:
+                                    if line.strip().startswith("FLAGATLAS_ADMIN_PASSWORD="):
+                                        new_lines.append(f"FLAGATLAS_ADMIN_PASSWORD={dev_pwd}")
+                                        updated = True
+                                    else:
+                                        new_lines.append(line)
+                                if not updated:
                                     new_lines.append(f"FLAGATLAS_ADMIN_PASSWORD={dev_pwd}")
-                                    updated = True
-                                else:
-                                    new_lines.append(line)
-                            if not updated:
-                                new_lines.append(f"FLAGATLAS_ADMIN_PASSWORD={dev_pwd}")
-                            ENV_FILE.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
-                        else:
-                            ENV_FILE.write_text(f"FLAGATLAS_ADMIN_PASSWORD={dev_pwd}\n", encoding="utf-8")
-                        print(f"[SECURITY] Generated dev admin password and saved to .env: {dev_pwd}")
-                    except Exception:
-                        pass
+                                ENV_FILE.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+                            else:
+                                ENV_FILE.write_text(f"FLAGATLAS_ADMIN_PASSWORD={dev_pwd}\n", encoding="utf-8")
+                            print(f"[SECURITY] Generated dev admin password and saved to .env: {dev_pwd}")
+                        except Exception:
+                            pass
                 else:
                     raise ValueError(
                         "Security Startup Failure: FLAGATLAS_ADMIN_PASSWORD_HASH must be configured with a bcrypt hash. "

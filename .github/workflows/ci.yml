@@ -3,10 +3,12 @@ name: CI/CD Pipeline
 on:
   push:
     branches:
+      - master
       - main
       - 'polish/**'
   pull_request:
     branches:
+      - master
       - main
       - 'polish/**'
 
@@ -73,6 +75,8 @@ jobs:
         env:
           FLAGATLAS_ENV: test
           PYTHONPATH: backend:demo-shop
+          FLAGATLAS_JWT_SECRET: ci-test-jwt-secret-secure-32-characters-minimum
+          FLAGATLAS_ADMIN_PASSWORD_HASH: $2b$04$4a0izUKOFAxTe.vLecMrZ.Z8PtX9m0Lo4Taz02PNYY5OpTdQUWzoq
         run: |
           python -m pytest backend/tests demo-shop/tests -v
 
