@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { ExperimentGuardResponse, ExperimentItem, ExperimentFinding } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
+import { GlassPanel, MonoLabel } from '../ui'
 import {
   FlaskConical,
   AlertTriangle,
@@ -43,7 +44,6 @@ export const ExperimentGuard: React.FC = () => {
     setActionLoading(finding.flag_name)
     setActionSuccess(null)
     try {
-      // Create remediation preview via Action Service
       const res = await api.previewAction({
         flag_name: finding.flag_name,
         environment: finding.environment.toLowerCase(),
@@ -62,26 +62,26 @@ export const ExperimentGuard: React.FC = () => {
   const getSeverityBadge = (sev: string) => {
     switch (sev) {
       case 'CRITICAL':
-        return 'bg-rose-950 text-rose-300 border-rose-800'
+        return 'bg-rose-500/20 text-rose-300 border-rose-500/40'
       case 'HIGH':
-        return 'bg-amber-950 text-amber-300 border-amber-800'
+        return 'bg-orange-500/20 text-orange-300 border-orange-500/40'
       case 'MEDIUM':
-        return 'bg-yellow-950 text-yellow-300 border-yellow-800'
+        return 'bg-amber-500/20 text-amber-300 border-amber-500/40'
       default:
-        return 'bg-slate-800 text-slate-300 border-slate-700'
+        return 'bg-white/5 text-slate-300 border-white/10'
     }
   }
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'healthy':
-        return 'bg-emerald-950 text-emerald-300 border-emerald-800'
+        return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
       case 'misconfigured':
-        return 'bg-rose-950 text-rose-300 border-rose-800'
+        return 'bg-rose-500/20 text-rose-300 border-rose-500/40'
       case 'at_risk':
-        return 'bg-amber-950 text-amber-300 border-amber-800'
+        return 'bg-amber-500/20 text-amber-300 border-amber-500/40'
       default:
-        return 'bg-slate-800 text-slate-300 border-slate-700'
+        return 'bg-white/5 text-slate-300 border-white/10'
     }
   }
 
@@ -92,11 +92,14 @@ export const ExperimentGuard: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center space-x-2">
-            <FlaskConical className="w-6 h-6 text-cyan-400" />
+          <div className="flex items-center gap-2">
+            <MonoLabel text="MULTIVARIATE ALLOCATIONS" coordinate="EXP-008 / SPLIT-GUARD" accent />
+          </div>
+          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+            <FlaskConical className="w-7 h-7 text-cyan-400" />
             <span>Experiment Guard (Multivariate Safety & Split Audit)</span>
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-slate-400 font-sans mt-1">
             Deterministic security & allocation auditing for Flagsmith multivariate flags, variant leakage, and audience privacy.
           </p>
         </div>
@@ -105,7 +108,7 @@ export const ExperimentGuard: React.FC = () => {
           <select
             value={selectedEnv}
             onChange={(e) => setSelectedEnv(e.target.value)}
-            className="bg-slate-900 border border-slate-800 rounded px-3 py-1.5 text-xs text-slate-300 font-medium focus:outline-none focus:border-cyan-500"
+            className="bg-[#0B1020] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-200 font-mono font-medium focus:outline-none focus:border-cyan-500"
           >
             <option value="all">All Environments</option>
             <option value="production">Production</option>
@@ -117,7 +120,7 @@ export const ExperimentGuard: React.FC = () => {
 
           <button
             onClick={loadExperiments}
-            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
+            className="px-3.5 py-1.5 bg-[#0B1020] hover:bg-[#111833] text-[#EAF0FF] text-xs font-mono font-semibold rounded-xl border border-white/10 flex items-center space-x-2 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Refresh Experiments</span>
@@ -126,67 +129,67 @@ export const ExperimentGuard: React.FC = () => {
       </div>
 
       {actionSuccess && (
-        <div className="p-3 bg-emerald-950/80 border border-emerald-800 rounded-lg text-emerald-300 text-xs flex items-center justify-between">
+        <GlassPanel className="p-3 border-emerald-500/40 bg-emerald-950/30 text-emerald-300 text-xs flex items-center justify-between font-mono">
           <span>{actionSuccess}</span>
           <button onClick={() => setActionSuccess(null)} className="text-emerald-400 hover:text-emerald-200 font-bold ml-2">
             &times;
           </button>
-        </div>
+        </GlassPanel>
       )}
 
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow">
-          <div className="text-xs text-slate-400 font-semibold uppercase">Total Experiments</div>
-          <div className="text-2xl font-bold text-white mt-1">{data?.summary.total_experiments ?? 0}</div>
-          <div className="text-[11px] text-slate-500 mt-1">Audited multivariate flags</div>
-        </div>
+        <GlassPanel className="p-4">
+          <div className="text-xs text-slate-400 font-mono font-semibold uppercase">Total Experiments</div>
+          <div className="text-2xl font-serif font-bold text-white mt-1">{data?.summary.total_experiments ?? 0}</div>
+          <div className="text-[11px] text-slate-500 font-mono mt-1">Audited multivariate flags</div>
+        </GlassPanel>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow">
-          <div className="text-xs text-rose-400 font-semibold uppercase">Misconfigured Weights</div>
-          <div className="text-2xl font-bold text-rose-300 mt-1">{data?.summary.misconfigured_weights_count ?? 0}</div>
-          <div className="text-[11px] text-slate-500 mt-1">Allocation sum != 100%</div>
-        </div>
+        <GlassPanel className="p-4 border-rose-500/20">
+          <div className="text-xs text-rose-400 font-mono font-semibold uppercase">Misconfigured Weights</div>
+          <div className="text-2xl font-serif font-bold text-rose-300 mt-1">{data?.summary.misconfigured_weights_count ?? 0}</div>
+          <div className="text-[11px] text-slate-500 font-mono mt-1">Allocation sum != 100%</div>
+        </GlassPanel>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow">
-          <div className="text-xs text-amber-400 font-semibold uppercase">At-Risk Experiments</div>
-          <div className="text-2xl font-bold text-amber-300 mt-1">{data?.summary.at_risk_count ?? 0}</div>
-          <div className="text-[11px] text-slate-500 mt-1">High/Critical security findings</div>
-        </div>
+        <GlassPanel className="p-4 border-amber-500/20">
+          <div className="text-xs text-amber-400 font-mono font-semibold uppercase">At-Risk Experiments</div>
+          <div className="text-2xl font-serif font-bold text-amber-300 mt-1">{data?.summary.at_risk_count ?? 0}</div>
+          <div className="text-[11px] text-slate-500 font-mono mt-1">High/Critical security findings</div>
+        </GlassPanel>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow">
-          <div className="text-xs text-cyan-400 font-semibold uppercase">Active Violations</div>
-          <div className="text-2xl font-bold text-cyan-300 mt-1">{data?.summary.total_findings ?? 0}</div>
-          <div className="text-[11px] text-slate-500 mt-1">5 deterministic rules evaluated</div>
-        </div>
+        <GlassPanel className="p-4 border-cyan-500/20">
+          <div className="text-xs text-cyan-400 font-mono font-semibold uppercase">Active Violations</div>
+          <div className="text-2xl font-serif font-bold text-cyan-300 mt-1">{data?.summary.total_findings ?? 0}</div>
+          <div className="text-[11px] text-slate-500 font-mono mt-1">5 deterministic rules evaluated</div>
+        </GlassPanel>
       </div>
 
       {/* Visual Variant Splits DAG / Stacked Bars */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 p-5 shadow-xl space-y-4">
-        <h2 className="text-sm font-semibold text-slate-200 uppercase tracking-wider flex items-center space-x-1.5">
+      <GlassPanel className="p-5 space-y-4">
+        <h2 className="text-xs font-mono font-bold text-slate-200 uppercase tracking-wider flex items-center space-x-1.5">
           <Layers className="w-4 h-4 text-cyan-400" />
           <span>Multivariate Percentage Split Allocations</span>
         </h2>
 
         {data?.experiments && data.experiments.length > 0 ? (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {data.experiments.map((exp) => (
               <div
                 key={`${exp.flag_name}-${exp.environment}`}
-                className="bg-slate-950 p-4 rounded-lg border border-slate-800 space-y-3"
+                className="bg-[#06080F] p-4 rounded-xl border border-white/8 space-y-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
                     <div className="flex items-center space-x-2">
                       <span className="font-mono font-bold text-white text-sm">{exp.flag_name}</span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${getStatusBadge(exp.status)}`}>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase border ${getStatusBadge(exp.status)}`}>
                         {exp.status}
                       </span>
-                      <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded uppercase font-mono">
+                      <span className="text-[10px] bg-white/5 text-slate-300 px-1.5 py-0.5 rounded uppercase font-mono">
                         {exp.environment}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-400 mt-0.5">
+                    <div className="text-xs text-slate-400 font-mono mt-0.5">
                       Total Allocation: <strong className={exp.total_weight !== 100 ? 'text-rose-400' : 'text-emerald-400'}>{exp.total_weight}%</strong>
                       {exp.total_weight !== 100 && ' (Misconfigured Allocation)'}
                     </div>
@@ -194,7 +197,7 @@ export const ExperimentGuard: React.FC = () => {
 
                   <div className="flex items-center space-x-1">
                     {exp.tags.map((t) => (
-                      <span key={t} className="text-[9px] px-1.5 py-0.5 bg-slate-900 text-slate-400 rounded border border-slate-800">
+                      <span key={t} className="text-[9px] px-1.5 py-0.5 bg-white/5 text-slate-400 rounded border border-white/10 font-mono">
                         {t}
                       </span>
                     ))}
@@ -202,12 +205,12 @@ export const ExperimentGuard: React.FC = () => {
                 </div>
 
                 {/* Horizontal Stacked Bar */}
-                <div className="h-6 w-full bg-slate-900 rounded-lg overflow-hidden flex border border-slate-800">
+                <div className="h-6 w-full bg-[#0B1020] rounded-lg overflow-hidden flex border border-white/10">
                   {/* Control variant */}
                   {exp.control_percentage > 0 && (
                     <div
                       style={{ width: `${Math.min(100, exp.control_percentage)}%`, backgroundColor: '#334155' }}
-                      className="h-full flex items-center justify-center text-[10px] font-bold text-slate-200 truncate px-1 transition-all"
+                      className="h-full flex items-center justify-center text-[10px] font-mono font-bold text-slate-200 truncate px-1 transition-all"
                       title={`Control: ${exp.control_percentage}% (${exp.control_value})`}
                     >
                       Ctrl {exp.control_percentage}%
@@ -222,7 +225,7 @@ export const ExperimentGuard: React.FC = () => {
                         width: `${Math.min(100, v.percentage)}%`,
                         backgroundColor: variantColors[idx % variantColors.length],
                       }}
-                      className="h-full flex items-center justify-center text-[10px] font-bold text-slate-950 truncate px-1 transition-all"
+                      className="h-full flex items-center justify-center text-[10px] font-mono font-bold text-slate-950 truncate px-1 transition-all"
                       title={`Variant ${idx + 1}: ${v.percentage}% (${v.value})`}
                     >
                       V{idx + 1} {v.percentage}%
@@ -253,15 +256,15 @@ export const ExperimentGuard: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="p-8 text-center text-slate-500 text-xs">
+          <div className="p-8 text-center text-slate-500 text-xs font-mono">
             No active multivariate experiments discovered in this environment.
           </div>
         )}
-      </div>
+      </GlassPanel>
 
       {/* Findings & Remediation Table */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 p-5 shadow-xl space-y-4">
-        <h2 className="text-sm font-semibold text-rose-400 uppercase tracking-wider flex items-center space-x-1.5">
+      <GlassPanel className="p-5 space-y-4">
+        <h2 className="text-xs font-mono font-bold text-rose-400 uppercase tracking-wider flex items-center space-x-1.5">
           <ShieldAlert className="w-4 h-4" />
           <span>Security & Governance Findings ({data?.findings.length ?? 0})</span>
         </h2>
@@ -269,7 +272,7 @@ export const ExperimentGuard: React.FC = () => {
         {data?.findings && data.findings.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase text-[10px]">
+              <thead className="bg-[#06080F] text-slate-400 border-b border-white/10 uppercase text-[10px]">
                 <tr>
                   <th className="p-3">Severity</th>
                   <th className="p-3">Rule</th>
@@ -279,9 +282,9 @@ export const ExperimentGuard: React.FC = () => {
                   <th className="p-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-white/5">
                 {data.findings.map((f, idx) => (
-                  <tr key={idx} className="hover:bg-slate-800/40 transition">
+                  <tr key={idx} className="hover:bg-white/5 transition">
                     <td className="p-3">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${getSeverityBadge(f.severity)}`}>
                         {f.severity}
@@ -289,7 +292,7 @@ export const ExperimentGuard: React.FC = () => {
                     </td>
                     <td className="p-3 font-semibold text-white">
                       <div>{f.title}</div>
-                      <div className="text-[10px] text-slate-500">{f.rule_id}</div>
+                      <div className="text-[10px] text-slate-500 font-mono">{f.rule_id}</div>
                     </td>
                     <td className="p-3">
                       <div className="text-cyan-300 font-bold">{f.flag_name}</div>
@@ -305,7 +308,7 @@ export const ExperimentGuard: React.FC = () => {
                       <button
                         onClick={() => handleRemediate(f)}
                         disabled={actionLoading === f.flag_name}
-                        className="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded font-sans font-semibold text-[11px] transition shadow flex items-center space-x-1 ml-auto"
+                        className="px-2.5 py-1 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white rounded-lg font-mono font-semibold text-[11px] transition shadow flex items-center space-x-1 ml-auto"
                       >
                         {actionLoading === f.flag_name ? (
                           <RefreshCw className="w-3 h-3 animate-spin" />
@@ -321,12 +324,12 @@ export const ExperimentGuard: React.FC = () => {
             </table>
           </div>
         ) : (
-          <div className="p-6 bg-emerald-950/20 border border-emerald-900 rounded-lg text-emerald-300 text-xs flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4" />
+          <div className="p-6 bg-emerald-950/20 border border-emerald-900/40 rounded-xl text-emerald-300 text-xs flex items-center space-x-2 font-mono">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             <span>Zero multivariate governance or security findings detected across all experiments.</span>
           </div>
         )}
-      </div>
+      </GlassPanel>
     </div>
   )
 }

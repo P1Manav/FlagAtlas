@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { api } from '../api/client'
 import type { ActionPreviewRequest, ActionPreviewResponse } from '../types'
+import { GlassPanel, RiskBadge, MonoLabel, CodeRef } from '../ui'
 import {
   X,
   AlertTriangle,
@@ -12,6 +13,7 @@ import {
   Layers,
   Terminal,
   Clock,
+  Compass,
 } from 'lucide-react'
 
 interface ActionDrawerProps {
@@ -133,39 +135,46 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-sm flex justify-end">
-      <div className="w-full max-w-xl bg-slate-900 border-l border-slate-800 text-slate-100 p-6 flex flex-col h-full shadow-2xl">
+    <div className="fixed inset-0 z-50 overflow-hidden bg-black/75 backdrop-blur-md flex justify-end animate-fade-in">
+      <div className="w-full max-w-xl bg-[#0B1020]/95 backdrop-blur-xl border-l border-white/10 text-[#EAF0FF] p-6 flex flex-col h-full shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-          <div className="flex items-center space-x-2">
-            <ShieldAlert className="w-6 h-6 text-cyan-400" />
-            <h2 className="text-xl font-bold tracking-tight">Flagsmith Action Service</h2>
+        <div className="flex items-center justify-between pb-4 border-b border-white/10">
+          <div className="flex items-center space-x-2.5">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center">
+              <Compass className="w-5 h-5 text-cyan-400" />
+            </div>
+            <div>
+              <MonoLabel text="MUTATION GATEWAY" coordinate="SVC-001 / FLAGS-OUT" accent />
+              <h2 className="text-lg font-serif font-bold text-[#EAF0FF] tracking-tight">
+                Flagsmith Action Service
+              </h2>
+            </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-md text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Progress Stepper */}
-        <div className="flex items-center justify-between my-4 px-2 py-2.5 bg-slate-950 rounded-lg border border-slate-800 text-xs">
+        <div className="flex items-center justify-between my-4 px-3 py-2.5 bg-[#06080F]/90 rounded-xl border border-white/8 text-xs font-mono">
           <div
             className={`flex items-center space-x-1.5 ${
               step === 'preview' ? 'text-cyan-400 font-bold' : 'text-slate-400'
             }`}
           >
-            <span className="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center">1</span>
+            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${step === 'preview' ? 'bg-cyan-500/20 border border-cyan-500/40 text-cyan-300' : 'bg-white/5 border border-white/10 text-slate-400'}`}>1</span>
             <span>Preview Diff</span>
           </div>
           <ArrowRight className="w-3.5 h-3.5 text-slate-600" />
           <div
             className={`flex items-center space-x-1.5 ${
-              step === 'approved' ? 'text-amber-400 font-bold' : 'text-slate-400'
+              step === 'approved' ? 'text-[#E8B04B] font-bold' : 'text-slate-400'
             }`}
           >
-            <span className="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center">2</span>
+            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${step === 'approved' ? 'bg-[#E8B04B]/20 border border-[#E8B04B]/40 text-[#E8B04B]' : 'bg-white/5 border border-white/10 text-slate-400'}`}>2</span>
             <span>Approve Hash</span>
           </div>
           <ArrowRight className="w-3.5 h-3.5 text-slate-600" />
@@ -174,14 +183,14 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
               step === 'applied' ? 'text-emerald-400 font-bold' : 'text-slate-400'
             }`}
           >
-            <span className="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center">3</span>
+            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${step === 'applied' ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300' : 'bg-white/5 border border-white/10 text-slate-400'}`}>3</span>
             <span>Apply & Verify</span>
           </div>
         </div>
 
         {/* Error message */}
         {error && (
-          <div className="mb-4 p-3 bg-rose-950/80 border border-rose-800 rounded-lg text-rose-200 text-xs flex items-start space-x-2">
+          <div className="mb-4 p-3 bg-rose-950/60 border border-rose-800/80 rounded-xl text-rose-200 text-xs flex items-start space-x-2.5">
             <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Action Failed</p>
@@ -195,23 +204,27 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
           {!previewData ? (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Feature Flag Name</label>
+                <label className="block text-xs font-mono font-medium text-slate-400 mb-1.5 uppercase">
+                  Target Flag Name
+                </label>
                 <input
                   type="text"
                   value={flagName}
                   onChange={(e) => setFlagName(e.target.value)}
                   placeholder="e.g. payment_auth_required"
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-md text-sm text-slate-100 focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 bg-[#06080F] border border-white/10 rounded-xl text-sm font-mono text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Environment</label>
+                  <label className="block text-xs font-mono font-medium text-slate-400 mb-1.5 uppercase">
+                    Target Environment
+                  </label>
                   <select
                     value={environment}
                     onChange={(e) => setEnvironment(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-md text-sm text-slate-100 focus:outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 bg-[#06080F] border border-white/10 rounded-xl text-sm font-mono text-white focus:outline-none focus:border-cyan-500"
                   >
                     <option value="development">development</option>
                     <option value="staging">staging</option>
@@ -220,13 +233,15 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Target Enabled State</label>
+                  <label className="block text-xs font-mono font-medium text-slate-400 mb-1.5 uppercase">
+                    Target Enabled State
+                  </label>
                   <div className="flex items-center h-10 space-x-3">
                     <button
                       type="button"
                       onClick={() => setEnabled(!enabled)}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        enabled ? 'bg-cyan-600' : 'bg-slate-700'
+                        enabled ? 'bg-cyan-600' : 'bg-slate-800 border border-white/10'
                       }`}
                     >
                       <span
@@ -235,7 +250,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                         }`}
                       />
                     </button>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    <span className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-300">
                       {enabled ? 'ENABLED' : 'DISABLED'}
                     </span>
                   </div>
@@ -243,20 +258,22 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Audit Reason</label>
+                <label className="block text-xs font-mono font-medium text-slate-400 mb-1.5 uppercase">
+                  Audit Reason (Ledger Requirement)
+                </label>
                 <textarea
                   rows={2}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Required audit reason for hash-chained ledger..."
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-md text-sm text-slate-100 focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 bg-[#06080F] border border-white/10 rounded-xl text-sm font-sans text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
 
               <button
                 onClick={() => handleGeneratePreview()}
                 disabled={loading || !flagName}
-                className="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-medium rounded-md text-sm transition flex items-center justify-center space-x-2"
+                className="w-full py-2.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 text-white font-medium rounded-xl text-xs font-mono uppercase tracking-wider transition flex items-center justify-center space-x-2 shadow-lg shadow-cyan-900/20"
               >
                 <Terminal className="w-4 h-4" />
                 <span>{loading ? 'Analyzing Diff...' : 'Generate Action Preview'}</span>
@@ -265,19 +282,19 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
           ) : (
             <div className="space-y-4">
               {/* Diff summary box */}
-              <div className="p-4 bg-slate-950 rounded-lg border border-slate-800 space-y-3">
+              <GlassPanel className="p-4 border-white/10 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  <span className="text-xs font-mono font-semibold text-slate-400 uppercase tracking-wider">
                     Target Flag
                   </span>
-                  <span className="text-xs font-mono font-bold text-cyan-400 px-2 py-0.5 bg-cyan-950/60 rounded border border-cyan-800">
+                  <span className="text-xs font-mono font-bold text-cyan-400 px-2.5 py-0.5 bg-cyan-950/60 rounded-lg border border-cyan-800/80">
                     {previewData.flag_name} ({previewData.environment})
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-2 bg-slate-900 rounded border border-slate-800">
-                    <span className="text-slate-500 block mb-1">Current State</span>
+                <div className="grid grid-cols-2 gap-3 text-xs font-mono">
+                  <div className="p-2.5 bg-[#06080F] rounded-lg border border-white/5">
+                    <span className="text-slate-500 block mb-1 text-[10px] uppercase">Current State</span>
                     <span
                       className={`font-semibold ${
                         previewData.current_state?.enabled ? 'text-emerald-400' : 'text-slate-400'
@@ -286,8 +303,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                       {previewData.current_state?.enabled ? 'ENABLED' : 'DISABLED'}
                     </span>
                   </div>
-                  <div className="p-2 bg-slate-900 rounded border border-slate-800">
-                    <span className="text-slate-500 block mb-1">Target State</span>
+                  <div className="p-2.5 bg-[#06080F] rounded-lg border border-white/5">
+                    <span className="text-slate-500 block mb-1 text-[10px] uppercase">Target State</span>
                     <span
                       className={`font-semibold ${
                         previewData.target_state?.enabled ? 'text-emerald-400' : 'text-slate-400'
@@ -301,38 +318,38 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                 {/* Diff Hash Display */}
                 <div>
                   <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                    <span className="flex items-center space-x-1">
-                      <Key className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="flex items-center space-x-1 font-mono text-[11px]">
+                      <Key className="w-3.5 h-3.5 text-[#E8B04B]" />
                       <span>Cryptographic Diff Hash</span>
                     </span>
-                    <span className="text-[10px] text-slate-500">SHA-256 bound</span>
+                    <span className="text-[10px] font-mono text-[#E8B04B]/70">SHA-256 bound</span>
                   </div>
-                  <div className="p-2 bg-slate-900/90 rounded border border-slate-800 font-mono text-[11px] text-amber-300 break-all select-all">
+                  <div className="p-2.5 bg-[#06080F] rounded-lg border border-amber-500/20 font-mono text-[11px] text-[#E8B04B] break-all select-all">
                     {previewData.diff_hash}
                   </div>
                 </div>
 
                 {/* Migration Check Box */}
                 <div
-                  className={`p-3 rounded border text-xs ${
+                  className={`p-3 rounded-xl border text-xs ${
                     previewData.migration_check?.status === 'pass'
-                      ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300'
+                      ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300'
                       : previewData.migration_check?.status === 'block'
-                      ? 'bg-rose-950/50 border-rose-800 text-rose-300'
-                      : 'bg-amber-950/40 border-amber-800 text-amber-300'
+                      ? 'bg-rose-950/50 border-rose-800/60 text-rose-300'
+                      : 'bg-amber-950/40 border-amber-800/60 text-amber-300'
                   }`}
                 >
-                  <div className="flex items-center space-x-1.5 font-semibold mb-1">
+                  <div className="flex items-center space-x-1.5 font-semibold font-mono mb-1">
                     <Layers className="w-3.5 h-3.5" />
                     <span>Database Migration Gatekeeper: {previewData.migration_check?.status.toUpperCase()}</span>
                   </div>
-                  <p className="text-[11px] opacity-90">{previewData.migration_check?.message}</p>
+                  <p className="text-[11px] opacity-90 font-sans">{previewData.migration_check?.message}</p>
                 </div>
-              </div>
+              </GlassPanel>
 
               {/* Step: Applied View */}
               {step === 'applied' && applyResult && (
-                <div className="p-4 bg-emerald-950/50 border border-emerald-800 rounded-lg text-emerald-200 space-y-2">
+                <div className="p-4 bg-emerald-950/40 border border-emerald-800/60 rounded-xl text-emerald-200 space-y-2.5">
                   <div className="flex items-center space-x-2 font-semibold text-sm">
                     <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                     <span>Applied & Cryptographically Verified</span>
@@ -340,14 +357,15 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                   <p className="text-xs text-emerald-300">
                     Live Flagsmith state verified against target specification. Written to immutable SQLite hash-chained ledger.
                   </p>
-                  <div className="text-xs font-mono bg-slate-950/80 p-2 rounded border border-emerald-900/50">
-                    Ledger Sequence: #{applyResult.ledger_seq}
+                  <div className="text-xs font-mono bg-[#06080F] p-2.5 rounded-lg border border-emerald-900/50 flex items-center justify-between">
+                    <span>Ledger Sequence:</span>
+                    <span className="font-bold text-white">#{applyResult.ledger_seq}</span>
                   </div>
                   {applyResult.undo_token && (
                     <button
                       onClick={handleUndo}
                       disabled={loading}
-                      className="mt-2 w-full py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold rounded border border-amber-600/40 flex items-center justify-center space-x-1.5 transition"
+                      className="mt-2 w-full py-2 bg-white/5 hover:bg-white/10 text-[#E8B04B] text-xs font-mono font-semibold rounded-lg border border-[#E8B04B]/40 flex items-center justify-center space-x-1.5 transition"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Undo This Change (Safe Drift Check)</span>
@@ -361,13 +379,13 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
 
         {/* Footer Actions */}
         {previewData && (
-          <div className="pt-4 border-t border-slate-800 flex items-center justify-between space-x-3">
+          <div className="pt-4 border-t border-white/10 flex items-center justify-between space-x-3">
             <button
               onClick={() => {
                 setPreviewData(null)
                 setStep('preview')
               }}
-              className="px-3 py-2 text-xs text-slate-400 hover:text-slate-200 transition"
+              className="px-3 py-2 text-xs font-mono text-slate-400 hover:text-slate-200 transition"
             >
               Reset
             </button>
@@ -377,7 +395,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                 <button
                   onClick={handleApprove}
                   disabled={loading || previewData.migration_check?.status === 'block'}
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white font-medium rounded-md text-xs transition flex items-center space-x-1.5"
+                  className="px-4 py-2 bg-[#E8B04B] hover:bg-[#d49e3d] disabled:opacity-50 text-black font-mono font-bold rounded-xl text-xs transition flex items-center space-x-1.5 shadow-md shadow-[#E8B04B]/20"
                 >
                   <Key className="w-3.5 h-3.5" />
                   <span>{loading ? 'Approving...' : 'Approve Diff Hash'}</span>
@@ -388,7 +406,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                 <button
                   onClick={handleApply}
                   disabled={loading}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-md text-xs transition flex items-center space-x-1.5"
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-mono font-bold rounded-xl text-xs transition flex items-center space-x-1.5 shadow-md shadow-emerald-900/30"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{loading ? 'Applying to Flagsmith...' : 'Apply & Verify Live'}</span>
@@ -398,7 +416,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
               {step === 'applied' && (
                 <button
                   onClick={onClose}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-medium rounded-md text-xs transition"
+                  className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white font-mono rounded-xl text-xs transition"
                 >
                   Close
                 </button>

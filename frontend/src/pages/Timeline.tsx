@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { LedgerEntry, LedgerVerifyResult } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
+import { GlassPanel, Stat, MonoLabel, StatusPill, EmptyState } from '../ui'
 import {
   Layers,
   ShieldCheck,
@@ -16,6 +17,9 @@ import {
   CheckCircle2,
   RefreshCw,
   Sliders,
+  Link as LinkIcon,
+  Check,
+  AlertTriangle,
 } from 'lucide-react'
 
 export const Timeline: React.FC = () => {
@@ -28,7 +32,7 @@ export const Timeline: React.FC = () => {
   // Animated Playback state
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [playbackSpeed, setPlaybackSpeed] = useState(1500) // ms
+  const [playbackSpeed, setPlaybackSpeed] = useState(1200) // ms
 
   const loadTimeline = async () => {
     setLoading(true)
@@ -37,8 +41,9 @@ export const Timeline: React.FC = () => {
         limit: 100,
         env: envFilter === 'all' ? undefined : envFilter,
       })
-      setEntries(res.entries || [])
-      setCurrentIndex(Math.max(0, (res.entries || []).length - 1))
+      const list = res.entries || []
+      setEntries(list)
+      setCurrentIndex(Math.max(0, list.length - 1))
     } catch (err: any) {
       console.error('Failed to load timeline:', err)
     } finally {
@@ -81,253 +86,249 @@ export const Timeline: React.FC = () => {
 
   const currentEntry = entries[currentIndex]
 
+  const getEventBadge = (eventType: string) => {
+    const ev = eventType.toUpperCase()
+    if (ev.includes('REVERT')) {
+      return 'bg-amber-500/10 text-[#E8B04B] border-amber-500/30'
+    }
+    if (ev.includes('APPLY') || ev.includes('ACTION')) {
+      return 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
+    }
+    if (ev.includes('CREATE')) {
+      return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+    }
+    if (ev.includes('DELETE') || ev.includes('REMOVE')) {
+      return 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+    }
+    return 'bg-slate-800 text-slate-300 border-slate-700'
+  }
+
   return (
     <div className="space-y-6">
       {/* Header & Verification Hero Banner */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center space-x-2">
-            <Layers className="w-6 h-6 text-cyan-400" />
+          <div className="flex items-center gap-2">
+            <MonoLabel text="IMMUTABLE LEDGER" coordinate="LEDGER-004 / SHA-256" accent />
+          </div>
+          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+            <Layers className="w-7 h-7 text-amber-400" />
             <span>Cryptographic Change Timeline</span>
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Immutable SHA-256 hash-chained ledger of all Flagsmith state changes and policy enforcements.
+          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+            Tamper-evident SHA-256 hash-chained ledger capturing every Flagsmith webhook, collector poll, and Action Service write.
           </p>
         </div>
 
-        {/* Verify Ledger Chain Buttons & Help */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Big Verify Action & Controls */}
+        <div className="flex flex-wrap items-center gap-2.5">
           <PageHelpButton tabId="timeline" />
-          <button
-            onClick={() => handleVerifyLedger('tamper_copy')}
-            disabled={verifying}
-            title="Verify the Scenario 8 tampered DB copy (.runtime/flagatlas_tamper_copy.db)"
-            className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold text-xs rounded-lg border border-amber-700/60 transition flex items-center space-x-1.5"
-          >
-            <ShieldAlert className="w-4 h-4" />
-            <span>Verify Tamper Copy</span>
-          </button>
           <button
             onClick={() => handleVerifyLedger('live')}
             disabled={verifying}
-            className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-xs rounded-lg shadow-lg shadow-emerald-950 transition flex items-center space-x-2"
+            className="px-4 py-2 bg-gradient-to-r from-cyan-600 via-indigo-600 to-amber-500 hover:from-cyan-500 hover:to-amber-400 text-white font-mono font-medium text-xs rounded-xl shadow-lg shadow-cyan-950/50 flex items-center space-x-2 transition-all cursor-pointer"
           >
             <ShieldCheck className={`w-4 h-4 ${verifying ? 'animate-spin' : ''}`} />
-            <span>{verifying ? 'Verifying Hashes...' : 'Verify Ledger Chain'}</span>
+            <span>{verifying ? 'Auditing Digests...' : 'Verify Ledger Chain'}</span>
           </button>
         </div>
       </div>
 
-      {/* Verification Result Callout */}
+      {/* Verification Result Banner */}
       {verifyResult && (
-        <div
-          className={`p-4 rounded-xl border ${
+        <GlassPanel
+          className={`p-4 border transition-all ${
             verifyResult.valid
-              ? 'bg-emerald-950/40 border-emerald-800 text-emerald-200'
-              : 'bg-rose-950/50 border-rose-800 text-rose-200'
+              ? 'border-emerald-500/30 bg-emerald-500/5'
+              : 'border-rose-500/40 bg-rose-500/10'
           }`}
         >
-          <div className="flex items-center space-x-2 font-bold text-sm mb-1">
-            {verifyResult.valid ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-            ) : (
-              <ShieldAlert className="w-5 h-5 text-rose-400" />
-            )}
-            <span>
-              {verifyResult.valid
-                ? 'Cryptographic Chain Integrity Verified (SHA-256 Valid)'
-                : 'Ledger Tamper Detected!'}
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center space-x-3">
+              {verifyResult.valid ? (
+                <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+              ) : (
+                <div className="p-2 rounded-xl bg-rose-500/20 text-rose-400">
+                  <ShieldAlert className="w-5 h-5 animate-pulse" />
+                </div>
+              )}
+              <div>
+                <h4 className="text-sm font-serif font-bold text-[#EAF0FF]">
+                  {verifyResult.valid
+                    ? 'Cryptographic Chain Verified Intact'
+                    : 'Cryptographic Chain Tamper Detected!'}
+                </h4>
+                <p className="text-xs font-mono text-slate-400 mt-0.5">
+                  Verified {verifyResult.total_entries ?? entries.length} sequential blocks. Root hash: {verifyResult.head_hash?.substring(0, 16)}...
+                </p>
+              </div>
+            </div>
+            <span
+              className={`px-3 py-1 rounded-lg text-xs font-mono font-bold border ${
+                verifyResult.valid
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                  : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+              }`}
+            >
+              {verifyResult.valid ? 'VALIDATED' : 'INTEGRITY BREACH'}
             </span>
           </div>
-          <p className="text-xs opacity-90">{verifyResult.message}</p>
-          <div className="mt-2 grid grid-cols-1 md:grid-cols-3 gap-2 text-xs font-mono bg-slate-950/60 p-2.5 rounded border border-emerald-900/40">
-            <div>
-              <span className="text-slate-500 block text-[10px]">TOTAL ENTRIES</span>
-              <span className="text-white font-bold">{verifyResult.total_entries} blocks</span>
-            </div>
-            <div className="truncate">
-              <span className="text-slate-500 block text-[10px]">GENESIS HASH</span>
-              <span className="text-cyan-300">{verifyResult.genesis_hash.substring(0, 16)}...</span>
-            </div>
-            <div className="truncate">
-              <span className="text-slate-500 block text-[10px]">HEAD HASH</span>
-              <span className="text-amber-300">{verifyResult.head_hash.substring(0, 16)}...</span>
-            </div>
-          </div>
-        </div>
+        </GlassPanel>
       )}
 
-      {/* Interactive Playback Control Bar */}
-      <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          {/* Controls: Prev, Play/Pause, Next */}
-          <div className="flex items-center space-x-2">
+      {/* Horizontal Scrubber & Playback Console */}
+      <GlassPanel className="p-6 border-white/8 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center space-x-3">
             <button
-              onClick={() => {
-                setIsPlaying(false)
-                setCurrentIndex(0)
-              }}
-              title="Reset to Genesis"
-              className="p-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+              onClick={() => setIsPlaying(!isPlaying)}
+              className="p-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white shadow-lg shadow-amber-950/40 transition-all cursor-pointer"
+              title={isPlaying ? 'Pause Playback' : 'Play Timeline'}
             >
-              <RotateCcw className="w-4 h-4" />
+              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
             </button>
             <button
-              onClick={() => {
-                setIsPlaying(false)
-                setCurrentIndex((prev) => Math.max(0, prev - 1))
-              }}
-              title="Step Backward"
-              className="p-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+              onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
+              disabled={currentIndex <= 0}
+              className="p-2.5 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
             >
               <SkipBack className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setIsPlaying(!isPlaying)}
-              className="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs flex items-center space-x-1.5 transition shadow"
-            >
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-              <span>{isPlaying ? 'Pause' : 'Play Timeline'}</span>
-            </button>
-            <button
-              onClick={() => {
-                setIsPlaying(false)
-                setCurrentIndex((prev) => Math.min(entries.length - 1, prev + 1))
-              }}
-              title="Step Forward"
-              className="p-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
+              onClick={() => setCurrentIndex((prev) => Math.min(entries.length - 1, prev + 1))}
+              disabled={currentIndex >= entries.length - 1}
+              className="p-2.5 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
             >
               <SkipForward className="w-4 h-4" />
             </button>
-          </div>
+            <button
+              onClick={() => setCurrentIndex(0)}
+              className="p-2.5 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/10 text-slate-300 transition-colors"
+              title="Reset to Genesis Block"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
 
-          {/* Current Event Counter */}
-          <div className="text-xs font-mono text-slate-400">
-            Event <strong className="text-cyan-400">{currentIndex + 1}</strong> of{' '}
-            <strong className="text-white">{entries.length}</strong>
+            <span className="text-xs font-mono text-[#E8B04B] font-semibold pl-2">
+              Block #{currentEntry?.seq ?? 0} of {entries.length}
+            </span>
           </div>
 
           {/* Environment Filter */}
-          <div className="flex items-center space-x-2">
-            <select
-              value={envFilter}
-              onChange={(e) => setEnvFilter(e.target.value)}
-              className="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-md text-xs text-slate-100 focus:outline-none focus:border-cyan-500"
-            >
-              <option value="all">All Environments</option>
-              <option value="development">development</option>
-              <option value="staging">staging</option>
-              <option value="production">production</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Scrub Bar Slider */}
-        {entries.length > 0 && (
-          <div className="pt-2">
-            <input
-              type="range"
-              min={0}
-              max={entries.length - 1}
-              value={currentIndex}
-              onChange={(e) => {
-                setIsPlaying(false)
-                setCurrentIndex(Number(e.target.value))
-              }}
-              className="w-full accent-cyan-500 bg-slate-950 cursor-pointer h-2 rounded-lg"
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Hero Focused Event Box */}
-      {currentEntry && (
-        <div className="bg-slate-900 border-2 border-cyan-800/80 rounded-xl p-5 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 bg-cyan-600 text-white font-mono font-bold text-xs px-3 py-1 rounded-bl-lg">
-            SEQUENCE #{currentEntry.seq}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <div className="flex items-center space-x-2 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
-                  {currentEntry.environment}
-                </span>
-                <span className="text-xs font-mono text-slate-400">
-                  {new Date(currentEntry.timestamp).toLocaleString()}
-                </span>
-              </div>
-              <h3 className="text-xl font-bold font-mono text-white mb-1">
-                {currentEntry.flag_name}
-              </h3>
-              <div className="text-sm text-cyan-300 font-semibold mb-2">
-                Action: {currentEntry.event_type}
-              </div>
-              <div className="text-xs text-slate-400">
-                Actor: <span className="font-mono text-slate-200">@{currentEntry.actor}</span>
-              </div>
-            </div>
-
-            {/* Cryptographic Linkage Info */}
-            <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-xs space-y-2">
-              <div>
-                <span className="text-slate-500 block text-[10px]">PREVIOUS BLOCK HASH (prev_hash)</span>
-                <span className="text-slate-400 break-all">{currentEntry.prev_hash}</span>
-              </div>
-              <div>
-                <span className="text-slate-500 block text-[10px]">ENTRY CRYPTO HASH (entry_hash)</span>
-                <span className="text-emerald-400 break-all font-semibold">{currentEntry.entry_hash}</span>
-              </div>
-              {currentEntry.details && (
-                <div>
-                  <span className="text-slate-500 block text-[10px]">AUDIT PAYLOAD / DETAILS</span>
-                  <pre className="text-[11px] text-amber-200/90 overflow-x-auto bg-slate-900 p-1.5 rounded mt-0.5">
-                    {JSON.stringify(currentEntry.details, null, 2)}
-                  </pre>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Timeline Event History List */}
-      <div className="bg-slate-900 rounded-xl border border-slate-800 p-4">
-        <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-3">
-          Chronological Event Log
-        </h3>
-        <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-          {entries.map((entry, idx) => {
-            const isSelected = idx === currentIndex
-            return (
-              <div
-                key={entry.seq}
-                onClick={() => {
-                  setIsPlaying(false)
-                  setCurrentIndex(idx)
-                }}
-                className={`p-3 rounded-lg border transition cursor-pointer font-mono text-xs flex items-center justify-between ${
-                  isSelected
-                    ? 'bg-slate-800 border-cyan-500 text-white shadow'
-                    : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:border-slate-700'
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080F] border border-white/10 text-xs font-mono">
+            {['all', 'development', 'staging', 'production'].map((env) => (
+              <button
+                key={env}
+                onClick={() => setEnvFilter(env)}
+                className={`px-2.5 py-1 rounded-lg capitalize transition-colors ${
+                  envFilter === env
+                    ? 'bg-[#111833] text-[#E8B04B] border border-amber-500/30'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
-                <div className="flex items-center space-x-3">
-                  <span className="text-cyan-400 font-bold">#{entry.seq}</span>
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-900 border border-slate-700 uppercase">
-                    {entry.environment}
-                  </span>
-                  <span className="text-white font-semibold">{entry.flag_name}</span>
-                  <span className="text-slate-400">{entry.event_type}</span>
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  {new Date(entry.timestamp).toLocaleTimeString()}
-                </div>
-              </div>
-            )
-          })}
+                {env}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+
+        {/* Scrubber Range Slider */}
+        <div className="pt-2">
+          <input
+            type="range"
+            min={0}
+            max={Math.max(0, entries.length - 1)}
+            value={currentIndex}
+            onChange={(e) => setCurrentIndex(Number(e.target.value))}
+            className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-[#E8B04B]"
+          />
+          <div className="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+            <span>GENESIS (Seq #1)</span>
+            <span>HEAD BLOCK (Seq #{entries.length})</span>
+          </div>
+        </div>
+
+        {/* Selected Block Inspection Card */}
+        {currentEntry && (
+          <div className="p-4 rounded-xl bg-[#06080F]/90 border border-white/10 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
+            <div>
+              <span className="text-slate-500 text-[10px] uppercase block">Event Type & Flag</span>
+              <div className="flex items-center gap-2 mt-1">
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getEventBadge(currentEntry.event_type)}`}>
+                  {currentEntry.event_type}
+                </span>
+                <span className="text-[#EAF0FF] font-semibold truncate">{currentEntry.flag_name}</span>
+              </div>
+            </div>
+            <div>
+              <span className="text-slate-500 text-[10px] uppercase block">Actor & Timestamp</span>
+              <div className="text-slate-300 mt-1 truncate">
+                {currentEntry.actor || 'system'} • {new Date(currentEntry.timestamp).toLocaleTimeString()}
+              </div>
+            </div>
+            <div>
+              <span className="text-slate-500 text-[10px] uppercase block">SHA-256 Digest</span>
+              <div className="text-cyan-300 mt-1 truncate" title={currentEntry.entry_hash}>
+                {currentEntry.entry_hash?.substring(0, 20)}...
+              </div>
+            </div>
+          </div>
+        )}
+      </GlassPanel>
+
+      {/* Vertical Cryptochain Event List */}
+      <GlassPanel className="p-6 border-white/8 space-y-4">
+        <h3 className="text-sm font-mono text-[#8FA0C4] uppercase tracking-wider font-semibold">
+          Sequential Ledger Stream
+        </h3>
+
+        {entries.length === 0 ? (
+          <EmptyState
+            title="Ledger is empty"
+            description="Perform flag actions in Flagsmith to populate hash chain."
+            icon="clock"
+          />
+        ) : (
+          <div className="space-y-3">
+            {entries.slice(-20).reverse().map((entry, idx) => {
+              const isSelected = entry.seq === currentEntry?.seq
+              return (
+                <div
+                  key={entry.entry_hash || entry.seq}
+                  onClick={() => setCurrentIndex(entries.findIndex((e) => e.seq === entry.seq))}
+                  className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#111833] border-amber-500/40 shadow-lg shadow-amber-950/20'
+                      : 'bg-[#06080F]/60 border-white/5 hover:border-white/15'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
+                    <div className="flex items-center space-x-2.5">
+                      <span className="px-2 py-0.5 rounded bg-white/5 text-slate-400 border border-white/5 text-[10px]">
+                        #{entry.seq}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getEventBadge(entry.event_type)}`}>
+                        {entry.event_type}
+                      </span>
+                      <span className="text-[#EAF0FF] font-semibold">{entry.flag_name}</span>
+                    </div>
+
+                    <div className="flex items-center space-x-3 text-slate-400 text-[11px]">
+                      <span>env: {entry.environment}</span>
+                      <span>actor: {entry.actor}</span>
+                      <span className="text-cyan-400 font-mono text-[10px] truncate max-w-[120px]">
+                        {entry.entry_hash?.substring(0, 12)}...
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </GlassPanel>
     </div>
   )
 }
