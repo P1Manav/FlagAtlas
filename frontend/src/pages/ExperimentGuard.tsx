@@ -108,7 +108,7 @@ export const ExperimentGuard: React.FC = () => {
           <select
             value={selectedEnv}
             onChange={(e) => setSelectedEnv(e.target.value)}
-            className="bg-[#0B1020] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-200 font-mono font-medium focus:outline-none focus:border-cyan-500"
+            className="bg-[#1F044D] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-200 font-mono font-medium focus:outline-none focus:border-cyan-500"
           >
             <option value="all">All Environments</option>
             <option value="production">Production</option>
@@ -120,7 +120,7 @@ export const ExperimentGuard: React.FC = () => {
 
           <button
             onClick={loadExperiments}
-            className="px-3.5 py-1.5 bg-[#0B1020] hover:bg-[#111833] text-[#EAF0FF] text-xs font-mono font-semibold rounded-xl border border-white/10 flex items-center space-x-2 transition"
+            className="px-3.5 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] text-[#EAF0FF] text-xs font-mono font-semibold rounded-xl border border-white/10 flex items-center space-x-2 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Refresh Experiments</span>
@@ -176,7 +176,7 @@ export const ExperimentGuard: React.FC = () => {
             {data.experiments.map((exp) => (
               <div
                 key={`${exp.flag_name}-${exp.environment}`}
-                className="bg-[#06080F] p-4 rounded-xl border border-white/8 space-y-3"
+                className="bg-[#130031] p-4 rounded-xl border border-white/8 space-y-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <div>
@@ -205,7 +205,7 @@ export const ExperimentGuard: React.FC = () => {
                 </div>
 
                 {/* Horizontal Stacked Bar */}
-                <div className="h-6 w-full bg-[#0B1020] rounded-lg overflow-hidden flex border border-white/10">
+                <div className="h-6 w-full bg-[#1F044D] rounded-lg overflow-hidden flex border border-white/10">
                   {/* Control variant */}
                   {exp.control_percentage > 0 && (
                     <div
@@ -272,7 +272,7 @@ export const ExperimentGuard: React.FC = () => {
         {data?.findings && data.findings.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-mono">
-              <thead className="bg-[#06080F] text-slate-400 border-b border-white/10 uppercase text-[10px]">
+              <thead className="bg-[#130031] text-slate-400 border-b border-white/10 uppercase text-[10px]">
                 <tr>
                   <th className="p-3">Severity</th>
                   <th className="p-3">Rule</th>

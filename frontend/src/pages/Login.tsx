@@ -29,30 +29,30 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
   }
 
   return (
-    <div className="min-h-screen bg-[#06080F] bg-graticule flex items-center justify-center p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-[#130031] bg-graticule flex items-center justify-center p-4 sm:p-6 lg:p-8">
       {/* Ambient Radial Highlights */}
-      <div className="fixed top-1/4 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="fixed bottom-1/4 right-1/4 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="fixed top-1/4 left-1/4 w-96 h-96 bg-[#CCFFFF]/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="fixed bottom-1/4 right-1/4 w-96 h-96 bg-[#3E0C9E]/30 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl glass-panel-elevated border border-white/10 overflow-hidden shadow-2xl relative z-10">
+      <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl glass-panel-elevated border border-[#CCFFFF]/30 overflow-hidden shadow-2xl relative z-10">
         {/* Left Side: Brand & Spatial Cartography Narrative */}
-        <div className="lg:col-span-6 p-8 sm:p-12 bg-gradient-to-br from-[#0B1020] via-[#111833] to-[#06080F] border-b lg:border-b-0 lg:border-r border-white/8 flex flex-col justify-between space-y-8">
+        <div className="lg:col-span-6 p-8 sm:p-12 bg-gradient-to-br from-[#1F044D] via-[#2E0973] to-[#130031] border-b lg:border-b-0 lg:border-r border-white/8 flex flex-col justify-between space-y-8">
           <div>
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-amber-500 p-[1px] shadow-lg shadow-cyan-950/50">
-                <div className="w-full h-full bg-[#06080F] rounded-[11px] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#FFFFFF] via-[#CCFFFF] to-[#80FFFF] p-[1px] shadow-lg shadow-[#CCFFFF]/20">
+                <div className="w-full h-full bg-[#130031] rounded-[11px] flex items-center justify-center">
                   <img src="/3d-icons/compass.svg" alt="" className="w-6 h-6 object-contain" />
                 </div>
               </div>
               <div>
-                <h1 className="text-xl font-serif font-bold text-[#EAF0FF]">FlagAtlas</h1>
-                <span className="text-[10px] font-mono text-[#E8B04B]">CONTROL PLANE V6</span>
+                <h1 className="text-xl font-serif font-bold text-[#F8FAFC]">FlagAtlas</h1>
+                <span className="text-[10px] font-mono text-[#CCFFFF]">CONTROL PLANE V6</span>
               </div>
             </div>
 
-            <h2 className="text-3xl font-serif text-[#EAF0FF] font-medium leading-tight">
+            <h2 className="text-3xl font-serif text-[#F8FAFC] font-medium leading-tight">
               Every flag, <br />
-              <span className="italic text-[#E8B04B]">cryptographically charted.</span>
+              <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-[#FFFFFF] via-[#CCFFFF] to-[#80FFFF]">cryptographically charted.</span>
             </h2>
             <p className="mt-3 text-xs font-mono text-[#8FA0C4] leading-relaxed">
               Continuous runtime security, automated detect-and-revert enforcement, and tamper-evident SHA-256 ledger chains for self-hosted Flagsmith.
@@ -65,21 +65,21 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
               <span>Immutable hash-chained action ledger</span>
             </div>
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#CCFFFF] shrink-0" />
               <span>AST code scanner & route gate verification</span>
             </div>
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#E8B04B] shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-[#F59E0B] shrink-0" />
               <span>100% offline local AI agent (Ollama)</span>
             </div>
           </div>
         </div>
 
         {/* Right Side: Authentication Form */}
-        <div className="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-center bg-[#06080F]/60">
+        <div className="lg:col-span-6 p-8 sm:p-12 flex flex-col justify-center bg-[#130031]/80">
           <div className="mb-6">
             <MonoLabel text="PERIMETER ACCESS GATE" coordinate="AUTH-000 / BCRYPT" accent />
-            <h3 className="text-2xl font-serif font-bold text-[#EAF0FF] mt-1">Operator Sign In</h3>
+            <h3 className="text-2xl font-serif font-bold text-[#F8FAFC] mt-1">Operator Sign In</h3>
             <p className="text-xs font-mono text-slate-400 mt-1">
               Enter authorized administrator credentials.
             </p>
@@ -105,7 +105,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 text-xs font-mono bg-[#0B1020] border border-white/10 rounded-xl text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-cyan-400/50"
+                  className="w-full pl-9 pr-3 py-2.5 text-xs font-mono bg-[#1F044D] border border-white/10 rounded-xl text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-[#CCFFFF]"
                   placeholder="Enter username"
                   autoFocus
                 />
@@ -124,7 +124,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 text-xs font-mono bg-[#0B1020] border border-white/10 rounded-xl text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-cyan-400/50"
+                  className="w-full pl-9 pr-3 py-2.5 text-xs font-mono bg-[#1F044D] border border-white/10 rounded-xl text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-[#CCFFFF]"
                   placeholder="Enter password"
                 />
               </div>
@@ -136,7 +136,7 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 hover:from-amber-400 hover:to-pink-400 text-white font-mono text-xs font-semibold rounded-xl shadow-lg shadow-orange-950/40 transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+              className="btn-3d-action w-full py-3 text-[#0A001F] font-mono text-xs font-bold rounded-xl shadow-xl transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
             >
               {loading ? (
                 <span>Verifying Hash...</span>

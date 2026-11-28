@@ -51,13 +51,13 @@ def sanitize_id(raw_id: str) -> str:
 def _get_mermaid_style_classes() -> list[str]:
     """Return consistent classDef declarations matching FlagAtlas design tokens."""
     return [
-        "classDef active fill:#0B1020,stroke:#22C55E,stroke-width:1.5px,color:#EAF0FF;",
-        "classDef blocked fill:#0B1020,stroke:#F59E0B,stroke-width:1.5px,color:#EAF0FF;",
-        "classDef unreachable fill:#0B1020,stroke:#64748B,stroke-width:1px,color:#94A3B8,stroke-dasharray: 4 4;",
-        "classDef vulnerable fill:#1E0D1B,stroke:#EC4899,stroke-width:2.5px,color:#F472B6;",
-        "classDef critical fill:#1E0A0A,stroke:#EF4444,stroke-width:2px,color:#FCA5A5;",
-        "classDef ownerless fill:#1E1B4B,stroke:#F97316,stroke-width:1.5px,color:#FED7AA;",
-        "classDef clusterNode fill:#06080F,stroke:#38BDF8,stroke-width:1px,color:#8FA0C4;",
+        "classDef active fill:#1F044D,stroke:#22C55E,stroke-width:1.8px,color:#F8FAFC;",
+        "classDef blocked fill:#1F044D,stroke:#F59E0B,stroke-width:1.8px,color:#F8FAFC;",
+        "classDef unreachable fill:#1F044D,stroke:#64748B,stroke-width:1px,color:#94A3B8,stroke-dasharray: 4 4;",
+        "classDef vulnerable fill:#2E0973,stroke:#EF4444,stroke-width:2.5px,color:#FCA5A5;",
+        "classDef critical fill:#2E0973,stroke:#EF4444,stroke-width:2px,color:#FCA5A5;",
+        "classDef ownerless fill:#2E0973,stroke:#FFB686,stroke-width:1.8px,color:#FED7AA;",
+        "classDef clusterNode fill:#130031,stroke:#CCFFFF,stroke-width:1.2px,color:#CCFFFF;",
     ]
 
 
@@ -452,9 +452,21 @@ def generate_constellation_mermaid() -> dict[str, Any]:
             }
         lines.append("    end")
 
-    # Inter-cluster policy relationships
-    if "cluster_Payments" in [sanitize_id(f"cluster_{t}") for t in clusters]:
+    # Inter-cluster architecture relationships for balanced 2D topology
+    cluster_names = [sanitize_id(f"cluster_{t}") for t in clusters]
+    if "cluster_Security" in cluster_names and "cluster_Payments" in cluster_names:
+        lines.append("    cluster_Security -.->|\"guards\"| cluster_Payments")
+    if "cluster_Payments" in cluster_names and "cluster_General" in cluster_names:
         lines.append("    cluster_Payments -.->|\"strict approval policy\"| cluster_General")
+    elif "cluster_Payments" in cluster_names and len(cluster_names) > 1:
+        other = next(c for c in cluster_names if c != "cluster_Payments")
+        lines.append(f"    cluster_Payments -.->|\"strict approval policy\"| {other}")
+    if "cluster_Ops" in cluster_names and "cluster_General" in cluster_names:
+        lines.append("    cluster_Ops -.->|\"observability\"| cluster_General")
+    if "cluster_Migration" in cluster_names and "cluster_Legacy" in cluster_names:
+        lines.append("    cluster_Migration -.->|\"deprecates\"| cluster_Legacy")
+    if "cluster_Experimentation" in cluster_names and "cluster_Ui" in cluster_names:
+        lines.append("    cluster_Experimentation -.->|\"a/b variants\"| cluster_Ui")
 
     for nid, cls in node_classes.items():
         lines.append(f"    class {nid} {cls};")

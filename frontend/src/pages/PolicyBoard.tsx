@@ -87,7 +87,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           <PageHelpButton tabId="policies" />
           <button
             onClick={loadPolicies}
-            className="px-3.5 py-1.5 bg-[#0B1020] hover:bg-[#111833] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
+            className="px-3.5 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Re-evaluate</span>
@@ -119,7 +119,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           </div>
 
           {kanban.open.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#06080F]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
+            <div className="p-6 rounded-2xl bg-[#130031]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
               No open breaches.
             </div>
           ) : (
@@ -158,7 +158,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           </div>
 
           {kanban.autoReverted.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#06080F]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
+            <div className="p-6 rounded-2xl bg-[#130031]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
               No auto-reverted flags.
             </div>
           ) : (
@@ -192,7 +192,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           </div>
 
           {kanban.loopGuarded.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#06080F]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
+            <div className="p-6 rounded-2xl bg-[#130031]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
               Flapping loop guard idle.
             </div>
           ) : (

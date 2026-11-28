@@ -68,16 +68,16 @@ const HeroGlobeCanvas: React.FC<{ reducedMotion?: boolean }> = ({ reducedMotion 
     // 1. Inner Wireframe Graticule Globe
     const sphereGeo = new THREE.SphereGeometry(75, 28, 28)
     const sphereMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0xccffff,
       wireframe: true,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.22,
     })
     const wireSphere = new THREE.Mesh(sphereGeo, sphereMat)
     globeGroup.add(wireSphere)
 
-    // 2. Brass Latitude / Longitude Equator & Meridian Rings
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xe8b04b, transparent: true, opacity: 0.5 })
+    // 2. Latitude / Longitude Equator & Meridian Rings
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x99ffff, transparent: true, opacity: 0.50 })
     const equatorGeo = new THREE.TorusGeometry(75.5, 0.6, 8, 64)
     const equator = new THREE.Mesh(equatorGeo, ringMat)
     equator.rotation.x = Math.PI / 2
@@ -87,14 +87,14 @@ const HeroGlobeCanvas: React.FC<{ reducedMotion?: boolean }> = ({ reducedMotion 
     const meridian = new THREE.Mesh(meridianGeo, ringMat)
     globeGroup.add(meridian)
 
-    // 3. Orbiting Cartographic Constellation Points
+    // 3. Orbiting Cartographic Constellation Points (Palette-aligned)
     const nodeCount = 42
     const nodeGeo = new THREE.SphereGeometry(1.6, 12, 12)
     const nodeMats = [
-      new THREE.MeshBasicMaterial({ color: 0x22c55e }), // Emerald
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), // Cyan
-      new THREE.MeshBasicMaterial({ color: 0xe8b04b }), // Brass
-      new THREE.MeshBasicMaterial({ color: 0xec4899 }), // Magenta
+      new THREE.MeshBasicMaterial({ color: 0x22c55e }), // Emerald Good
+      new THREE.MeshBasicMaterial({ color: 0xccffff }), // Radiant Ice Cyan
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b }), // Amber Warning
+      new THREE.MeshBasicMaterial({ color: 0x80ffff }), // Electric Aqua
     ]
 
     for (let i = 0; i < nodeCount; i++) {
@@ -239,22 +239,22 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
       {/* =========================================================================
           HERO SECTION: Cinematic 3D Globe + Editorial Typography + Clear CTAs
          ========================================================================= */}
-      <section className="relative min-h-[540px] lg:min-h-[620px] rounded-3xl glass-panel-elevated border border-white/10 overflow-hidden p-6 sm:p-10 lg:p-16 flex flex-col justify-between">
+      <section className="relative min-h-[540px] lg:min-h-[620px] rounded-3xl glass-panel-elevated border border-[#CCFFFF]/30 overflow-hidden p-6 sm:p-10 lg:p-16 flex flex-col justify-between">
         {/* Background Ambient Glows & Graticule */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#CCFFFF]/12 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#3E0C9E]/30 rounded-full blur-3xl pointer-events-none" />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
           {/* Left Column: Editorial Headline & Actions */}
           <div className="lg:col-span-7 space-y-6">
             <div className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#E8B04B] animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[#CCFFFF] animate-pulse" />
               <MonoLabel text="FLAGATLAS V6" coordinate="CARTOGRAPHER'S CONTROL PLANE" accent />
             </div>
 
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif text-[#EAF0FF] font-medium tracking-tight leading-[1.08]">
+            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif text-[#F8FAFC] font-medium tracking-tight leading-[1.08]">
               Every flag, <br />
-              <span className="italic text-[#E8B04B]">charted.</span>
+              <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-[#FFFFFF] via-[#CCFFFF] to-[#80FFFF]">charted.</span>
             </h1>
 
             <p className="text-sm sm:text-base text-[#8FA0C4] max-w-xl leading-relaxed">
@@ -268,7 +268,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
               <button
                 type="button"
                 onClick={() => onSelectTab('flow')}
-                className="px-6 py-3.5 bg-gradient-to-r from-amber-500 via-orange-500 to-pink-500 hover:from-amber-400 hover:to-pink-400 text-white font-medium text-xs font-mono rounded-xl shadow-xl shadow-orange-950/50 flex items-center gap-2 transition-all cursor-pointer group"
+                className="btn-3d-action px-6 py-3.5 text-[#0A001F] font-bold text-xs font-mono rounded-xl shadow-xl flex items-center gap-2 transition-all cursor-pointer group"
               >
                 <span>Open the Map</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -277,18 +277,18 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
               <button
                 type="button"
                 onClick={() => onSelectTab('lab')}
-                className="px-6 py-3.5 bg-[#111833] hover:bg-[#1E293B] text-[#EAF0FF] border border-white/10 hover:border-white/20 font-medium text-xs font-mono rounded-xl transition-all flex items-center gap-2"
+                className="btn-3d-primary px-6 py-3.5 text-white font-medium text-xs font-mono rounded-xl flex items-center gap-2 cursor-pointer"
               >
-                <FlaskConical className="w-4 h-4 text-[#E8B04B]" />
+                <FlaskConical className="w-4 h-4 text-[#CCFFFF]" />
                 <span>Run a Scenario</span>
               </button>
 
               <button
                 type="button"
                 onClick={onStartTour}
-                className="px-4 py-3.5 text-slate-400 hover:text-white text-xs font-mono flex items-center gap-1.5 transition-colors"
+                className="px-4 py-3.5 text-slate-300 hover:text-[#CCFFFF] text-xs font-mono flex items-center gap-1.5 transition-colors"
               >
-                <Play className="w-3.5 h-3.5 text-cyan-400" />
+                <Play className="w-3.5 h-3.5 text-[#CCFFFF]" />
                 <span>Guided Tour</span>
               </button>
             </div>
@@ -308,7 +308,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
               </div>
               <div className="space-y-1">
                 <span className="text-[10px] text-slate-500 uppercase block">Enforcement Mode</span>
-                <span className="text-[#E8B04B] font-semibold">Detect & Revert</span>
+                <span className="text-[#FFB686] font-semibold">Detect & Revert</span>
               </div>
               <div className="space-y-1">
                 <span className="text-[10px] text-slate-500 uppercase block">AST Code Scanner</span>
@@ -340,7 +340,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <GlassPanel className="p-6 space-y-3" hoverEffect>
-            <div className="w-10 h-10 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-400">
+            <div className="w-10 h-10 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/30 flex items-center justify-center text-[#EF4444]">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <h3 className="text-base font-semibold text-[#EAF0FF]">UI-Hidden / API-Open Flaws</h3>
@@ -350,7 +350,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
           </GlassPanel>
 
           <GlassPanel className="p-6 space-y-3" hoverEffect>
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+            <div className="w-10 h-10 rounded-xl bg-[#FFB686]/15 border border-[#FFB686]/30 flex items-center justify-center text-[#FFB686]">
               <Radio className="w-5 h-5" />
             </div>
             <h3 className="text-base font-semibold text-[#EAF0FF]">Client SDK Secret Leaks</h3>
@@ -360,7 +360,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
           </GlassPanel>
 
           <GlassPanel className="p-6 space-y-3" hoverEffect>
-            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+            <div className="w-10 h-10 rounded-xl bg-[#CCFFFF]/15 border border-[#CCFFFF]/30 flex items-center justify-center text-[#CCFFFF]">
               <Layers className="w-5 h-5" />
             </div>
             <h3 className="text-base font-semibold text-[#EAF0FF]">Unchecked Schema Drifts</h3>
@@ -390,7 +390,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
           >
             <div className="flex items-center justify-between">
               <img src="/3d-icons/magnifier.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-cyan-400 group-hover:translate-x-1 transition-transform">
+              <span className="text-[10px] font-mono text-[#CCFFFF] group-hover:translate-x-1 transition-transform">
                 Explore →
               </span>
             </div>
@@ -407,7 +407,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
           >
             <div className="flex items-center justify-between">
               <img src="/3d-icons/target.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-cyan-400 group-hover:translate-x-1 transition-transform">
+              <span className="text-[10px] font-mono text-[#CCFFFF] group-hover:translate-x-1 transition-transform">
                 Explore →
               </span>
             </div>
@@ -424,7 +424,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
           >
             <div className="flex items-center justify-between">
               <img src="/3d-icons/shield.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-cyan-400 group-hover:translate-x-1 transition-transform">
+              <span className="text-[10px] font-mono text-[#CCFFFF] group-hover:translate-x-1 transition-transform">
                 Explore →
               </span>
             </div>
@@ -441,13 +441,13 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
           >
             <div className="flex items-center justify-between">
               <img src="/3d-icons/compass.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-cyan-400 group-hover:translate-x-1 transition-transform">
+              <span className="text-[10px] font-mono text-[#CCFFFF] group-hover:translate-x-1 transition-transform">
                 Explore →
               </span>
             </div>
             <h3 className="text-lg font-serif text-[#EAF0FF] font-medium">4. Intelligence: Local Ollama Copilot</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Read-only LLM agent with clickable <code className="text-cyan-300">file:line</code> citations and deterministic template fallbacks.
+              Read-only LLM agent with clickable <code className="text-[#CCFFFF]">file:line</code> citations and deterministic template fallbacks.
             </p>
           </GlassPanel>
 
@@ -458,7 +458,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
           >
             <div className="flex items-center justify-between">
               <img src="/3d-icons/gear.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-[#E8B04B] group-hover:translate-x-1 transition-transform">
+              <span className="text-[10px] font-mono text-[#FFB686] group-hover:translate-x-1 transition-transform">
                 Action Drawer →
               </span>
             </div>
@@ -531,14 +531,14 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
           <button
             onClick={loadData}
             disabled={loading}
-            className="p-2 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/10 text-slate-300 transition-colors"
+            className="p-2 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 text-slate-300 transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
           </button>
         </div>
 
         {/* 3-Tab Workspace External Links */}
-        <div className="p-4 rounded-2xl bg-[#0B1020]/90 border border-white/8 flex flex-wrap items-center justify-between gap-4">
+        <div className="p-4 rounded-2xl bg-[#1F044D]/90 border border-white/8 flex flex-wrap items-center justify-between gap-4">
           <div className="text-xs font-mono text-slate-300">
             <strong className="text-[#E8B04B]">Recommended 3-Tab Layout:</strong> Keep Flagsmith UI, DemoShop, and FlagAtlas open together for live evaluation.
           </div>
@@ -628,7 +628,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
       {/* =========================================================================
           CHAPTER 6: Closing CTA Band (CTA Gallery Pattern)
          ========================================================================= */}
-      <section className="relative rounded-3xl glass-panel-elevated p-8 sm:p-12 border border-amber-500/20 bg-gradient-to-b from-[#0B1020] to-[#111833] text-center space-y-6 overflow-hidden">
+      <section className="relative rounded-3xl glass-panel-elevated p-8 sm:p-12 border border-amber-500/20 bg-gradient-to-b from-[#1F044D] to-[#2E0973] text-center space-y-6 overflow-hidden">
         <div className="absolute inset-0 bg-graticule opacity-50 pointer-events-none" />
         <div className="relative z-10 max-w-2xl mx-auto space-y-4">
           <MonoLabel text="READY FOR EVALUATION" coordinate="SUBMISSION TRACK 03" accent />
@@ -650,7 +650,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             <button
               type="button"
               onClick={onStartTour}
-              className="px-6 py-3.5 bg-[#0B1020] hover:bg-[#1E293B] text-slate-200 border border-white/10 text-xs font-mono rounded-xl transition-all"
+              className="px-6 py-3.5 bg-[#1F044D] hover:bg-[#1E293B] text-slate-200 border border-white/10 text-xs font-mono rounded-xl transition-all"
             >
               Launch Interactive Tour
             </button>

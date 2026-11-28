@@ -192,20 +192,20 @@ export const Timeline: React.FC = () => {
             <button
               onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
               disabled={currentIndex <= 0}
-              className="p-2.5 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
+              className="p-2.5 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
             >
               <SkipBack className="w-4 h-4" />
             </button>
             <button
               onClick={() => setCurrentIndex((prev) => Math.min(entries.length - 1, prev + 1))}
               disabled={currentIndex >= entries.length - 1}
-              className="p-2.5 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
+              className="p-2.5 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
             >
               <SkipForward className="w-4 h-4" />
             </button>
             <button
               onClick={() => setCurrentIndex(0)}
-              className="p-2.5 rounded-xl bg-[#0B1020] hover:bg-[#111833] border border-white/10 text-slate-300 transition-colors"
+              className="p-2.5 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 text-slate-300 transition-colors"
               title="Reset to Genesis Block"
             >
               <RotateCcw className="w-4 h-4" />
@@ -217,14 +217,14 @@ export const Timeline: React.FC = () => {
           </div>
 
           {/* Environment Filter */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080F] border border-white/10 text-xs font-mono">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#130031] border border-white/10 text-xs font-mono">
             {['all', 'development', 'staging', 'production'].map((env) => (
               <button
                 key={env}
                 onClick={() => setEnvFilter(env)}
                 className={`px-2.5 py-1 rounded-lg capitalize transition-colors ${
                   envFilter === env
-                    ? 'bg-[#111833] text-[#E8B04B] border border-amber-500/30'
+                    ? 'bg-[#2E0973] text-[#E8B04B] border border-amber-500/30'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -252,7 +252,7 @@ export const Timeline: React.FC = () => {
 
         {/* Selected Block Inspection Card */}
         {currentEntry && (
-          <div className="p-4 rounded-xl bg-[#06080F]/90 border border-white/10 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
+          <div className="p-4 rounded-xl bg-[#130031]/90 border border-white/10 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
             <div>
               <span className="text-slate-500 text-[10px] uppercase block">Event Type & Flag</span>
               <div className="flex items-center gap-2 mt-1">
@@ -300,8 +300,8 @@ export const Timeline: React.FC = () => {
                   onClick={() => setCurrentIndex(entries.findIndex((e) => e.seq === entry.seq))}
                   className={`p-4 rounded-xl border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-[#111833] border-amber-500/40 shadow-lg shadow-amber-950/20'
-                      : 'bg-[#06080F]/60 border-white/5 hover:border-white/15'
+                      ? 'bg-[#2E0973] border-amber-500/40 shadow-lg shadow-amber-950/20'
+                      : 'bg-[#130031]/60 border-white/5 hover:border-white/15'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">

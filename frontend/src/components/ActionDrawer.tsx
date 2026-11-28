@@ -140,7 +140,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/75 backdrop-blur-md flex justify-end animate-fade-in">
-      <div className="w-full max-w-xl bg-[#0B1020]/95 backdrop-blur-xl border-l border-white/10 text-[#EAF0FF] p-6 flex flex-col h-full shadow-2xl">
+      <div className="w-full max-w-xl bg-[#1F044D]/95 backdrop-blur-xl border-l border-white/10 text-[#EAF0FF] p-6 flex flex-col h-full shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center space-x-2.5">
@@ -163,7 +163,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
         </div>
 
         {/* Progress Stepper */}
-        <div className="flex items-center justify-between my-4 px-3 py-2.5 bg-[#06080F]/90 rounded-xl border border-white/8 text-xs font-mono">
+        <div className="flex items-center justify-between my-4 px-3 py-2.5 bg-[#130031]/90 rounded-xl border border-white/8 text-xs font-mono">
           <div
             className={`flex items-center space-x-1.5 ${
               step === 'preview' ? 'text-cyan-400 font-bold' : 'text-slate-400'
@@ -216,7 +216,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                   value={flagName}
                   onChange={(e) => setFlagName(e.target.value)}
                   placeholder="e.g. payment_auth_required"
-                  className="w-full px-3 py-2 bg-[#06080F] border border-white/10 rounded-xl text-sm font-mono text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 bg-[#130031] border border-white/10 rounded-xl text-sm font-mono text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
 
@@ -228,7 +228,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                   <select
                     value={environment}
                     onChange={(e) => setEnvironment(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#06080F] border border-white/10 rounded-xl text-sm font-mono text-white focus:outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 bg-[#130031] border border-white/10 rounded-xl text-sm font-mono text-white focus:outline-none focus:border-cyan-500"
                   >
                     <option value="development">development</option>
                     <option value="staging">staging</option>
@@ -270,7 +270,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Required audit reason for hash-chained ledger..."
-                  className="w-full px-3 py-2 bg-[#06080F] border border-white/10 rounded-xl text-sm font-sans text-white focus:outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 bg-[#130031] border border-white/10 rounded-xl text-sm font-sans text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
 
@@ -297,7 +297,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs font-mono">
-                  <div className="p-2.5 bg-[#06080F] rounded-lg border border-white/5">
+                  <div className="p-2.5 bg-[#130031] rounded-lg border border-white/5">
                     <span className="text-slate-500 block mb-1 text-[10px] uppercase">Current State</span>
                     <span
                       className={`font-semibold ${
@@ -307,7 +307,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                       {previewData.current_state?.enabled ? 'ENABLED' : 'DISABLED'}
                     </span>
                   </div>
-                  <div className="p-2.5 bg-[#06080F] rounded-lg border border-white/5">
+                  <div className="p-2.5 bg-[#130031] rounded-lg border border-white/5">
                     <span className="text-slate-500 block mb-1 text-[10px] uppercase">Target State</span>
                     <span
                       className={`font-semibold ${
@@ -328,7 +328,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                     </span>
                     <span className="text-[10px] font-mono text-[#E8B04B]/70">SHA-256 bound</span>
                   </div>
-                  <div className="p-2.5 bg-[#06080F] rounded-lg border border-amber-500/20 font-mono text-[11px] text-[#E8B04B] break-all select-all">
+                  <div className="p-2.5 bg-[#130031] rounded-lg border border-amber-500/20 font-mono text-[11px] text-[#E8B04B] break-all select-all">
                     {previewData.diff_hash}
                   </div>
                 </div>
@@ -361,7 +361,7 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
                   <p className="text-xs text-emerald-300">
                     Live Flagsmith state verified against target specification. Written to immutable SQLite hash-chained ledger.
                   </p>
-                  <div className="text-xs font-mono bg-[#06080F] p-2.5 rounded-lg border border-emerald-900/50 flex items-center justify-between">
+                  <div className="text-xs font-mono bg-[#130031] p-2.5 rounded-lg border border-emerald-900/50 flex items-center justify-between">
                     <span>Ledger Sequence:</span>
                     <span className="font-bold text-white">#{applyResult.ledger_seq}</span>
                   </div>

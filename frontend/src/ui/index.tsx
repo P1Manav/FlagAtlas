@@ -3,7 +3,7 @@ import React from "react";
 // --- GlassPanel / Card ---
 export interface GlassPanelProps extends React.HTMLAttributes<HTMLDivElement> {
   elevated?: boolean;
-  glow?: "brass" | "cyan" | "magenta" | "none";
+  glow?: "brass" | "cyan" | "magenta" | "azure" | "terracotta" | "peach" | "sky" | "none";
   hoverEffect?: boolean;
 }
 
@@ -16,9 +16,13 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
   ...props
 }) => {
   const glowStyles = {
-    brass: "shadow-[0_0_28px_rgba(232,176,75,0.12)] border-amber-500/20",
-    cyan: "shadow-[0_0_28px_rgba(56,189,248,0.12)] border-cyan-500/20",
-    magenta: "shadow-[0_0_28px_rgba(236,72,153,0.12)] border-pink-500/20",
+    azure: "shadow-[0_0_28px_rgba(204,255,255,0.22)] border-[#CCFFFF]/30",
+    cyan: "shadow-[0_0_28px_rgba(204,255,255,0.25)] border-[#CCFFFF]/40",
+    sky: "shadow-[0_0_28px_rgba(204,255,255,0.2)] border-[#CCFFFF]/30",
+    terracotta: "shadow-[0_0_28px_rgba(228,146,96,0.22)] border-[#E49260]/30",
+    peach: "shadow-[0_0_28px_rgba(255,182,134,0.22)] border-[#FFB686]/30",
+    brass: "shadow-[0_0_28px_rgba(255,182,134,0.22)] border-[#FFB686]/30",
+    magenta: "shadow-[0_0_28px_rgba(204,255,255,0.22)] border-[#CCFFFF]/30",
     none: "",
   }[glow];
 
@@ -27,7 +31,7 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
       className={`rounded-2xl transition-all duration-300 ${
         elevated ? "glass-panel-elevated" : "glass-panel"
       } ${glowStyles} ${
-        hoverEffect ? "hover:border-white/20 hover:shadow-2xl hover:-translate-y-0.5" : ""
+        hoverEffect ? "hover:border-[#CCFFFF]/50 hover:shadow-2xl hover:-translate-y-0.5" : ""
       } ${className}`}
       {...props}
     >
@@ -45,24 +49,22 @@ export const RiskBadge: React.FC<{ level: RiskLevel; score?: number; className?:
   className = "",
 }) => {
   const normalized = level.toLowerCase();
-  let color = "bg-slate-800 text-slate-300 border-slate-700";
+  let color = "bg-slate-800/80 text-slate-300 border-slate-700";
   let dotColor = "bg-slate-400";
 
-  if (normalized.includes("crit")) {
-    color = "bg-red-500/10 text-red-400 border-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.2)]";
-    dotColor = "bg-red-400";
-  } else if (normalized.includes("high")) {
-    color = "bg-orange-500/10 text-orange-400 border-orange-500/30 shadow-[0_0_12px_rgba(249,115,22,0.2)]";
-    dotColor = "bg-orange-400";
-  } else if (normalized.includes("med")) {
-    color = "bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.2)]";
-    dotColor = "bg-amber-400";
-  } else if (normalized.includes("low")) {
-    color = "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-[0_0_12px_rgba(34,197,94,0.2)]";
+  // Strict 3-color status: Bad=Red, Warning/Middle=Yellow/Orangish, Good=Green
+  if (normalized.includes("crit") || normalized.includes("vuln")) {
+    // Bad = Red
+    color = "bg-rose-500/15 text-rose-400 border-rose-500/40 shadow-[0_0_12px_rgba(244,63,94,0.25)]";
+    dotColor = "bg-rose-400";
+  } else if (normalized.includes("high") || normalized.includes("med")) {
+    // Middle / Warning = Yellow/Orangish
+    color = "bg-[#FFB686]/15 text-[#FFB686] border-[#FFB686]/40 shadow-[0_0_10px_rgba(255,182,134,0.2)]";
+    dotColor = "bg-[#FFB686]";
+  } else if (normalized.includes("low") || normalized.includes("good")) {
+    // Good = Green
+    color = "bg-emerald-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)]";
     dotColor = "bg-emerald-400";
-  } else if (normalized.includes("vuln")) {
-    color = "bg-pink-500/15 text-pink-400 border-pink-500/40 shadow-[0_0_14px_rgba(236,72,153,0.3)]";
-    dotColor = "bg-pink-400 animate-pulse";
   }
 
   return (
@@ -83,14 +85,18 @@ export const StatusPill: React.FC<{
   className?: string;
 }> = ({ status, label, className = "" }) => {
   const norm = status.toLowerCase();
-  let styles = "bg-slate-800 text-slate-300 border-slate-700";
+  let styles = "bg-slate-800/80 text-slate-300 border-slate-700";
 
-  if (norm === "active") styles = "bg-emerald-500/10 text-emerald-300 border-emerald-500/30";
-  else if (norm === "blocked") styles = "bg-amber-500/10 text-amber-300 border-amber-500/30";
-  else if (norm === "unreachable") styles = "bg-slate-800/80 text-slate-400 border-slate-700";
-  else if (norm === "vulnerable") styles = "bg-pink-500/15 text-pink-300 border-pink-500/40 animate-pulse";
-  else if (norm === "verified") styles = "bg-cyan-500/10 text-cyan-300 border-cyan-500/30";
-  else if (norm === "drift") styles = "bg-orange-500/15 text-orange-300 border-orange-500/40";
+  // Strict 3-color status: Good=Green, Warning/Middle=Yellow/Orangish, Bad=Red
+  if (norm === "active" || norm === "verified" || norm === "healthy" || norm === "valid") {
+    styles = "bg-emerald-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)]";
+  } else if (norm === "blocked" || norm === "drift" || norm === "warning" || norm === "stale") {
+    styles = "bg-[#FFB686]/15 text-[#FFB686] border-[#FFB686]/40 shadow-[0_0_10px_rgba(255,182,134,0.2)]";
+  } else if (norm === "vulnerable" || norm === "critical" || norm === "error") {
+    styles = "bg-rose-500/15 text-rose-400 border-rose-500/40 animate-pulse shadow-[0_0_12px_rgba(244,63,94,0.25)]";
+  } else if (norm === "unreachable") {
+    styles = "bg-slate-800/80 text-slate-400 border-slate-700";
+  }
 
   return (
     <span
@@ -160,9 +166,9 @@ export const MonoLabel: React.FC<{
 }> = ({ text, coordinate, accent = false, className = "" }) => {
   return (
     <div className={`inline-flex items-center gap-2 text-[11px] font-mono tracking-widest uppercase ${className}`}>
-      <span className={accent ? "text-[#E8B04B]" : "text-[#8FA0C4]"}>{text}</span>
+      <span className={accent ? "text-[#FFB686]" : "text-[#CCFFFF]"}>{text}</span>
       {coordinate && (
-        <span className="px-1.5 py-0.5 rounded bg-white/5 text-slate-400 border border-white/5 text-[10px]">
+        <span className="px-1.5 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10 text-[10px]">
           {coordinate}
         </span>
       )}
@@ -181,11 +187,11 @@ export const CodeRef: React.FC<{
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#06080F]/80 hover:bg-[#111833] text-cyan-300 border border-cyan-500/20 hover:border-cyan-500/40 text-xs font-mono transition-colors ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#130031] hover:bg-[#2E0973] text-[#CCFFFF] border border-[#CCFFFF]/30 hover:border-[#CCFFFF]/60 text-xs font-mono transition-colors ${className}`}
     >
       <span className="opacity-70 text-slate-400">code:</span>
       <span className="truncate max-w-[200px]">{file}</span>
-      {line !== undefined && <span className="text-[#E8B04B]">:{line}</span>}
+      {line !== undefined && <span className="text-[#FFC7A0]">:{line}</span>}
     </button>
   );
 };
@@ -197,8 +203,8 @@ export const KeyValue: React.FC<{ label: string; value: React.ReactNode; mono?: 
   mono = false,
 }) => (
   <div className="flex items-center justify-between py-1.5 text-xs border-b border-white/5">
-    <span className="text-[#8FA0C4]">{label}</span>
-    <span className={`text-[#EAF0FF] ${mono ? "font-mono" : ""}`}>{value}</span>
+    <span className="text-[#9BB3D6]">{label}</span>
+    <span className={`text-[#F0F6FF] ${mono ? "font-mono" : ""}`}>{value}</span>
   </div>
 );
 
@@ -212,15 +218,15 @@ export const EmptyState: React.FC<{
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
       <div className="relative mb-5">
-        <div className="absolute inset-0 bg-cyan-500/10 blur-2xl rounded-full" />
+        <div className="absolute inset-0 bg-[#CCFFFF]/15 blur-2xl rounded-full" />
         <img
           src={`/3d-icons/${icon}.svg`}
           alt={title}
           className="relative w-20 h-20 object-contain mx-auto drop-shadow-xl select-none"
         />
       </div>
-      <h3 className="text-xl font-serif text-[#EAF0FF] font-medium">{title}</h3>
-      <p className="mt-2 text-sm text-[#8FA0C4] max-w-md">{description}</p>
+      <h3 className="text-xl font-serif text-[#F0F6FF] font-medium">{title}</h3>
+      <p className="mt-2 text-sm text-[#9BB3D6] max-w-md">{description}</p>
       {action && <div className="mt-6">{action}</div>}
     </div>
   );
@@ -251,7 +257,7 @@ export function Segmented<T extends string>({
 }) {
   return (
     <div
-      className={`inline-flex p-1 rounded-xl bg-[#06080F]/90 border border-white/10 ${className}`}
+      className={`inline-flex p-1 rounded-xl bg-[#1F044D] border border-[#CCFFFF]/20 ${className}`}
       role="tablist"
     >
       {options.map((opt) => {
@@ -265,8 +271,8 @@ export function Segmented<T extends string>({
             onClick={() => onChange(opt.id)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
               active
-                ? "bg-[#111833] text-[#EAF0FF] border border-white/15 shadow-sm"
-                : "text-slate-400 hover:text-slate-200"
+                ? "bg-[#2E0973] text-[#CCFFFF] border border-[#CCFFFF]/40 shadow-[0_0_12px_rgba(204,255,255,0.25)] font-semibold"
+                : "text-slate-400 hover:text-[#CCFFFF]"
             }`}
           >
             {opt.icon}
@@ -293,23 +299,23 @@ export const SidePanel: React.FC<{
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
       {/* Drawer */}
       <div
-        className={`relative z-10 w-full ${width} h-full bg-[#0B1020] border-l border-white/10 shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-300`}
+        className={`relative z-10 w-full ${width} h-full bg-[#1F044D] border-l border-[#CCFFFF]/25 shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-300`}
       >
-        <div className="p-6 border-b border-white/10 flex items-start justify-between bg-[#06080F]/40">
+        <div className="p-6 border-b border-white/10 flex items-start justify-between bg-[#130031]/80">
           <div>
-            {eyebrow && <div className="text-[10px] font-mono uppercase text-[#E8B04B] tracking-widest">{eyebrow}</div>}
-            <h2 className="text-2xl font-serif text-[#EAF0FF] mt-1 font-semibold">{title}</h2>
+            {eyebrow && <div className="text-[10px] font-mono uppercase text-[#CCFFFF] tracking-widest">{eyebrow}</div>}
+            <h2 className="text-2xl font-serif text-[#F8FAFC] mt-1 font-semibold">{title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-[#CCFFFF] hover:bg-white/5 transition-colors"
             aria-label="Close panel"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

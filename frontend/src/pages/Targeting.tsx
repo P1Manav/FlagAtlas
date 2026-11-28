@@ -69,7 +69,7 @@ export const Targeting: React.FC = () => {
           <PageHelpButton tabId="targeting" />
           <button
             onClick={loadTargeting}
-            className="self-start md:self-auto px-3.5 py-1.5 bg-[#0B1020] hover:bg-[#111833] text-[#EAF0FF] text-xs font-mono font-semibold rounded-xl border border-white/10 flex items-center space-x-2 transition"
+            className="self-start md:self-auto px-3.5 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] text-[#EAF0FF] text-xs font-mono font-semibold rounded-xl border border-white/10 flex items-center space-x-2 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Re-evaluate Segments</span>
@@ -141,7 +141,7 @@ export const Targeting: React.FC = () => {
 
         <div className="space-y-3">
           {!data?.audience_breakdown || data.audience_breakdown.length === 0 ? (
-            <div className="p-3 bg-[#06080F] rounded-xl border border-white/5 text-xs text-slate-500 italic font-mono">
+            <div className="p-3 bg-[#130031] rounded-xl border border-white/5 text-xs text-slate-500 italic font-mono">
               No identities available from Flagsmith environment. Connect live identities or run seed to evaluate audience reach.
             </div>
           ) : (
@@ -156,7 +156,7 @@ export const Targeting: React.FC = () => {
                     </span>
                   </div>
                   {/* Visual Progress Bar */}
-                  <div className="w-full bg-[#06080F] h-2.5 rounded-full overflow-hidden border border-white/5">
+                  <div className="w-full bg-[#130031] h-2.5 rounded-full overflow-hidden border border-white/5">
                     <div
                       className="bg-gradient-to-r from-cyan-500 to-indigo-500 h-full rounded-full transition-all duration-500"
                       style={{ width: `${Math.min(100, Math.max(5, pct))}%` }}

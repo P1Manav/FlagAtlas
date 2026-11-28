@@ -70,7 +70,7 @@ const RadarDisplay: React.FC<{ findings: LeakFinding[] }> = ({ findings }) => {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border border-white/50" />
             </span>
-            <div className="hidden group-hover:block absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-1 bg-[#06080F] border border-white/20 rounded text-[10px] font-mono text-white whitespace-nowrap z-20 shadow-xl">
+            <div className="hidden group-hover:block absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-1 bg-[#130031] border border-white/20 rounded text-[10px] font-mono text-white whitespace-nowrap z-20 shadow-xl">
               {f.flag_name} ({f.leak_type})
             </div>
           </div>
@@ -133,7 +133,7 @@ export const LeakRadar: React.FC = () => {
           <PageHelpButton tabId="leaks" />
           <button
             onClick={loadLeaks}
-            className="px-3.5 py-1.5 bg-[#0B1020] hover:bg-[#111833] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
+            className="px-3.5 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Rescan Radar</span>
@@ -170,7 +170,7 @@ export const LeakRadar: React.FC = () => {
       {/* Radar Visual & Grouped Findings Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Radial Radar Display */}
-        <GlassPanel className="lg:col-span-5 p-6 flex flex-col items-center justify-center border-white/8 bg-[#06080F]/90">
+        <GlassPanel className="lg:col-span-5 p-6 flex flex-col items-center justify-center border-white/8 bg-[#130031]/90">
           <div className="w-full flex items-center justify-between mb-4">
             <span className="text-xs font-mono uppercase text-[#8FA0C4] tracking-wider font-semibold">
               Live Radial Exposure Radar
@@ -249,7 +249,7 @@ export const LeakRadar: React.FC = () => {
                 {serverExposures.slice(0, 5).map((exp, idx) => (
                   <div
                     key={`${exp.flag_name}-${idx}`}
-                    className="p-3 rounded-xl bg-[#06080F]/60 border border-white/5 flex items-center justify-between text-xs font-mono"
+                    className="p-3 rounded-xl bg-[#130031]/60 border border-white/5 flex items-center justify-between text-xs font-mono"
                   >
                     <span className="text-slate-300 font-medium">{exp.flag_name}</span>
                     <span className="text-emerald-400 text-[10px]">SERVER ONLY</span>

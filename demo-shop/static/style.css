@@ -378,6 +378,13 @@ pre {
   font-size: 0.72rem;
   box-shadow: 0 8px 24px rgba(0,0,0,0.45);
 }
+.debug-hud.collapsed {
+  max-width: 200px;
+  padding: 0.4rem 0.65rem;
+}
+.debug-hud.collapsed #debug-hud-pre {
+  display: none;
+}
 
 /* Live flag-change toast container */
 .toast-stack {

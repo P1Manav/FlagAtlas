@@ -64,21 +64,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-black/70 backdrop-blur-md">
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
-      <div className="relative w-full max-w-2xl rounded-2xl glass-panel-elevated border border-white/15 overflow-hidden shadow-2xl z-10 animate-in fade-in-0 zoom-in-95 duration-150">
+      <div className="relative w-full max-w-2xl rounded-2xl glass-panel-elevated border border-[#CCFFFF]/30 overflow-hidden shadow-2xl z-10 animate-in fade-in-0 zoom-in-95 duration-150">
         <Command
           className="w-full bg-transparent text-[#EAF0FF] font-sans"
           loop
         >
           <div className="flex items-center px-4 py-3.5 border-b border-white/10 gap-3">
-            <Search className="w-5 h-5 text-[#8FA0C4]" />
+            <Search className="w-5 h-5 text-[#CCFFFF]" />
             <Command.Input
               value={search}
               onValueChange={setSearch}
               placeholder="Search views, flags, actions, or tools... (Esc to exit)"
-              className="w-full bg-transparent text-sm text-[#EAF0FF] placeholder:text-slate-500 focus:outline-none font-sans"
+              className="w-full bg-transparent text-sm text-[#F8FAFC] placeholder:text-slate-500 focus:outline-none font-sans"
               autoFocus
             />
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 text-slate-400 border border-white/5">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-[#CCFFFF] border border-[#CCFFFF]/20">
               ESC
             </span>
           </div>
@@ -89,16 +89,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             </Command.Empty>
 
             {/* Quick Actions */}
-            <Command.Group heading="Quick Actions" className="text-[10px] font-mono text-[#8FA0C4] px-2 py-1 uppercase tracking-wider">
+            <Command.Group heading="Quick Actions" className="text-[10px] font-mono text-[#CCFFFF] px-2 py-1 uppercase tracking-wider">
               {onTriggerSync && (
                 <Command.Item
                   onSelect={() => {
                     onTriggerSync();
                     onClose();
                   }}
-                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-[#CCFFFF] transition-colors"
                 >
-                  <RotateCw className="w-4 h-4 text-cyan-400" />
+                  <RotateCw className="w-4 h-4 text-[#CCFFFF]" />
                   <span>Sync Flagsmith State</span>
                   <span className="ml-auto text-[10px] font-mono text-slate-500">Live Snapshot</span>
                 </Command.Item>
@@ -109,11 +109,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     onOpenActionDrawer();
                     onClose();
                   }}
-                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                  className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-[#CCFFFF] transition-colors"
                 >
-                  <Sliders className="w-4 h-4 text-[#E8B04B]" />
+                  <Sliders className="w-4 h-4 text-[#CCFFFF]" />
                   <span>Open Safe Action Drawer</span>
-                  <span className="ml-auto text-[10px] font-mono text-[#E8B04B]">Preview & Apply</span>
+                  <span className="ml-auto text-[10px] font-mono text-slate-500">Preview & Apply</span>
                 </Command.Item>
               )}
             </Command.Group>
@@ -125,7 +125,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("start");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Compass className="w-4 h-4 text-[#E8B04B]" />
                 <span>Start Here / Cinematic Landing</span>
@@ -135,7 +135,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("inventory");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Layers className="w-4 h-4 text-cyan-400" />
                 <span>Flag Inventory & Dossiers</span>
@@ -145,7 +145,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("flow");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <GitBranch className="w-4 h-4 text-emerald-400" />
                 <span>Flow Routes & Route Gates</span>
@@ -155,7 +155,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("attack");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <ShieldAlert className="w-4 h-4 text-pink-400" />
                 <span>Attack Surface Topology</span>
@@ -165,7 +165,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("constellation");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Network className="w-4 h-4 text-indigo-400" />
                 <span>Constellation Map (2D/3D)</span>
@@ -175,7 +175,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("timeline");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Clock className="w-4 h-4 text-amber-400" />
                 <span>Change Timeline & SHA-256 Ledger</span>
@@ -185,7 +185,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("leaks");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Radio className="w-4 h-4 text-rose-400" />
                 <span>Leak Radar & Exposure Map</span>
@@ -195,7 +195,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("policy");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <FileCheck className="w-4 h-4 text-sky-400" />
                 <span>Policy Violation Board</span>
@@ -205,7 +205,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("ai");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Bot className="w-4 h-4 text-purple-400" />
                 <span>AI Copilot (Local Ollama)</span>
@@ -215,7 +215,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("incidents");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Activity className="w-4 h-4 text-red-400" />
                 <span>Incidents & Correlation</span>
@@ -225,7 +225,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("access");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Key className="w-4 h-4 text-yellow-400" />
                 <span>Access & Key Graph</span>
@@ -235,7 +235,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("targeting");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <Users className="w-4 h-4 text-teal-400" />
                 <span>Targeting & Audience</span>
@@ -245,7 +245,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   onNavigate("lab");
                   onClose();
                 }}
-                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
               >
                 <FlaskConical className="w-4 h-4 text-lime-400" />
                 <span>Component Preview & Lab</span>
@@ -264,7 +264,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                       else onNavigate("inventory");
                       onClose();
                     }}
-                    className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#111833] cursor-pointer text-slate-200 hover:text-white transition-colors"
+                    className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs hover:bg-[#2E0973] cursor-pointer text-slate-200 hover:text-white transition-colors"
                   >
                     <span className="font-mono text-cyan-300">{flag.name}</span>
                     {flag.description && (
@@ -287,7 +287,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             )}
           </Command.List>
 
-          <div className="px-4 py-2 bg-[#06080F]/60 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-500 font-mono">
+          <div className="px-4 py-2 bg-[#130031]/60 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-500 font-mono">
             <span>Navigation: ↑ ↓ Enter</span>
             <span>FlagAtlas v6 Control Plane</span>
           </div>

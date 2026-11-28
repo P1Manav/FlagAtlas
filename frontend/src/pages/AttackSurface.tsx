@@ -7,6 +7,7 @@ import {
   useNodesState,
   useEdgesState,
   MarkerType,
+  ReactFlowProvider,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import dagre from 'dagre'
@@ -205,7 +206,7 @@ export const AttackSurface: React.FC = () => {
             rawNode: n,
           },
           style: {
-            backgroundColor: '#0B1020',
+            backgroundColor: '#1F044D',
             borderRadius: 14,
             border: `1px solid rgba(255,255,255,${isSelected ? '0.4' : '0.1'})`,
             boxShadow: isSelected ? '0 0 20px rgba(56, 189, 248, 0.4)' : 'none',
@@ -245,7 +246,7 @@ export const AttackSurface: React.FC = () => {
             opacity: inActive ? 1 : 0.15,
           },
           labelStyle: { fill: '#94A3B8', fontSize: 10, fontFamily: 'monospace' },
-          labelBgStyle: { fill: '#06080F', fillOpacity: 0.8 },
+          labelBgStyle: { fill: '#130031', fillOpacity: 0.8 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: isVulnEdge ? '#EC4899' : '#475569',
@@ -295,7 +296,7 @@ export const AttackSurface: React.FC = () => {
 
         <div className="flex items-center gap-3">
           {/* Category Filter */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080F] border border-white/10 text-xs font-mono">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#130031] border border-white/10 text-xs font-mono">
             <Filter className="w-3.5 h-3.5 text-slate-400 ml-2" />
             {['all', 'auth', 'payment', 'admin'].map((cat) => (
               <button
@@ -304,7 +305,7 @@ export const AttackSurface: React.FC = () => {
                 onClick={() => setCategoryFilter(cat)}
                 className={`px-2.5 py-1 rounded-lg capitalize transition-colors ${
                   categoryFilter === cat
-                    ? 'bg-[#111833] text-[#E8B04B] border border-amber-500/30'
+                    ? 'bg-[#2E0973] text-[#E8B04B] border border-amber-500/30'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -364,44 +365,50 @@ export const AttackSurface: React.FC = () => {
             className="flex-1 min-h-[580px]"
           />
         ) : (
-          <GlassPanel className="relative flex-1 min-h-[580px] overflow-hidden rounded-2xl border border-white/10">
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              onNodeClick={handleNodeClick}
-              fitView
-              fitViewOptions={{ padding: 0.25, minZoom: 0.75, maxZoom: 1.4 }}
-              minZoom={0.25}
-              maxZoom={2.0}
-              className="bg-graticule"
-            >
-              <Background color="#1e293b" gap={24} size={1} />
-              <Controls className="bg-[#0B1020] border-white/10 fill-slate-300 [&_button]:border-white/10 [&_button]:bg-[#0B1020]" />
-              <MiniMap
-                nodeColor={(node: any) => {
-                  if (node.data?.rawNode?.type === 'flag') return '#06b6d4'
-                  if (node.data?.rawNode?.type === 'file') return '#6366f1'
-                  return '#ec4899'
-                }}
-                className="bg-[#0B1020]/90 border border-white/10 rounded-xl overflow-hidden"
-              />
-            </ReactFlow>
-
-            <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg bg-[#0B1020]/90 border border-white/10 text-xs font-mono text-slate-300">
-                Tiers: <strong>Flags (Left) → Files (Center) → Endpoints (Right)</strong>
-              </span>
-              {selectedNodeId && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedNodeId(null)}
-                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-[#E8B04B]"
+          <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#CCFFFF]/25 bg-[#130031] shadow-2xl">
+            <div className="w-full h-full relative" style={{ width: '100%', height: '100%' }}>
+              <ReactFlowProvider>
+                <ReactFlow
+                  nodes={nodes}
+                  edges={edges}
+                  onNodesChange={onNodesChange}
+                  onEdgesChange={onEdgesChange}
+                  onNodeClick={handleNodeClick}
+                  nodesDraggable={true}
+                  fitView
+                  fitViewOptions={{ padding: 0.15 }}
+                  minZoom={0.2}
+                  maxZoom={2.0}
+                  style={{ width: '100%', height: '100%' }}
+                  className="bg-graticule w-full h-full"
                 >
-                  Clear Selection
-                </button>
-              )}
+                  <Background color="#CCFFFF" gap={24} size={0.7} className="opacity-15" />
+                  <Controls className="bg-[#1F044D] border-[#CCFFFF]/30 fill-slate-200 [&_button]:border-[#CCFFFF]/20 [&_button]:bg-[#1F044D] [&_button:hover]:bg-[#2E0973]" />
+                  <MiniMap
+                    nodeColor={(node: any) => {
+                      if (node.data?.rawNode?.type === 'flag') return '#CCFFFF'
+                      if (node.data?.rawNode?.type === 'file') return '#99FFFF'
+                      return '#EF4444'
+                    }}
+                    className="bg-[#1F044D]/90 border border-[#CCFFFF]/25 rounded-xl overflow-hidden shadow-xl"
+                  />
+                </ReactFlow>
+              </ReactFlowProvider>
+
+              <div className="absolute top-4 left-4 z-10 flex items-center gap-2 pointer-events-none">
+                <span className="px-2.5 py-1 rounded-lg bg-[#1F044D]/90 border border-[#CCFFFF]/30 text-xs font-mono text-[#F8FAFC] shadow-md backdrop-blur-md">
+                  Tiers: <strong>Flags (Left) → Files (Center) → Endpoints (Right)</strong>
+                </span>
+                {selectedNodeId && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedNodeId(null)}
+                    className="pointer-events-auto px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-[#FFB686]"
+                  >
+                    Clear Selection
+                  </button>
+                )}
+              </div>
             </div>
           </GlassPanel>
         )}
@@ -421,7 +428,7 @@ export const AttackSurface: React.FC = () => {
           <div className="space-y-6">
             <div>
               <span className="text-xs font-mono text-slate-400 uppercase">Node Identifier</span>
-              <div className="text-lg font-mono text-cyan-300 mt-1 p-2.5 rounded-xl bg-[#06080F] border border-white/10">
+              <div className="text-lg font-mono text-cyan-300 mt-1 p-2.5 rounded-xl bg-[#130031] border border-white/10">
                 {selectedNodeData.name || selectedNodeData.id}
               </div>
             </div>
@@ -446,7 +453,7 @@ export const AttackSurface: React.FC = () => {
             {selectedNodeData.file && (
               <div>
                 <span className="text-xs font-mono text-slate-400 uppercase">Source File</span>
-                <div className="mt-1 text-xs font-mono text-slate-300 p-2.5 rounded-xl bg-[#06080F] border border-white/10 flex items-center justify-between">
+                <div className="mt-1 text-xs font-mono text-slate-300 p-2.5 rounded-xl bg-[#130031] border border-white/10 flex items-center justify-between">
                   <span>{selectedNodeData.file}</span>
                   <FileCode className="w-4 h-4 text-slate-400" />
                 </div>

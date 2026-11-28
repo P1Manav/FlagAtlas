@@ -130,9 +130,9 @@ export function App() {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-[#06080F] flex items-center justify-center text-[#8FA0C4] font-mono text-sm bg-graticule">
+      <div className="min-h-screen bg-ink flex items-center justify-center text-[#8FA0C4] font-mono text-sm bg-graticule">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-[#E8B04B] border-t-transparent animate-spin" />
+          <div className="w-8 h-8 rounded-full border-2 border-[#CCFFFF] border-t-transparent animate-spin" />
           <span>INITIALIZING ATLAS CONTROL PLANE...</span>
         </div>
       </div>
@@ -141,7 +141,7 @@ export function App() {
 
   if (!user) {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-[#06080F]" />}>
+      <Suspense fallback={<div className="min-h-screen bg-ink" />}>
         <Login onLoginSuccess={(u) => {
           setUser(u)
           api.getFlags().then((res) => setAllFlags(res.flags || [])).catch(() => {})
@@ -151,7 +151,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#06080F] text-[#EAF0FF] flex flex-col font-sans bg-graticule selection:bg-amber-500/30 selection:text-white">
+    <div className="min-h-screen bg-ink text-[#EAF0FF] flex flex-col font-sans bg-graticule selection:bg-[#CCFFFF]/30 selection:text-[#CCFFFF]">
       {/* Public Demo Read-Only Banner */}
       {isPublicDemo && (
         <div className="bg-amber-950/90 border-b border-amber-800/80 text-amber-200 text-xs py-1.5 px-4 text-center font-mono font-medium flex items-center justify-center space-x-2 shadow-inner">
