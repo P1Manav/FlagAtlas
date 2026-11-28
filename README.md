@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![React](https://img.shields.io/badge/React-19_TypeScript-blue.svg)](https://react.dev)
-[![Unit Tests](https://img.shields.io/badge/Unit_Tests-103%2F103_Passed-brightgreen.svg)]()
+[![Unit Tests](https://img.shields.io/badge/Unit_Tests-108%2F108_Passed-brightgreen.svg)]()
 [![UI Tests](https://img.shields.io/badge/UI_Tests-21%2F21_Passed-brightgreen.svg)]()
 [![Live E2E](https://img.shields.io/badge/Live_E2E-256%2F261_Passed-brightgreen.svg)]()
 [![Local AI](https://img.shields.io/badge/AI_Benchmark-15%2F15_Passed_(RTX_3060_Ti)-purple.svg)]()
@@ -398,6 +398,22 @@ docker compose up -d --build
 
 ---
 
+### Option C: Google Cloud Hosting (Cloud Run + Compute Engine)
+
+For production/hackathon evaluation on Google Cloud in `asia-south1` (Mumbai) within promotional credit boundaries:
+
+```bash
+# Automated deployment with gcloud
+./deploy/deploy.sh --project-id YOUR_PROJECT_ID
+
+# Or natively via Windows PowerShell
+.\deploy\deploy.ps1 -ProjectId YOUR_PROJECT_ID
+```
+
+Features automated Serverless VPC Access, self-hosted Flagsmith on Compute Engine, Ollama with 2-hour idle shutdown, and full teardown (`./deploy/teardown.sh`). See [deploy/README-deploy.md](deploy/README-deploy.md) for full instructions, budget alert setup (INR 3,000 / INR 10,000), and cost breakdown.
+
+---
+
 ## Security Model
 
 - **Authentication**: Constant-time bcrypt password hashing (`FLAGATLAS_ADMIN_PASSWORD_HASH`), IP-based login rate limiting (5 attempts/min), and `HttpOnly` `SameSite=Lax` cookies.
@@ -425,7 +441,7 @@ We believe in complete engineering transparency regarding the scope and boundari
 FlagAtlas has been verified live against running Flagsmith, DemoShop, and FlagAtlas services on this workstation (Windows 11, Python 3.12, Node 24, NVIDIA GeForce RTX 3060 Ti):
 
 ```bash
-# 1. Backend & DemoShop Unit Tests (103/103 Passed in 54.09s — self-contained on clean DB)
+# 1. Backend & DemoShop Unit Tests (108/108 Passed in 51.03s — self-contained on clean DB)
 .\.venv\Scripts\python.exe -B -m pytest backend/tests demo-shop/tests -v
 
 # 2. Full Live Stack E2E Suite (256 Passed, 5 Skipped, 0 Failed in 10m 39s)
