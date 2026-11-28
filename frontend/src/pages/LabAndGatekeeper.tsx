@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Play,
   ExternalLink,
+  Sliders,
 } from 'lucide-react'
 
 export const LabAndGatekeeper: React.FC = () => {
