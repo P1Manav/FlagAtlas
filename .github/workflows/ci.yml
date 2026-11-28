@@ -9,26 +9,9 @@ on:
     branches:
       - main
       - 'polish/**'
-  workflow_dispatch:
-    inputs:
-      deploy:
-        description: 'Deploy to Google Cloud Run'
-        required: true
-        type: boolean
-        default: false
-      project_id:
-        description: 'GCP Project ID'
-        required: false
-        type: string
-      region:
-        description: 'GCP Region'
-        required: false
-        type: string
-        default: 'asia-south1'
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   lint-and-style:
@@ -119,30 +102,3 @@ jobs:
           file: frontend/Dockerfile
           push: false
           tags: flagatlas-frontend:test
-
-  deploy:
-    name: Deploy to Google Cloud Run
-    runs-on: ubuntu-latest
-    needs: [build-containers]
-    if: github.event_name == 'workflow_dispatch' && github.event.inputs.deploy == true
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
-
-      - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v2
-        with:
-          project_id: ${{ github.event.inputs.project_id }}
-
-      - name: Run Deployment Script
-        env:
-          PROJECT_ID: ${{ github.event.inputs.project_id }}
-          REGION: ${{ github.event.inputs.region }}
-        run: |
-          chmod +x deploy/deploy.sh deploy/scripts/*.sh
-          ./deploy/deploy.sh --project-id "${PROJECT_ID}" --region "${REGION}" --skip-vms -y
