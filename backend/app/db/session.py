@@ -24,6 +24,90 @@ def get_connection() -> sqlite3.Connection:
     return conn
 
 
+SYNTHETIC_DEMO_FLAGS = [
+    {
+        "feature_id": 101,
+        "name": "payment_auth_required",
+        "project_id": 1,
+        "description": "[Demo Data] Enforces authenticated user session before payment processing on /payment.",
+        "is_server_key_only": 1,
+        "owners": '["security-team@flagatlas.internal"]',
+        "tags": '["security", "payments", "demo"]',
+        "states": '{"development": {"id": 1001, "enabled": true, "environment_key": "development"}, "staging": {"id": 1002, "enabled": true, "environment_key": "staging"}, "production": {"id": 1003, "enabled": true, "environment_key": "production"}}',
+    },
+    {
+        "feature_id": 102,
+        "name": "legacy_checkout_bypass",
+        "project_id": 1,
+        "description": "[Demo Data] Legacy bypass flag that skips authentication checks on /checkout/old when enabled.",
+        "is_server_key_only": 0,
+        "owners": "[]",
+        "tags": '["payments", "checkout", "legacy", "demo"]',
+        "states": '{"development": {"id": 1004, "enabled": true, "environment_key": "development"}, "staging": {"id": 1005, "enabled": false, "environment_key": "staging"}, "production": {"id": 1006, "enabled": false, "environment_key": "production"}}',
+    },
+    {
+        "feature_id": 103,
+        "name": "strict_pricing_tier",
+        "project_id": 1,
+        "description": "[Demo Data] Restricts wholesale tier pricing strictly to verified enterprise tenant IDs.",
+        "is_server_key_only": 1,
+        "owners": '["billing-ops@flagatlas.internal"]',
+        "tags": '["payments", "security", "demo"]',
+        "states": '{"development": {"id": 1007, "enabled": true, "environment_key": "development"}, "staging": {"id": 1008, "enabled": true, "environment_key": "staging"}, "production": {"id": 1009, "enabled": true, "environment_key": "production"}}',
+    },
+    {
+        "feature_id": 104,
+        "name": "beta_recommendations",
+        "project_id": 1,
+        "description": "[Demo Data] Real-time machine-learning product recommendations engine for retail storefront.",
+        "is_server_key_only": 0,
+        "owners": '["growth-eng@flagatlas.internal"]',
+        "tags": '["experiment", "ui", "demo"]',
+        "states": '{"development": {"id": 1010, "enabled": true, "environment_key": "development"}, "staging": {"id": 1011, "enabled": true, "environment_key": "staging"}, "production": {"id": 1012, "enabled": false, "environment_key": "production"}}',
+    },
+    {
+        "feature_id": 105,
+        "name": "db_schema_v2_migration",
+        "project_id": 1,
+        "description": "[Demo Data] Migration gatekeeper flag guarding schema partition rollout v2.",
+        "is_server_key_only": 1,
+        "owners": '["infra-lead@flagatlas.internal"]',
+        "tags": '["migration", "ops", "demo"]',
+        "states": '{"development": {"id": 1013, "enabled": true, "environment_key": "development"}, "staging": {"id": 1014, "enabled": false, "environment_key": "staging"}, "production": {"id": 1015, "enabled": false, "environment_key": "production"}}',
+    },
+]
+
+
+def seed_demo_data_if_empty(conn: sqlite3.Connection) -> None:
+    """Pre-populate synthetic demo flag catalog if local database is completely empty (skipped during pytest)."""
+    import os
+    if os.environ.get("PYTEST_CURRENT_TEST") is not None:
+        return
+    cur = conn.cursor()
+    cur.execute("SELECT count(*) FROM flag_snapshots")
+    count = cur.fetchone()[0]
+    if count == 0:
+        now_ts = "2026-11-28T00:00:00Z"
+        for f in SYNTHETIC_DEMO_FLAGS:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO flag_snapshots (feature_id, name, project_id, description, is_server_key_only, owners, tags, states, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    f["feature_id"],
+                    f["name"],
+                    f["project_id"],
+                    f["description"],
+                    f["is_server_key_only"],
+                    f["owners"],
+                    f["tags"],
+                    f["states"],
+                    now_ts,
+                ),
+            )
+
+
 def init_db() -> None:
     """Initialize database schemas and genesis ledger block."""
     conn = get_connection()
@@ -128,5 +212,6 @@ def init_db() -> None:
                 );
                 """
             )
+            seed_demo_data_if_empty(conn)
     finally:
         conn.close()

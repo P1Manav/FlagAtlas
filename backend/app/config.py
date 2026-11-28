@@ -32,7 +32,7 @@ INSECURE_PASSWORD_PLACEHOLDERS = frozenset({
 
 
 def is_localhost_url(url: str) -> bool:
-    """Validate that a URL targets strict localhost only."""
+    """Validate that a URL targets strict localhost or authorized private boundary."""
     if not url or not isinstance(url, str):
         return False
     try:
@@ -41,6 +41,14 @@ def is_localhost_url(url: str) -> bool:
             return False
         host = (parsed.hostname or "").strip().lower()
         if host in LOCALHOST_ALLOWED_HOSTS:
+            return True
+        # Also permit hosts explicitly allowlisted via environment variables
+        extra_allowed = set(
+            h.strip().lower() for h in os.environ.get("FLAGATLAS_SANDBOX_ALLOWLIST", "").split(",") if h.strip()
+        ) | set(
+            h.strip().lower() for h in os.environ.get("FLAGATLAS_ALLOWED_HOSTS", "").split(",") if h.strip()
+        )
+        if host in extra_allowed:
             return True
         return False
     except Exception:
