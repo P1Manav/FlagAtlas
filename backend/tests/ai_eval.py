@@ -121,12 +121,12 @@ def run_eval() -> dict[str, Any]:
     """Execute evaluation benchmark and collect performance metrics."""
     init_db()
     health = ai_service.check_health()
-    use_groq = bool((os.environ.get("RUN_GROQ_EVAL") == "1" or os.environ.get("RUN_OLLAMA_EVAL") == "1") and (health.get("groq_reachable") or health.get("ollama_reachable")))
+    use_ollama = bool(os.environ.get("RUN_OLLAMA_EVAL") == "1" and health.get("ollama_reachable"))
 
     results = []
     latencies = []
 
-    print(f"[*] Running FlagAtlas AI Eval Harness (Mode: {'Groq AI' if use_groq else 'Template Fallback'})")
+    print(f"[*] Running FlagAtlas AI Eval Harness (Mode: {'Ollama' if use_ollama else 'Template Fallback'})")
 
     for idx, item in enumerate(EVAL_BENCHMARK):
         t0 = time.perf_counter()

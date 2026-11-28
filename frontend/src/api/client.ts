@@ -17,7 +17,7 @@ import type {
   PolicyViolation,
 } from '../types'
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '')
+const BASE_URL = ''
 
 async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('flagatlas_token')
@@ -255,14 +255,10 @@ export const api = {
   // AI Copilot
   async getAIHealth(): Promise<{
     status: string
-    mode: 'groq' | 'ollama' | 'template_fallback'
-    provider?: string
-    model?: string
-    groq_configured?: boolean
-    groq_reachable?: boolean
-    ollama_base_url?: string
-    ollama_model?: string
-    ollama_reachable?: boolean
+    mode: 'ollama' | 'template_fallback'
+    ollama_base_url: string
+    ollama_model: string
+    ollama_reachable: boolean
     read_only: boolean
   }> {
     return apiFetch('/api/ai/health')

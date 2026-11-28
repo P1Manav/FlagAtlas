@@ -68,10 +68,10 @@ export const PAGE_HELP: Record<TabId, PageHelpMeta> = {
     scenarioHint: 'Scenarios 1, 2, 3, and 4 each trigger specific policy rules.',
   },
   ai: {
-    title: 'AI Security Copilot',
-    what: 'Strictly read-only assistant backed by local BM25 retrieval + ultra-fast cloud Groq AI, answering with clickable file:line citations.',
+    title: 'Local AI Copilot',
+    what: 'Strictly read-only assistant backed by local BM25 retrieval + optional local Ollama (zero cloud API calls), answering with clickable file:line citations.',
     why: 'Helps operators understand flag risks and code usage without ever letting an AI mutate Flagsmith.',
-    howToPopulate: 'Ask about any flag (e.g. "What is the security risk of payment_auth_required being off?"). Works with Groq AI or deterministic template fallback.',
+    howToPopulate: 'Ask about any flag (e.g. "What is the security risk of payment_auth_required being off?"). Works with Ollama or deterministic template fallback.',
   },
   incidents: {
     title: 'Incident Correlation & Root Cause Analysis',
@@ -278,8 +278,8 @@ export function runGuidedTour(onSelectTab: (tab: TabId) => void): void {
       element: '#nav-tab-ai',
       tab: 'ai' as TabId,
       popover: {
-        title: '7. Read-Only AI Copilot',
-        description: 'Ask security questions using cloud Groq AI or template fallback with clickable file:line citations. Never mutates Flagsmith.',
+        title: '7. Local Read-Only AI Copilot',
+        description: 'Ask security questions using local Ollama or template fallback with clickable file:line citations. Never mutates Flagsmith.',
       },
     },
   ]

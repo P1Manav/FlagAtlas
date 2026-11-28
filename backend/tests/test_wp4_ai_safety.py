@@ -78,13 +78,11 @@ def test_ai_output_contract_drops_unknown_cites_and_nonexistent_flags() -> None:
 
     mock_resp = MagicMock()
     mock_resp.status = 200
-    mock_resp.read.return_value = json.dumps({
-        "choices": [{"message": {"content": json.dumps(mock_ollama_json)}}]
-    }).encode("utf-8")
+    mock_resp.read.return_value = json.dumps({"response": json.dumps(mock_ollama_json)}).encode("utf-8")
     mock_resp.__enter__.return_value = mock_resp
 
-    with patch("urllib.request.urlopen", return_value=mock_resp), patch("app.config.settings.groq_api_key", "mock_key"):
-        contract = ai_service._query_groq("Test question", evidence_pack, known_flags)
+    with patch("urllib.request.urlopen", return_value=mock_resp):
+        contract = ai_service._query_ollama("Test question", evidence_pack, known_flags)
 
     assert contract is not None
     # Only E1 should remain (E999 and E_FAKE dropped)

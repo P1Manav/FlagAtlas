@@ -109,12 +109,9 @@ class Settings(BaseSettings):
 
     flagatlas_cookie_secure: bool | None = None
 
-    # AI Copilot (Groq Cloud API + Deterministic Template Fallback)
-    groq_api_key: str = ""
-    groq_model: str = "qwen/qwen3.8-27b"
-    groq_api_url: str = "https://api.groq.com/openai/v1/chat/completions"
+    # Local AI (Ollama / Local LLM)
     ollama_base_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "qwen/qwen3.8-27b"
+    ollama_model: str = "qwen2.5:7b-instruct-q4_K_M"
     flagatlas_enable_embeddings: bool = True
 
     model_config = {

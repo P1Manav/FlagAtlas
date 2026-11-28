@@ -20,7 +20,7 @@ class ChatRequest(BaseModel):
 
 @router.get("/health")
 def health() -> dict[str, Any]:
-    """Return AI service health, mode (groq or template_fallback), and configuration."""
+    """Return AI service health, mode (ollama or template_fallback), and configuration."""
     return ai_service.check_health()
 
 

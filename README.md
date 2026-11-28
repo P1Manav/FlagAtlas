@@ -253,8 +253,8 @@ sequenceDiagram
     end
 ```
 
-### 5.  Guarded AI Copilot (Groq Cloud API + Template Fallback)
-- Powered by ultra-fast Groq Cloud AI (`qwen/qwen3.8-27b`) with in-memory BM25 retrieval and deterministic AST template fallbacks.
+### 5.  100% Local AI Copilot (Zero Cloud Calls)
+- Built on local Ollama models (`qwen2.5:7b-instruct-q4_K_M` default for GPU workstations, or `llama3.2:3b` for lightweight CPU laptops) with in-memory BM25 index and deterministic AST template fallbacks.
 - Strictly read-only: explains flag risks and proposes remediation diffs, but cannot mutate Flagsmith state.
 - Embeds clickable AST code citations directly in responses (e.g., `demo-shop/app.py:126`).
 

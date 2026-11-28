@@ -51,60 +51,72 @@ class AIAnswerContract(BaseModel):
 
 
 class AIService:
-    """Read-only AI question-answering assistant and suggestion advisor for FlagAtlas via Groq API or deterministic fallback."""
+    """Local, read-only AI question-answering assistant and suggestion advisor for FlagAtlas."""
 
     def __init__(self) -> None:
-        self._offline_until: float = 0.0
+        self._ollama_offline_until: float = 0.0
 
     @property
-    def groq_url(self) -> str:
-        return settings.groq_api_url
+    def ollama_url(self) -> str:
+        return f"{settings.ollama_base_url.rstrip('/')}/api/generate"
 
     @property
     def model(self) -> str:
-        return settings.groq_model
+        return settings.ollama_model
 
     def check_health(self) -> dict[str, Any]:
-        """Check Groq API availability and configured model state."""
-        groq_configured = bool(settings.groq_api_key)
-        groq_reachable = False
-        if groq_configured and time.monotonic() >= self._offline_until:
-            try:
-                models_url = "https://api.groq.com/openai/v1/models"
-                req = urllib.request.Request(
-                    models_url,
-                    headers={
-                        "Authorization": f"Bearer {settings.groq_api_key}",
-                        "User-Agent": "FlagAtlas-Health/1.0",
-                    },
-                )
-                with urllib.request.urlopen(req, timeout=3.0) as resp:
-                    if resp.status == 200:
-                        groq_reachable = True
-            except Exception:
-                groq_reachable = False
+        """Check Ollama availability and loaded model state on configured endpoint."""
+        ollama_reachable = False
+        model_loaded = False
+        try:
+            version_url = f"{settings.ollama_base_url.rstrip('/')}/api/version"
+            req = urllib.request.Request(version_url, headers={"User-Agent": "FlagAtlas-Health"})
+            with urllib.request.urlopen(req, timeout=1.5) as resp:
+                if resp.status == 200:
+                    ollama_reachable = True
 
-        mode = "groq" if groq_reachable else "template_fallback"
+            if ollama_reachable:
+                # Query running loaded models from /api/ps
+                ps_url = f"{settings.ollama_base_url.rstrip('/')}/api/ps"
+                req_ps = urllib.request.Request(ps_url, headers={"User-Agent": "FlagAtlas-Health"})
+                with urllib.request.urlopen(req_ps, timeout=1.5) as ps_resp:
+                    if ps_resp.status == 200:
+                        ps_data = json.loads(ps_resp.read().decode("utf-8"))
+                        running_models = [m.get("name", "") for m in ps_data.get("models", [])]
+                        model_loaded = any(self.model in m or m in self.model for m in running_models)
+        except Exception:
+            ollama_reachable = False
+
         return {
             "status": "ok",
-            "mode": mode,
-            "provider": "groq" if groq_reachable else "template",
-            "model": self.model,
-            "groq_configured": groq_configured,
-            "groq_reachable": groq_reachable,
-            "ollama_base_url": "https://api.groq.com",
-            "ollama_model": self.model,
-            "ollama_reachable": groq_reachable,
-            "model_loaded": groq_reachable,
+            "mode": "ollama" if ollama_reachable else "template_fallback",
+            "ollama_base_url": settings.ollama_base_url,
+            "ollama_model": settings.ollama_model,
+            "ollama_reachable": ollama_reachable,
+            "model_loaded": model_loaded,
             "read_only": True,
         }
 
     def warm_up(self) -> bool:
-        """Startup warm-up and connectivity check."""
-        if not settings.groq_api_key:
+        """Startup warm-up with tiny prompt and keep_alive='30m'."""
+        try:
+            req_data = json.dumps({
+                "model": self.model,
+                "prompt": "ping",
+                "stream": False,
+                "keep_alive": "30m",
+                "options": {"num_predict": 1},
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                self.ollama_url,
+                data=req_data,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=60.0) as resp:
+                return resp.status == 200
+        except Exception:
             return False
-        health = self.check_health()
-        return bool(health.get("groq_reachable"))
 
     def build_evidence_pack(
         self,
@@ -356,15 +368,15 @@ class AIService:
         full_answer = strip_emojis("\n\n".join(answer_parts))
         return full_answer, citations, suggestions
 
-    def _query_groq(
+    def _query_ollama(
         self,
         question: str,
         evidence_pack: list[dict[str, Any]],
         known_flags: dict[str, dict[str, Any]],
     ) -> AIAnswerContract | None:
-        """Call Groq Cloud API with format='json_object', temperature=0.1, and timeout=15s."""
+        """Call local Ollama with format='json', temperature=0.1, connect timeout=1.5s, generation timeout=60s."""
         now_mono = time.monotonic()
-        if not settings.groq_api_key or now_mono < self._offline_until:
+        if now_mono < self._ollama_offline_until:
             return None
 
         evidence_lines = []
@@ -397,7 +409,7 @@ class AIService:
             "}"
         )
 
-        user_content = (
+        prompt = (
             f"<evidence_pack>\n{safe_evidence}\n</evidence_pack>\n\n"
             f"User Question: {safe_question}\n\n"
             "JSON Response:"
@@ -405,53 +417,49 @@ class AIService:
 
         req_body = json.dumps({
             "model": self.model,
-            "messages": [
-                {"role": "system", "content": system_instruction},
-                {"role": "user", "content": user_content},
-            ],
-            "response_format": {"type": "json_object"},
-            "temperature": 0.1,
-            "max_tokens": 1024,
+            "prompt": prompt,
+            "system": system_instruction,
+            "stream": False,
+            "format": "json",
+            "keep_alive": "30m",
+            "options": {
+                "temperature": 0.1,
+                "num_ctx": 4096,
+                "num_predict": 512,
+            },
         }).encode("utf-8")
 
         req = urllib.request.Request(
-            self.groq_url,
+            self.ollama_url,
             data=req_body,
-            headers={
-                "Authorization": f"Bearer {settings.groq_api_key}",
-                "Content-Type": "application/json",
-                "User-Agent": "FlagAtlas-Copilot/1.0",
-            },
+            headers={"Content-Type": "application/json"},
             method="POST",
         )
 
         try:
-            with urllib.request.urlopen(req, timeout=15.0) as resp:
+            # 60s generation timeout
+            with urllib.request.urlopen(req, timeout=60.0) as resp:
                 if resp.status == 200:
                     raw_data = json.loads(resp.read().decode("utf-8"))
-                    choices = raw_data.get("choices", [])
-                    if choices:
-                        response_text = choices[0].get("message", {}).get("content", "").strip()
-                        if response_text:
-                            parsed_json = json.loads(response_text)
-                            contract = AIAnswerContract.model_validate(parsed_json)
-                            # Filter cites: drop any cite not present in evidence pack
-                            contract.cites = [c for c in contract.cites if c in allowed_e_ids]
-                            # Filter suggestions: drop any suggestion whose flag does not exist
-                            contract.suggestions = [s for s in contract.suggestions if s.flag.lower() in known_flags]
-                            for s in contract.suggestions:
-                                s.title = strip_emojis(s.title)
-                                s.rationale = strip_emojis(s.rationale)
-                            contract.answer = strip_emojis(sanitize_text(contract.answer))
-                            return contract
-        except (urllib.error.URLError, ConnectionError, TimeoutError):
-            self._offline_until = time.monotonic() + 15.0
+                    response_text = raw_data.get("response", "").strip()
+                    if response_text:
+                        parsed_json = json.loads(response_text)
+                        contract = AIAnswerContract.model_validate(parsed_json)
+                        # Filter cites: drop any cite not present in evidence pack
+                        contract.cites = [c for c in contract.cites if c in allowed_e_ids]
+                        # Filter suggestions: drop any suggestion whose flag does not exist
+                        contract.suggestions = [s for s in contract.suggestions if s.flag.lower() in known_flags]
+                        for s in contract.suggestions:
+                            s.title = strip_emojis(s.title)
+                            s.rationale = strip_emojis(s.rationale)
+                        contract.answer = strip_emojis(sanitize_text(contract.answer))
+                        return contract
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
+            # Only mark offline on connection failures
+            self._ollama_offline_until = time.monotonic() + 15.0
             return None
         except Exception:
             return None
-
-    # Backward compatibility alias
-    _query_ollama = _query_groq
 
     def ask(self, question: str) -> dict[str, Any]:
         """Process user question using local context, BM25 search index, and local Ollama if available."""
@@ -515,17 +523,17 @@ class AIService:
         # 5. Build numbered evidence pack E1..En
         evidence_pack = self.build_evidence_pack(q_clean, known_flags, flag_refs, matches)
 
-        # 6. Query Groq API if configured and reachable
-        groq_contract = self._query_groq(q_clean, evidence_pack, known_flags)
+        # 6. Try local Ollama if reachable
+        ollama_contract = self._query_ollama(q_clean, evidence_pack, known_flags)
         citations: list[dict[str, Any]] = []
         suggestions: list[dict[str, Any]] = []
 
-        if groq_contract:
-            answer = groq_contract.answer
-            mode = "groq"
+        if ollama_contract:
+            answer = ollama_contract.answer
+            mode = "ollama"
             # Extract citations from cited evidence items
             for e in evidence_pack:
-                if e["id"] in groq_contract.cites and e.get("file"):
+                if e["id"] in ollama_contract.cites and e.get("file"):
                     citations.append({
                         "flag": e.get("flag", ""),
                         "file": e["file"],
@@ -540,7 +548,7 @@ class AIService:
                             "file": e["file"],
                             "line": e.get("line", 0),
                         })
-            suggestions = [s.model_dump() for s in groq_contract.suggestions]
+            suggestions = [s.model_dump() for s in ollama_contract.suggestions]
         else:
             answer, citations, suggestions = self._build_template_answer(
                 q_clean, matches, known_flags, flag_refs, evidence_pack

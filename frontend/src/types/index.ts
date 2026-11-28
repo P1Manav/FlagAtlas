@@ -213,7 +213,7 @@ export interface AIChatCitation {
 export interface AIChatResponse {
   answer: string
   citations: AIChatCitation[]
-  mode: 'groq' | 'ollama' | 'template_fallback'
+  mode: 'ollama' | 'template_fallback'
   action_note?: string
 }
 

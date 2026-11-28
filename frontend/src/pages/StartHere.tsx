@@ -445,7 +445,7 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
                 Explore →
               </span>
             </div>
-            <h3 className="text-lg font-serif text-[#EAF0FF] font-medium">4. Intelligence: Groq AI Copilot</h3>
+            <h3 className="text-lg font-serif text-[#EAF0FF] font-medium">4. Intelligence: Local Ollama Copilot</h3>
             <p className="text-xs text-slate-400 leading-relaxed">
               Read-only LLM agent with clickable <code className="text-cyan-300">file:line</code> citations and deterministic template fallbacks.
             </p>
