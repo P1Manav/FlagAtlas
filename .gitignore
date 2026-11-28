@@ -13,13 +13,23 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Environment & local databases
+# Environment & local databases & models
 .env
 .env.*
 !.env.example
 *.db
 *.sqlite
 *.sqlite3
+models/
+
+# Secrets, certificates, keys & service accounts
+*.pem
+*.key
+*.crt
+*.cert
+*-key.json
+*key.json
+service-account*.json
 
 # Node / Frontend
 node_modules/
