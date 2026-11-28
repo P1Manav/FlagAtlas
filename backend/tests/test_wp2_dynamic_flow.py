@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from typing import Any
 
@@ -9,9 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import settings
+from app.db.session import get_connection, init_db
 from app.main import app
 from app.routers.flow import build_dynamic_flow_graph, compute_route_states
 from app.scanner.code_scanner import get_code_scan
+from scripts.seed import DEMOSHOP_FLAGS
 
 
 @pytest.fixture
@@ -24,6 +27,72 @@ def auth_client() -> TestClient:
     token = resp.json()["token"]
     client.headers.update({"Authorization": f"Bearer {token}"})
     return client
+
+
+@pytest.fixture
+def seed_flow_snapshots() -> Any:
+    """Self-contained fixture: seeds SQLite flag_snapshots with canonical demo-shop flags and resets after."""
+    init_db()
+    conn = get_connection()
+    inserted_ids: list[int] = []
+    try:
+        cur = conn.cursor()
+        for idx, flag in enumerate(DEMOSHOP_FLAGS, start=91000):
+            fname = flag["name"]
+            envs_map = flag.get("envs", {})
+            states_dict = {
+                "production": {
+                    "enabled": envs_map.get("production", flag.get("default_enabled", False)),
+                    "value": flag.get("initial_value", ""),
+                },
+                "Production": {
+                    "enabled": envs_map.get("production", flag.get("default_enabled", False)),
+                    "value": flag.get("initial_value", ""),
+                },
+                "staging": {
+                    "enabled": envs_map.get("staging", flag.get("default_enabled", False)),
+                    "value": flag.get("initial_value", ""),
+                },
+                "development": {
+                    "enabled": envs_map.get("development", flag.get("default_enabled", False)),
+                    "value": flag.get("initial_value", ""),
+                },
+            }
+            cur.execute(
+                """
+                INSERT OR REPLACE INTO flag_snapshots
+                (feature_id, name, project_id, description, is_server_key_only, owners, tags, states, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    idx,
+                    fname,
+                    1,
+                    flag.get("description", ""),
+                    1 if flag.get("is_server_key_only") else 0,
+                    json.dumps(["test@flagatlas.example.invalid"]),
+                    json.dumps(flag.get("tags", [])),
+                    json.dumps(states_dict),
+                    "2026-11-28T00:00:00Z",
+                ),
+            )
+            inserted_ids.append(idx)
+        conn.commit()
+    finally:
+        conn.close()
+
+    yield
+
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            f"DELETE FROM flag_snapshots WHERE feature_id IN ({','.join('?' for _ in inserted_ids)})",
+            inserted_ids,
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def test_demoshop_flow_graph_contains_canonical_routes() -> None:
@@ -54,7 +123,7 @@ def test_demoshop_flow_graph_contains_canonical_routes() -> None:
     assert ("checkout_new", "payment") in edge_pairs or ("checkout_old", "payment") in edge_pairs
 
 
-def test_demoshop_reachability_and_vulnerability_propagation() -> None:
+def test_demoshop_reachability_and_vulnerability_propagation(seed_flow_snapshots: Any) -> None:
     """Route statuses reflect guard toggles, reachability propagation, and UI-hidden API-open states."""
     os.environ["FLAGATLAS_SCAN_ROOTS"] = "demo-shop"
     get_code_scan(force_refresh=True)
@@ -116,7 +185,7 @@ def test_sample_app_flow_graph_zero_demoshop_names() -> None:
         get_code_scan(force_refresh=True)
 
 
-def test_api_flow_simulate_endpoint(auth_client: TestClient) -> None:
+def test_api_flow_simulate_endpoint(auth_client: TestClient, seed_flow_snapshots: Any) -> None:
     """API endpoint /api/flow/simulate accepts flag overrides and returns dynamic graph with simulated statuses."""
     os.environ["FLAGATLAS_SCAN_ROOTS"] = "demo-shop"
     get_code_scan(force_refresh=True)

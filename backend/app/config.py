@@ -94,6 +94,7 @@ class Settings(BaseSettings):
     flagatlas_admin_password: str = ""
     flagatlas_admin_password_hash: str = ""
     flagatlas_jwt_secret: str = ""
+    flagatlas_ingest_key: str = ""
     flagatlas_db_path: str = str(WORKSPACE_ROOT / ".runtime" / "flagatlas.db")
     flagatlas_poll_interval_seconds: int = 5
     flagatlas_sandbox_allowlist: str = "127.0.0.1,localhost"
@@ -137,12 +138,32 @@ class Settings(BaseSettings):
         if not has_hash:
             if not plain_pwd or plain_pwd in INSECURE_PASSWORD_PLACEHOLDERS:
                 if is_dev:
-                    # In dev mode with placeholder/missing password, default to a hashed demo password
-                    dev_pwd = plain_pwd if plain_pwd else "FlagAtlasDashDemoPass123!"
+                    # In dev mode with placeholder/missing password, generate a secure random password,
+                    # persist it to the git-ignored .env file, and print it once.
+                    dev_pwd = secrets.token_urlsafe(18)
                     self.flagatlas_admin_password = dev_pwd
                     self.flagatlas_admin_password_hash = bcrypt.hashpw(
                         dev_pwd.encode("utf-8"), bcrypt.gensalt(rounds=4)
                     ).decode("utf-8")
+                    try:
+                        if ENV_FILE.exists():
+                            lines = ENV_FILE.read_text(encoding="utf-8").splitlines()
+                            updated = False
+                            new_lines = []
+                            for line in lines:
+                                if line.strip().startswith("FLAGATLAS_ADMIN_PASSWORD="):
+                                    new_lines.append(f"FLAGATLAS_ADMIN_PASSWORD={dev_pwd}")
+                                    updated = True
+                                else:
+                                    new_lines.append(line)
+                            if not updated:
+                                new_lines.append(f"FLAGATLAS_ADMIN_PASSWORD={dev_pwd}")
+                            ENV_FILE.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+                        else:
+                            ENV_FILE.write_text(f"FLAGATLAS_ADMIN_PASSWORD={dev_pwd}\n", encoding="utf-8")
+                        print(f"[SECURITY] Generated dev admin password and saved to .env: {dev_pwd}")
+                    except Exception:
+                        pass
                 else:
                     raise ValueError(
                         "Security Startup Failure: FLAGATLAS_ADMIN_PASSWORD_HASH must be configured with a bcrypt hash. "

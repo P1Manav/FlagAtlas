@@ -65,12 +65,12 @@ def analyze_experiments(target_environment: str | None = None) -> dict[str, Any]
         cur.execute("SELECT * FROM flag_snapshots")
         flags_data = [dict(r) for r in cur.fetchall()]
 
-        # Query latest ledger timestamps for flags
+        # Query latest ledger timestamps for flag modifications (excluding discovery lifecycle events)
         cur.execute(
             """
             SELECT flag_name, MAX(timestamp) as last_modified
             FROM ledger
-            WHERE flag_name IS NOT NULL
+            WHERE flag_name IS NOT NULL AND event_type IN ('FLAG_UPDATED', 'ACTION_APPLIED', 'update', 'patch')
             GROUP BY flag_name
             """
         )

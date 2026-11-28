@@ -229,7 +229,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Navigation Tabs Bar */}
-      <div className="border-t border-slate-800 bg-slate-950/60 overflow-x-auto scrollbar-none">
+      <nav className="border-t border-slate-800 bg-slate-950/60 overflow-x-auto scrollbar-none">
         <div className="max-w-7xl mx-auto px-4 flex space-x-1">
           {visibleNavItems.map((item) => {
             const Icon = item.icon
@@ -252,7 +252,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             )
           })}
         </div>
-      </div>
+      </nav>
     </header>
   )
 }

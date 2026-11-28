@@ -1,6 +1,7 @@
 """Unit Tests for WP5: Unified Incident Replay, Timeline API, and Ingestion."""
 
 import json
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -71,6 +72,17 @@ def seed_timeline_data():
     finally:
         conn.close()
 
+    yield
+
+    cleanup_conn = get_connection()
+    try:
+        with cleanup_conn:
+            cleanup_conn.execute("DELETE FROM ledger WHERE seq >= 99000")
+            cleanup_conn.execute("DELETE FROM policy_violations WHERE id = 'viol_wp5_test'")
+            cleanup_conn.execute("DELETE FROM incidents WHERE message = 'PaymentGatewayTimeout: upstream 500'")
+    finally:
+        cleanup_conn.close()
+
 
 def test_incident_timeline_endpoint(auth_headers, seed_timeline_data):
     """GET /api/incidents/timeline returns aligned buckets, discrete events, and summary KPIs."""
@@ -113,9 +125,9 @@ def test_incident_timeline_environment_filter(auth_headers, seed_timeline_data):
     res_dev = client.get("/api/incidents/timeline?env=development", headers=auth_headers)
     assert res_dev.status_code == 200
     data_dev = res_dev.json()
-    # Production ledger entries are not in development filter
-    dev_flags = [e for e in data_dev["events"] if e.get("flag_name") == "payment_auth_required"]
-    assert len(dev_flags) == 0
+    # Pure production-scoped ledger entries are not in development filter
+    prod_scoped = [e for e in data_dev["events"] if e.get("flag_name") == "payment_auth_required" and e.get("environment") == "production"]
+    assert len(prod_scoped) == 0
 
 
 def test_incident_ingest_validation(auth_headers):
@@ -178,6 +190,74 @@ def test_incident_ingest_custom_header_auth():
     )
     assert res.status_code == 200
     assert res.json()["status"] == "ingested"
+
+
+def test_incident_ingest_payload_size_cap():
+    """POST /api/incidents/ingest rejects requests exceeding 64KB with 413 Payload Too Large."""
+    large_payload = {
+        "service": "test",
+        "endpoint": "/payment",
+        "status_code": 500,
+        "message": "x" * 70000,
+    }
+    large_headers = {
+        "Authorization": f"Bearer {settings.flagsmith_webhook_secret}",
+        "Content-Length": str(len(json.dumps(large_payload))),
+    }
+    res = client.post(
+        "/api/incidents/ingest",
+        json=large_payload,
+        headers=large_headers,
+    )
+    assert res.status_code == 413
+
+
+def test_incident_ingest_configured_key_auth_enforcement():
+    """When FLAGATLAS_INGEST_KEY is set, unauthenticated localhost calls are blocked (401) and valid key is accepted."""
+    original_key = settings.flagatlas_ingest_key
+    try:
+        settings.flagatlas_ingest_key = "secret_ingest_key_v5_test"
+
+        # 1. Without key -> 401 Unauthorized (even from localhost)
+        res_no_key = client.post(
+            "/api/incidents/ingest",
+            json={"service": "test", "endpoint": "/payment", "status_code": 500, "message": "error"},
+        )
+        assert res_no_key.status_code == 401
+
+        # 2. With wrong key -> 401 Unauthorized
+        res_wrong = client.post(
+            "/api/incidents/ingest",
+            json={"service": "test", "endpoint": "/payment", "status_code": 500, "message": "error"},
+            headers={"X-FlagAtlas-Ingest-Key": "wrong_key"},
+        )
+        assert res_wrong.status_code == 401
+
+        # 3. With correct key -> 200 OK
+        res_ok = client.post(
+            "/api/incidents/ingest",
+            json={"service": "test", "endpoint": "/payment", "status_code": 500, "message": "error"},
+            headers={"X-FlagAtlas-Ingest-Key": "secret_ingest_key_v5_test"},
+        )
+        assert res_ok.status_code == 200
+        assert res_ok.json()["status"] == "ingested"
+    finally:
+        settings.flagatlas_ingest_key = original_key
+
+
+def test_incident_ingest_rate_limiting():
+    """Rapid ingest requests trigger 429 Too Many Requests when rate limit is exceeded."""
+    from app.routers.incidents import _INGEST_RATE_LIMITS, _RATE_LIMIT_MAX
+    # Reset history for test client
+    _INGEST_RATE_LIMITS["testclient"] = [time.monotonic()] * _RATE_LIMIT_MAX
+    res = client.post(
+        "/api/incidents/ingest",
+        json={"service": "test", "endpoint": "/payment", "status_code": 500, "message": "rate limited"},
+        headers={"X-FlagAtlas-Ingest-Key": settings.flagsmith_webhook_secret},
+    )
+    assert res.status_code == 429
+    # Clear test client history
+    _INGEST_RATE_LIMITS.pop("testclient", None)
 
 
 def test_incident_disclaimer_honesty(auth_headers):

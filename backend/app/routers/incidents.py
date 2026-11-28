@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -29,6 +30,10 @@ CORRELATION_DISCLAIMER = (
 
 security_bearer = HTTPBearer(auto_error=False)
 
+_INGEST_RATE_LIMITS: dict[str, list[float]] = {}
+_RATE_LIMIT_WINDOW = 60.0
+_RATE_LIMIT_MAX = 60
+
 
 def _get_ingest_auth(
     request: Request,
@@ -43,10 +48,27 @@ def _get_ingest_auth(
             detail="Payload size exceeds 64KB limit",
         )
 
+    # Rate limiting check (sliding window per client IP)
+    client_ip = request.client.host if request.client else "unknown"
+    now_mono = time.monotonic()
+    history = _INGEST_RATE_LIMITS.setdefault(client_ip, [])
+    # Evict timestamps older than window
+    cutoff = now_mono - _RATE_LIMIT_WINDOW
+    _INGEST_RATE_LIMITS[client_ip] = [t for t in history if t > cutoff]
+    if len(_INGEST_RATE_LIMITS[client_ip]) >= _RATE_LIMIT_MAX:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Rate limit exceeded: maximum {_RATE_LIMIT_MAX} ingest requests per minute",
+        )
+    _INGEST_RATE_LIMITS[client_ip].append(now_mono)
+
+    configured_key = (settings.flagatlas_ingest_key or "").strip()
+
     # 1. Bearer Token
     if bearer and bearer.credentials:
         token = bearer.credentials.strip()
-        # If token matches configured JWT secret or webhook secret or ingest token
+        if configured_key and token == configured_key:
+            return "service_client"
         if token in (settings.flagatlas_jwt_secret, settings.flagsmith_webhook_secret):
             return "service_client"
         try:
@@ -59,7 +81,9 @@ def _get_ingest_auth(
     ingest_header = request.headers.get("X-FlagAtlas-Ingest-Key") or request.headers.get("X-FlagAtlas-Token")
     if ingest_header:
         clean = ingest_header.strip()
-        if clean in (settings.flagatlas_jwt_secret, settings.flagsmith_webhook_secret, "flagatlas-demo-token"):
+        if configured_key and clean == configured_key:
+            return "ingest_key_client"
+        if not configured_key and clean in (settings.flagatlas_jwt_secret, settings.flagsmith_webhook_secret, "flagatlas-demo-token"):
             return "ingest_key_client"
 
     # 3. Cookie session fallback
@@ -70,9 +94,9 @@ def _get_ingest_auth(
         except HTTPException:
             pass
 
-    # 4. Dev mode localhost convenience
+    # 4. Dev mode localhost convenience (ONLY permitted if FLAGATLAS_INGEST_KEY is NOT set)
     client_host = request.client.host if request.client else ""
-    if settings.flagatlas_env.lower() in ("dev", "development") and client_host in ("127.0.0.1", "localhost", "::1"):
+    if not configured_key and settings.flagatlas_env.lower() in ("dev", "development") and client_host in ("127.0.0.1", "localhost", "::1"):
         return "localhost_dev"
 
     raise HTTPException(

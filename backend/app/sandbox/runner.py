@@ -23,6 +23,39 @@ MAX_BURST_COUNT = 50
 MAX_REQUEST_TIMEOUT = 5.0
 
 
+def resolve_env_key(env_name_or_key: str) -> str:
+    """Resolve environment name (e.g. 'development', 'staging', 'production') to Flagsmith API key."""
+    if not env_name_or_key:
+        return env_name_or_key
+    if env_name_or_key.startswith("ser.") or (len(env_name_or_key) > 18 and not any(env_name_or_key.lower().startswith(x) for x in ("dev", "stag", "prod"))):
+        return env_name_or_key
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT states FROM flag_snapshots LIMIT 10")
+        for r in cur.fetchall():
+            try:
+                s_map = json.loads(r["states"])
+                target_key = env_name_or_key.lower()
+                if target_key in s_map and "environment_key" in s_map[target_key]:
+                    return s_map[target_key]["environment_key"]
+            except Exception:
+                pass
+    finally:
+        conn.close()
+    try:
+        projs = admin_client.get_projects()
+        target_p = next((p for p in projs if "demoshop" in p.get("name", "").lower()), projs[0] if projs else None)
+        if target_p:
+            envs = admin_client.get_environments(int(target_p["id"]))
+            for e in envs:
+                if e.get("name", "").lower() == env_name_or_key.lower() or e.get("api_key") == env_name_or_key:
+                    return e["api_key"]
+    except Exception:
+        pass
+    return env_name_or_key
+
+
 def _load_sandbox_probes() -> dict[str, str]:
     """Load sandbox target probe endpoints from policies/demo_profile.yaml or defaults."""
     profile_path = WORKSPACE_ROOT / "policies" / "demo_profile.yaml"
@@ -369,7 +402,8 @@ def run_sandbox_postman(
     full_url = f"{base}{path}"
 
     # 1. Lookup flag state in Flagsmith
-    states = admin_client.get_env_feature_states(environment)
+    env_key = resolve_env_key(environment)
+    states = admin_client.get_env_feature_states(env_key)
     target_state = None
     for st in states:
         feat = st.get("feature") or {}
@@ -406,7 +440,7 @@ def run_sandbox_postman(
     try:
         preview = preview_action(
             feature_state_id=fs_id,
-            environment=environment,
+            environment=env_key,
             enabled=toggled_enabled,
             feature_state_value=orig_val,
             reason=f"Sandbox Postman diff: toggle {flag_name} to {toggled_enabled}",
@@ -432,7 +466,7 @@ def run_sandbox_postman(
                 try:
                     restore_prev = preview_action(
                         feature_state_id=fs_id,
-                        environment=environment,
+                        environment=env_key,
                         enabled=orig_enabled,
                         feature_state_value=orig_val,
                         reason="Sandbox Postman fallback restoration",

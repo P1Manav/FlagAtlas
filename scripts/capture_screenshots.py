@@ -9,6 +9,7 @@ from pathlib import Path
 
 import httpx
 from dotenv import dotenv_values
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -61,6 +62,20 @@ def _capture_all_pages(page, phase: str, errors: list[str]) -> None:
                 ai_input.fill("What is the security risk of payment_auth_required being off?")
                 page.locator("button:has-text('Send')").click()
                 time.sleep(2.5)
+        elif slug == "12_constellation":
+            # Capture 2D mode screenshot
+            page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_12_constellation_2d.png"))
+            btn_3d = page.locator("button:has-text('3D')").first
+            if btn_3d.count() > 0 and not btn_3d.is_disabled():
+                try:
+                    btn_3d.click()
+                    time.sleep(1.5)
+                    page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_12_constellation_3d.png"))
+                    if phase == "after":
+                        page.screenshot(path=str(SCREENSHOT_DIR / "12_constellation_3d.png"))
+                    print(f"  [OK] [{phase}] Constellation 3D -> {phase}_12_constellation_3d.png")
+                except Exception as c_exc:
+                    print(f"  [NOTE] 3D capture skipped: {c_exc}")
 
         body_txt = page.inner_text("body").strip()
         if len(body_txt) < 60:
@@ -158,13 +173,24 @@ def main() -> int:
         print("[screenshots] Capturing BASELINE screenshots across all 13 main tabs...")
         _capture_all_pages(page, "baseline", js_errors)
 
-        # Trigger Scenarios 1-8 against live DemoShop Scenario Lab
-        print("[screenshots] Running Scenarios 1..8 via DemoShop Scenario Lab...")
+        # Trigger Scenarios 1-9 against live DemoShop Scenario Lab
+        print("[screenshots] Running Scenarios 1..9 via DemoShop Scenario Lab...")
         with httpx.Client(base_url=demoshop_url, timeout=20.0) as ds:
-            for sid in ("1", "2", "3", "4", "5", "6", "7", "8"):
+            for sid in ("1", "2", "3", "4", "5", "6", "7", "8", "9"):
                 r = ds.post(f"/api/lab/scenario/{sid}")
                 r.raise_for_status()
                 print(f"  [Scenario {sid}] -> {r.json().get('status')}")
+                if sid == "1":
+                    # Capture unauthenticated/unprotected DemoShop payment page
+                    try:
+                        p2 = context.new_page()
+                        p2.goto(f"{demoshop_url}/payment", wait_until="networkidle")
+                        time.sleep(0.8)
+                        p2.screenshot(path=str(SCREENSHOT_DIR / "demoshop_payment_unprotected.png"))
+                        print("  [OK] DemoShop unauthenticated payment -> demoshop_payment_unprotected.png")
+                        p2.close()
+                    except Exception as p_exc:
+                        print(f"  [NOTE] Payment unauth shot skipped: {p_exc}")
 
         # Re-open Start Here / sync collector and capture AFTER SCENARIOS screenshots
         page.reload(wait_until="networkidle")
@@ -173,6 +199,38 @@ def main() -> int:
         _capture_all_pages(page, "after", js_errors)
 
         browser.close()
+
+    # Compile 20s hero animated GIF from key frames
+    hero_gif_path = ROOT_DIR / "docs" / "hero.gif"
+    try:
+        frame_slugs = [
+            SCREENSHOT_DIR / "demoshop_products.png",
+            SCREENSHOT_DIR / "demoshop_payment_unprotected.png",
+            SCREENSHOT_DIR / "after_09_policy_board.png",
+            SCREENSHOT_DIR / "after_06_attack_surface.png",
+            SCREENSHOT_DIR / "04_action_drawer.png",
+            SCREENSHOT_DIR / "after_07_timeline.png",
+        ]
+        frames: list[Image.Image] = []
+        target_size = (960, 600)
+        for fpath in frame_slugs:
+            if fpath.exists():
+                im = Image.open(fpath).convert("RGB")
+                im_resized = im.resize(target_size, Image.Resampling.LANCZOS)
+                frames.append(im_resized)
+        if frames:
+            # 3.2s per frame -> ~19s total loop
+            frames[0].save(
+                str(hero_gif_path),
+                save_all=True,
+                append_images=frames[1:],
+                duration=3200,
+                loop=0,
+                optimize=True,
+            )
+            print(f"[screenshots] Generated hero animation: {hero_gif_path} ({len(frames)} frames)")
+    except Exception as gif_exc:
+        print(f"[NOTE] Hero GIF generation error: {gif_exc}")
 
     print("[screenshots] All baseline & after-scenarios screenshots captured with 0 errors!")
     return 0

@@ -104,12 +104,12 @@ def test_t1_f5_ui_inventory_navigates_to_flag_dossier_evidence(ui_page, e2e_conf
         )
         ui_page.locator("input[type='password']").first.fill(e2e_config.flagatlas_password)
         ui_page.locator("button[type='submit']").first.click()
-        ui_page.wait_for_load_state("networkidle")
-    inv_tab = ui_page.locator("nav button:has-text('Inventory'), button:has-text('Go to Inventory')").first
+        ui_page.wait_for_selector("#nav-tab-inventory, nav button:has-text('Inventory'), button:has-text('Go to Inventory')", timeout=10000)
+    inv_tab = ui_page.locator("#nav-tab-inventory, nav button:has-text('Inventory'), button:has-text('Go to Inventory')").first
     if inv_tab.count() > 0:
         inv_tab.click()
-        ui_page.wait_for_load_state("networkidle")
-    clickable = ui_page.locator("a[href*='flag'], tr button, [data-testid*='flag']").first
+        ui_page.wait_for_selector("tr[data-testid*='flag-row'], tbody tr", timeout=10000)
+    clickable = ui_page.locator("tr[data-testid*='flag-row'], tbody tr").first
     if clickable.count() > 0:
         clickable.click()
         ui_page.wait_for_load_state("networkidle")

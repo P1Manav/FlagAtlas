@@ -117,7 +117,7 @@ def reset_demo_state() -> int:
                             logger.info(
                                 f"Restored {fname} in {env_name}: enabled={desired_enabled}, value={desired_val!r}"
                             )
-            # Clean up any scenario-created temporary segment
+            # Clean up any scenario-created temporary segment & restore experiment description
             try:
                 import httpx
                 with httpx.Client(base_url=admin_client.base_url, timeout=5.0) as client:
@@ -128,8 +128,18 @@ def reset_demo_state() -> int:
                                 f"/api/v1/projects/{proj_id}/segments/{seg['id']}/",
                                 headers=admin_client._headers(),
                             )
+                    # Restore checkout_banner_experiment description if modified by Scenario 9
+                    features = admin_client.get_features(proj_id)
+                    exp_feat = next((f for f in features if f.get("name") == "checkout_banner_experiment"), None)
+                    baseline_desc = "Multivariate banner experiment on storefront and products page."
+                    if exp_feat and exp_feat.get("description") != baseline_desc:
+                        client.patch(
+                            f"/api/v1/projects/{proj_id}/features/{exp_feat['id']}/",
+                            headers=admin_client._headers(),
+                            json={"description": baseline_desc},
+                        )
             except Exception as seg_exc:
-                logger.warning(f"Segment cleanup skipped: {seg_exc}")
+                logger.warning(f"Segment/feature cleanup skipped: {seg_exc}")
 
             # Resync snapshots cleanly
             try:

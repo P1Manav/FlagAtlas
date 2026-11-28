@@ -214,6 +214,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
                   return (
                     <tr
                       key={flag.name}
+                      data-testid={`flag-row-${flag.name}`}
                       className="hover:bg-slate-800/50 transition cursor-pointer group"
                       onClick={() => onSelectFlag(flag.name)}
                     >

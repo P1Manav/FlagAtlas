@@ -81,6 +81,9 @@ We believe in complete engineering honesty. Open-source self-hosted Flagsmith is
 
 FlagAtlas is architected as a modular, high-performance security platform:
 
+![FlagAtlas Architecture](architecture.png)
+*(Rendered vector SVG available at [architecture.svg](architecture.svg))*
+
 - **Backend (Python / FastAPI)**:
   - 19 specialized REST routers handling auth, setup health, inventory, action service, timeline, policy, attack surface, flow routes, constellation, experiments, incidents replay, and AI copilot.
   - SQLite with `BEGIN IMMEDIATE` transaction locking to guarantee zero ledger fork conditions.
@@ -91,10 +94,10 @@ FlagAtlas is architected as a modular, high-performance security platform:
   - Reusable **Action Drawer** enabling seamless 4-step approvals across all screens.
   - Global error, loading, and empty state patterns with zero external CDN dependencies.
 - **Demo Target Application (`demo-shop`) & Scenario Lab**:
-  - A realistic e-commerce application built with FastAPI and the official `flagsmith` Python SDK (`flagsmith==6.7.0`), featuring remote/local evaluation, Flagsmith Inspector with `"Show me the code"`, 2s live polling + change toasts, identity/segment switcher, remote config, A/B banners, and a dedicated Scenario Lab (`/lab`) to safely trigger and reset 8 rogue-edit scenarios.
+  - A realistic e-commerce application built with FastAPI and the official `flagsmith` Python SDK (`flagsmith==6.7.0`), featuring remote/local evaluation, Flagsmith Inspector with `"Show me the code"`, 2s live polling + change toasts, identity/segment switcher, remote config, A/B banners, and a dedicated Scenario Lab (`/lab`) to safely trigger and reset 9 rogue-edit scenarios.
 - **Infrastructure & Testing**:
   - One-command native launcher (`scripts/demo_up.ps1` / `scripts/demo_up.sh`) serving Flagsmith Dashboard UI at `:8080` from `.runtime/flagsmith-fe/` without touching read-only `flagsmith/`, plus prepared Docker Compose recipes.
-  - Automated test suite verified against the live running stack (see `docs/PROGRESS.md` for exact unit, demo-shop, UI, and live E2E pass/skip counts).
+  - Automated test suite verified against the live running stack: **94/94 unit tests passed** (clean unseeded DB reproducible in 20.20s), **256/261 live E2E tests passed** (5 expected multi-tenant master key skips, 0 failures in 10m 39s), **17/17 Playwright UI browser tests passed**, **15/15 local AI benchmark evals passed** on consumer NVIDIA RTX 3060 Ti GPU (2.6s avg warm latency, 100% genuine AST citations), and **233 files scanned with zero secrets found**.
 
 ---
 

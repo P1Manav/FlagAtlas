@@ -103,7 +103,7 @@ A precise, high-impact demonstration script and shot list for **FlagAtlas** — 
   >
   > *We believe in complete transparency: on our Access Graph, unexposed fields like API key `last_used` are honestly shown as null, rather than invented.*
   >
-  > *FlagAtlas transforms self-hosted Flagsmith into an enterprise-grade, cryptographically audited, and visually intelligent control plane. 100% free, local, and open-source. Thank you!"*
+  > *FlagAtlas equips self-hosted Flagsmith with a cryptographically audited, drift-guarded, and visually intelligent control plane. 100% free, local, and open-source. Thank you!"*
 
 ---
 

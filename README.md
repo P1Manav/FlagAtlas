@@ -4,13 +4,16 @@
 
 [![Track](https://img.shields.io/badge/WeMakeDevs-Toggle_Wars_Track_03-blue.svg)](https://wemakedevs.org)
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.11+-yellow.svg)](https://python.org)
+[![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![React](https://img.shields.io/badge/React-19_TypeScript-blue.svg)](https://react.dev)
-[![Tests](https://img.shields.io/badge/Tests-91%2F91_Passed-brightgreen.svg)]()
-[![Zero Cloud LLM](https://img.shields.io/badge/AI-100%25_Local_(Ollama)-purple.svg)]()
+[![Unit Tests](https://img.shields.io/badge/Unit_Tests-94%2F94_Passed-brightgreen.svg)]()
+[![Live E2E](https://img.shields.io/badge/Live_E2E-256%2F261_Passed-brightgreen.svg)]()
+[![Local AI](https://img.shields.io/badge/AI_Benchmark-15%2F15_Passed_(RTX_3060_Ti)-purple.svg)]()
 
 > Built for the **WeMakeDevs "Toggle Wars" Hackathon (Track 03)**.  
 > Transform your self-hosted **Flagsmith** deployment into a verifiable security, analysis, and visualization control plane featuring real-time attack surface discovery, cryptographic SHA-256 audit ledgers, policy auto-reverts, code tracing, and a local AI copilot.
+
+![FlagAtlas Hero Demo](docs/hero.gif)
 
 ---
 
@@ -46,6 +49,9 @@ A single misconfigured flag can bypass authentication, expose secret credentials
 ## 🏗️ System Architecture
 
 FlagAtlas sits alongside your self-hosted Flagsmith instance, monitoring configuration changes, scanning target application repositories with Python AST analysis, and serving a rich visual cockpit:
+
+![FlagAtlas Architecture](docs/architecture.png)
+*High-resolution vector: [docs/architecture.svg](docs/architecture.svg) | Mermaid source: [docs/architecture.mmd](docs/architecture.mmd)*
 
 ```mermaid
 flowchart TB
@@ -285,38 +291,47 @@ We believe in complete engineering transparency regarding the scope and boundari
 
 ## 🧪 Verification & Test Results
 
-FlagAtlas has been verified live against running Flagsmith, DemoShop, and FlagAtlas services:
+FlagAtlas has been verified live against running Flagsmith, DemoShop, and FlagAtlas services on this workstation (Windows 11, Python 3.12, Node 24, NVIDIA GeForce RTX 3060 Ti):
 
 ```bash
-# 1. Run Backend & DemoShop Unit Tests (91/91 Passed: 64 backend + 27 demo-shop)
+# 1. Backend & DemoShop Unit Tests (94/94 Passed in 20.20s — self-contained on clean DB)
 .\.venv\Scripts\python.exe -B -m pytest backend/tests demo-shop/tests -v
 
-# 2. Run Local AI Benchmark Evaluation Harness (15/15 Passed)
-.\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
+# 2. Full Live Stack E2E Suite (256 Passed, 5 Skipped, 0 Failed in 10m 39s)
+$env:E2E_REQUIRE_LIVE="1"; $env:E2E_REQUIRE_UI="1"; .\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini e2e -v
 
-# 3. Run Playwright End-to-End UI Automation Tests (17/17 Passed)
-.\.venv\Scripts\python.exe -B scripts/run_ui_tests.py
+# 3. Playwright End-to-End Browser UI Automation Tests (17/17 Passed in 46.04s)
+.\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini -m ui e2e/tests/tier1/ -v
 
-# 4. Run Full Offline E2E Invariant Suite (54 Passed, 207 Skipped for Live Daemons)
+# 4. Local AI Benchmark Evaluation Harness (15/15 Passed on RTX 3060 Ti Ollama)
+$env:RUN_OLLAMA_EVAL="1"; .\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
+
+# 5. Offline Invariant E2E Suite (54 Passed, 207 Skipped when live daemons are offline)
 .\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini e2e -v
+
+# 6. Repository Secrets & Credential Scan (233 tracked files scanned, 0 secrets found)
+.\.venv\Scripts\python.exe -B scripts/check_secrets.py
 ```
 
 > [!NOTE]
-> The 5 skipped live E2E cases query Flagsmith Org 2 (`FlagAtlas Self-Flags`) using Org 1's `FLAGSMITH_MASTER_API_KEY`; self-flag gating, stale/error handling, and multi-org token resolution are verified directly in `backend/tests/test_self_flags_and_docker.py` and `backend/tests/test_v3_features.py`.
+> **Understanding the Skip Counts Without Contradiction**:
+> - **Live Stack E2E (256 passed, 5 skipped)**: Exactly 5 tests skip when querying the Flagsmith Org 2 project (`FlagAtlas Self-Flags`) because the test harness uses Org 1's `FLAGSMITH_MASTER_API_KEY`. Flagsmith's multi-tenant isolation deliberately forbids cross-org Master Key access. Multi-org token handling and self-flag gating are verified directly in `backend/tests/test_self_flags_and_docker.py`.
+> - **Offline E2E (54 passed, 207 skipped)**: When running without live background servers, exactly 54 architectural and contract invariants pass, while the 207 tests that require live Flagsmith HTTP endpoints, DemoShop SDK caches, or browser instances are cleanly skipped.
 
-**Total Post-Edit Verification: 91/91 Unit & App Tests Passed, 15/15 AI Benchmark Evals Passed, 17/17 Playwright UI Tests Passed, 54/261 Offline Invariant E2E Tests Passed (207 Expected Live-Daemon Skips, 0 Failures)**
+**Verified Totals: 94/94 Unit & App Tests Passed, 256/261 Live E2E Tests Passed (5 Expected Multi-Org Skips, 0 Failures), 17/17 Playwright UI Tests Passed, 15/15 Local AI Benchmark Evals Passed (Avg 2.6s warm latency on RTX 3060 Ti), 233 Tracked Files Scanned (0 Secrets Found).**
 
 ---
 
 ## 📚 Project Documentation
 
-- [V3 Demo Flow Guide](docs/DEMO_FLOW.md): Step-by-step beginner walkthrough verified end-to-end against the live stack (Parts A–G, glossary, troubleshooting).
-- [Flagsmith 101 Guide](docs/FLAGSMITH_101.md): One-page beginner primer with Flagsmith UI screenshots mapped to FlagAtlas modules.
-- [Master Demo Script](docs/DEMO_SCRIPT.md): 3-minute spoken demo walkthrough and 90-second speed-cut script.
+- [Demo Flow Guide](docs/DEMO_FLOW.md): Complete step-by-step beginner walkthrough verified against the live stack (Parts A–G, glossary, troubleshooting).
+- [Video Presentation Script](docs/VIDEO_SCRIPT.md): Timed 3:00 master script and 90-second speed-cut with spoken lines, exact clicks, and pre-recording checklist.
+- [Submission Checklist](docs/SUBMISSION_CHECKLIST.md): Devpost fields, test totals, artifact verification, and 5 manual pre-submission steps.
+- [Flagsmith 101 Guide](docs/FLAGSMITH_101.md): One-page beginner primer with Flagsmith UI screenshots mapped to FlagAtlas concepts.
 - [Devpost Submission Document](docs/DEVPOST.md): Official hackathon writeup covering inspiration, architecture, and accomplishments.
 - [Feature Status Matrix](docs/FEATURE_STATUS.md): Exhaustive breakdown of features F1 through F16.
-- [Milestone Progress Tracker](docs/PROGRESS.md): Detailed verification log for Milestones M1, M2, M3, M4, V2, and V3.
-- [Architecture Diagram Source](docs/architecture.mmd): Raw Mermaid source file.
+- [Milestone Progress & Truth Tracker](docs/PROGRESS.md): Detailed verification log for Milestones M1, M2, M3, M4, V2, V3, V4, and V5.
+- [Architecture Diagram Source](docs/architecture.mmd): Raw Mermaid source file ([SVG vector](docs/architecture.svg) | [PNG render](docs/architecture.png)).
 
 ---
 

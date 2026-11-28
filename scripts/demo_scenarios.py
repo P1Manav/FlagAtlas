@@ -79,12 +79,19 @@ SCENARIOS: list[dict[str, Any]] = [
         "expected": "Verify Ledger reports invalid=False with the exact broken_at_seq number.",
         "flagatlas_page": "Change Timeline (Verify Ledger Copy)",
     },
+    {
+        "id": "9",
+        "title": "Scenario 9: Dangerous Experiment (Multivariate weights != 100% & sensitive targeting)",
+        "what": "Injects sensitive audience traits ('salary' and 'income') into checkout_banner_experiment which already has an unallocated 80% weight split.",
+        "expected": "FlagAtlas Experiment Guard detects EXP001 (weight sum != 100%) and EXP003 (sensitive trait targeting), elevating risk score to At Risk.",
+        "flagatlas_page": "Experiment Guard (/experiments)",
+    },
 ]
 
 
 def _cfg() -> dict[str, str]:
-    vals = {k: (v or "") for k, v in dotenv_values(ENV_PATH).items()}
-    for k, v in os.environ.items():
+    vals = dict(os.environ)
+    for k, v in dotenv_values(ENV_PATH).items():
         if v:
             vals[k] = v
     return vals
@@ -418,6 +425,38 @@ def run_scenario(scenario_id: str, undo: bool = False) -> dict[str, Any]:
             "details": f"Tampered copy DB at seq={target_seq} (live DB untouched). Verification: valid={verify_res.get('valid')}, broken_at_seq={verify_res.get('broken_at_seq')}.",
         }
 
+    if sid == "9":
+        base = (cfg.get("FLAGSMITH_URL") or "http://127.0.0.1:8000").rstrip("/")
+        proj_id = cfg.get("FLAGSMITH_PROJECT_ID") or "1"
+        headers = _flagsmith_headers(cfg)
+        feat_name = "checkout_banner_experiment"
+        baseline_desc = "Multivariate banner experiment on storefront and products page."
+        sensitive_desc = "A/B test targeting user salary and income segments for high-value shoppers"
+
+        with httpx.Client(base_url=base, timeout=10.0) as client:
+            fr = client.get(f"/api/v1/projects/{proj_id}/features/?page_size=999", headers=headers)
+            fr.raise_for_status()
+            f_items = fr.json().get("results", fr.json()) if isinstance(fr.json(), dict) else fr.json()
+            feat = next((f for f in f_items if f.get("name") == feat_name), None)
+            if not feat:
+                raise RuntimeError(f"Feature '{feat_name}' not found in Flagsmith project {proj_id}")
+            target_desc = baseline_desc if undo else sensitive_desc
+            pr = client.patch(
+                f"/api/v1/projects/{proj_id}/features/{feat['id']}/",
+                headers=headers,
+                json={"description": target_desc},
+            )
+            pr.raise_for_status()
+
+        sync = _trigger_flagatlas_sync(cfg)
+        return {
+            "scenario": "9",
+            "action": "undo" if undo else "run",
+            "status": "ok",
+            "details": f"Restored {feat_name} description to baseline." if undo else f"Injected sensitive audience traits ('salary', 'income') into {feat_name}; triggers EXP001 + EXP003.",
+            "sync": sync,
+        }
+
     raise ValueError(f"Unknown scenario id: {scenario_id}")
 
 
@@ -433,6 +472,11 @@ def main() -> int:
         return 0
 
     if args.scenario == "reset":
+        venv_py = ROOT_DIR / ".venv" / "Scripts" / "python.exe" if os.name == "nt" else ROOT_DIR / ".venv" / "bin" / "python"
+        if venv_py.exists() and Path(sys.executable).resolve() != venv_py.resolve():
+            import subprocess
+            proc = subprocess.run([str(venv_py), "-B", str(ROOT_DIR / "scripts" / "reset_demo.py")])
+            return proc.returncode
         if str(ROOT_DIR) not in sys.path:
             sys.path.insert(0, str(ROOT_DIR))
         from scripts.reset_demo import reset_demo_state

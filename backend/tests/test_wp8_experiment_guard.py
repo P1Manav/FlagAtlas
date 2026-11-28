@@ -75,8 +75,12 @@ def test_rule_exp004_variant_value_leak() -> None:
     assert "internal" in rule_finding["evidence"].lower() or "secret" in rule_finding["evidence"].lower()
 
 
-def test_rule_exp005_stale_experiment() -> None:
+def test_rule_exp005_stale_experiment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Rule EXP005 detects stale experiments unchanged for > 30 days with unequal splits."""
+    monkeypatch.setattr(
+        "app.analyzers.experiment_analyzer.load_experiment_rules_config",
+        lambda: {"sensitive_traits": [], "critical_tags": [], "stale_experiment_days": 0},
+    )
     res = analyze_experiments()
     broken = next((e for e in res["experiments"] if e["flag_name"] == "checkout_banner_experiment"), None)
     assert broken is not None

@@ -1,7 +1,11 @@
-# FlagAtlas V3 Demo Flow (Beginner & Reviewer Walkthrough)
+# FlagAtlas Demo Flow (Beginner & Reviewer Walkthrough)
 
 > A step-by-step plain-language guide to seeing **Flagsmith**, **DemoShop**, and **FlagAtlas** work together live on your machine.
-> New to Flagsmith? Start with the one-page [Flagsmith 101 Guide](FLAGSMITH_101.md) first.
+>
+> **Documentation Roles**:
+> - `docs/DEMO_FLOW.md` (this file): Comprehensive walkthrough of what runs where, how features interact, what each page does, and how to verify everything locally.
+> - `docs/DEMO_SCRIPT.md` / `docs/VIDEO_SCRIPT.md`: Timed presentation scripts (3-minute master and 90-second cuts) with verbatim narration and exact click paths for video recording.
+> - `docs/FLAGSMITH_101.md`: Beginner-friendly conceptual primer on feature flags, environments, remote config, identities, and segments.
 
 ---
 
@@ -10,12 +14,12 @@
 Think of a big building with hundreds of light switches. Anyone with access can flip a switch and something changes instantly, with no builders and no waiting.
 
 - **Flagsmith** is that control panel. Each switch is a **feature flag**. Flip one and a feature turns on or off in a live app, without redeploying the code.
-- That is powerful and dangerous. If someone flips the wrong switch (turns off payment checks, pastes a secret key into a flag), the app is exposed. Flagsmith's open-source free version has no audit log and no approval flow.
+- That is powerful and dangerous. If someone flips the wrong switch (turns off payment checks, pastes a secret key into a flag), the app is exposed. Flagsmith's open-source free version has no audit log, no change request workflow, and no approval gate.
 - **FlagAtlas** is the security guard for the switches. It:
   1. **Watches** every change in Flagsmith (via HMAC-signed webhooks and periodic polling).
   2. **Records** every change in a tamper-evident logbook (the SHA-256 hash-chained ledger).
-  3. **Checks** every change against YAML rules (policies) and spots leaked secrets or PII.
-  4. **Shows** what the flag really controls in the code (which file, which line, which route).
+  3. **Checks** every change against YAML rules (policies), audits multivariate splits (Experiment Guard), and spots leaked secrets or PII (Leak Radar).
+  4. **Shows** what the flag really controls in the code (which file, which line, which route via AST scanning).
   5. **Fixes safely:** any FlagAtlas remediation needs a preview, a diff-hash approval, a drift check, and live verification. Only FlagAtlas's **Action Service** writes back to Flagsmith from FlagAtlas.
 - **DemoShop** is a simulated e-commerce store that uses the official Flagsmith Python SDK so you can see switches change a real app live and trigger realistic mistakes safely.
 
@@ -33,6 +37,7 @@ One honest limit to remember: FlagAtlas can detect and undo a bad change quickly
 | Segment | A group of users (such as `vip_customers` or `beta_testers`) who get different flag states or values. |
 | Identity / trait | One signed-in user and facts about them (for example `tier = vip`, `age = 34`). |
 | A/B test (multivariate) | A flag with weighted variations (like `checkout_banner_experiment`: `control_banner`, `trust_badge_v1`, `express_badge_v2`). |
+| Experiment Guard | Audits A/B tests for invalid weight sums, unauthorized production experiments on critical payment flags, and sensitive audience traits. |
 | Webhook | Flagsmith telling FlagAtlas "something just changed" over an HMAC-SHA256 signed HTTP POST. |
 | Ledger | FlagAtlas's append-only SQLite logbook. Each entry hashes the previous entry's hash, so rewriting history breaks the chain. |
 | Policy | A YAML rule such as "payment protection must stay ON in production" or "`debug_mode` cannot stay ON in production". |
@@ -51,9 +56,10 @@ One honest limit to remember: FlagAtlas can detect and undo a bad change quickly
 | Flagsmith API | http://127.0.0.1:8000 | What SDKs and FlagAtlas talk to. |
 | DemoShop | http://127.0.0.1:8200 | The simulated storefront obeying live Flagsmith flags. |
 | Scenario Lab | http://127.0.0.1:8200/lab | Buttons that play a careless engineer editing Flagsmith directly. |
-| FlagAtlas dashboard | http://127.0.0.1:5173 | The security guard's dashboard (Start Here + 12 views). |
+| FlagAtlas dashboard | http://127.0.0.1:5173 | The security guard's dashboard (Start Here + 14 views). |
 | FlagAtlas API docs | http://127.0.0.1:8100/docs | Interactive FastAPI Swagger docs. |
-| Ollama (optional) | http://127.0.0.1:11434 | Local AI model. If offline, AI Copilot uses deterministic BM25 + template answers. |
+| Ollama (Local AI) | http://127.0.0.1:11434 | Local LLM (`qwen2.5:7b-instruct-q4_K_M`). If offline, AI Copilot uses deterministic BM25 + template answers. |
+| Flag Postman CLI | `scripts/flag_postman.py` | Standalone CLI comparing live endpoint behavior with flags ON vs OFF. |
 
 Login credentials are read from your local `.env` file (`FLAGATLAS_ADMIN_USERNAME` and `FLAGATLAS_ADMIN_PASSWORD` for FlagAtlas; `FLAGSMITH_ADMIN_EMAIL` and `FLAGSMITH_ADMIN_PASSWORD` for Flagsmith).
 
@@ -64,7 +70,7 @@ Login credentials are read from your local `.env` file (`FLAGATLAS_ADMIN_USERNAM
 1. Bring up the full stack in one command:
    - Windows PowerShell: `./scripts/demo_up.ps1`
    - Linux / macOS: `./scripts/demo_up.sh`
-2. Open FlagAtlas at http://127.0.0.1:5173, sign in with your `.env` credentials, and stay on **Start Here**. Every item in the **Live Setup Checklist** should be green (Local AI shows `Template Fallback (Ready)` if Ollama is off, which is healthy).
+2. Open FlagAtlas at http://127.0.0.1:5173, sign in with your `.env` credentials, and stay on **Start Here**. Every item in the **Live Setup Checklist** should be green (`Local AI` shows `Local LLM (Ready)` if Ollama is running, or `Template Fallback (Ready)` if off — both are healthy).
 3. Keep three browser tabs open side-by-side: **Flagsmith Dashboard** (`:8080`), **DemoShop** (`:8200`), and **FlagAtlas** (`:5173`).
 
 ![Start Here Setup Checklist](screenshots/baseline_00_start_here.png)
@@ -114,16 +120,17 @@ Open http://127.0.0.1:5173 and sign in. Every page has a **"What am I looking at
 
 | Page | What it is | What to click / try | What you should see |
 |---|---|---|---|
-| **Start Here** | Onboarding guide, live 8-item setup health checklist, glossary, doc links | Click **Run Guided Tour** or **Re-check All** | All core checks green; `Template Fallback (Ready)` or `Ollama` green |
+| **Start Here** | Onboarding guide, live 8-item setup health checklist, glossary, doc links | Click **Run Guided Tour** or **Re-check All** | All core checks green; `Local LLM (Ready)` or `Template Fallback (Ready)` |
 | **Inventory** | Every Flagsmith flag across `development`, `staging`, `production` with deterministic risk scores | Search `payment`, click `payment_auth_required` | **Flag Dossier** drawer: exact `file:line` references from code scanner, environments, dependencies, history |
 | **Flow Routes** | Interactive React Flow map of DemoShop routes and their guarding flags | Click flag nodes to simulate flipping them | Routes turn active (green), blocked (slate), or vulnerable (red) — simulation only, nothing in Flagsmith changes |
 | **Attack Surface** | Live probe + code-scanner view of critical auth, payment, and admin routes | Inspect `/admin/stats` and `/payment` | Highlights `UI-hidden / API-open` exposure and vulnerable guards |
+| **Experiment Guard** | Multivariate percentage split auditing, critical production tests, and sensitive trait detection | Open `/experiments` | Cards showing `checkout_banner_experiment` flagged with `EXP001_WEIGHT_SUM` (variants sum to 80% != 100%). After Scenario 9: `EXP003_SENSITIVE_TRAITS` (sensitive traits in audience) |
 | **Change Timeline** | Append-only SHA-256 hash-chained logbook with playback controls | Click **Verify Ledger Chain** (and **Verify Tamper Demo Copy** after Scenario 8) | Valid chain (`head_hash` shown); broken `seq` shown on tampered copy |
 | **Leak Radar** | Scans flag names, descriptions, and values for synthetic secrets, PII, and denylist codenames | Open before or after Scenario 1 | Values appear masked (`sk_t...***...3322`), never raw secrets |
 | **Policy Board** | Evaluates `policies/default.yaml` rules across environments | Open after Scenarios 1–4, then click **Fix with Action Service** | Violations with severity (`CRITICAL`/`HIGH`), rule ID, `Auto-Reverted` / `Loop-Guarded` badges |
 | **AI Copilot** | Local read-only Q&A assistant using BM25 + template answers (or local Ollama if running) | Ask *"What is the security risk of payment_auth_required being off?"* | Grounded answer with clickable `file:line` citations; strictly read-only |
-| **Incidents** | Correlates `/api/incidents/ingest` runtime errors with recent ledger flag changes & scanner files | Open after Scenario 5 | Suspect flags ranked with confidence score and rollback preview button |
-| **Constellation Map (2D/3D)** | Force-directed graph of flags linked by dependencies, shared files, and policy rules | Toggle between **2D** and **3D** (lazy-loaded Three.js WebGL with 2D fallback); click any node | Opens that flag's Dossier |
+| **Incidents** | Correlates `/api/incidents/ingest` runtime errors with recent ledger flag changes & scanner files | Open after Scenario 5 or manual `curl` | Suspect flags ranked with confidence score (88–98%) and rollback preview button |
+| **Constellation Map (2D/3D)** | Force-directed graph of flags linked by dependencies, shared files, and policy rules | Toggle between **2D Canvas** and **3D WebGL** | Rotating interactive 3D sphere rendered with Three.js; clicking any node opens its Dossier drawer; seamless 2D fallback |
 | **Access Graph** | Organisation users, groups, and master API keys queried from Flagsmith Admin API | Review roles & keys table | Lists real org users/keys; honestly notes Flagsmith OSS does not expose API key `last_used` timestamps |
 | **Targeting** | Segments, identity trait distribution, and sensitive-trait audit | Open after Scenario 6 | Flags segments targeting age, health/medical, income, or salary traits |
 | **Preview & Lab** | Safe localhost-only Sandbox probes, Migration Gatekeeper, Flag Postman diff, and live DemoShop iframe | Click **Run Sandbox Probe** or **Check Unapplied Migrations** | Real HTTP findings per endpoint and migration status (`0003_future_unapplied_table` unapplied) |
@@ -165,6 +172,20 @@ Open **Scenario Lab** at http://127.0.0.1:8200/lab. Every Run button is explicit
 5. **Scenario 5 — Payment error burst (Incident correlation).**
    Run **Scenario 5** right after Scenario 1. DemoShop records simulated `/payment` failures and sends an error event to `/api/incidents/ingest`. Open **Incidents** in FlagAtlas: `payment_auth_required` ranks first by temporal proximity + code-scanner route linkage, with a one-click rollback proposal.
 
+   You can also trigger incident ingestion manually with `curl`:
+   ```bash
+   curl -X POST http://127.0.0.1:8100/api/incidents/ingest \
+     -H "Content-Type: application/json" \
+     -d '{
+       "service": "demo-shop",
+       "endpoint": "/payment",
+       "status_code": 500,
+       "message": "Payment gateway timeout surge",
+       "environment": "production"
+     }'
+   ```
+   FlagAtlas immediately ingests the incident, correlates recent ledger flag modifications with AST scanned route guards, and returns suspect flags ranked with confidence scores and a rollback proposal.
+
    ![Incidents Ranked Suspects](screenshots/after_11_incidents.png)
 
 6. **Scenario 6 — Sensitive targeting segment.**
@@ -175,10 +196,14 @@ Open **Scenario Lab** at http://127.0.0.1:8200/lab. Every Run button is explicit
 7. **Scenario 7 — Migration gatekeeper.**
    Run **Scenario 7**. It asks `/api/actions/preview` to enable `unapplied_db_schema_gate`, which requires unapplied migration `0003_future_unapplied_table`. FlagAtlas returns `blocked: true`, refusing to apply until the migration exists in `demo-shop/demoshop.db`.
 
-8. **AI Copilot check.**
-   Open **AI Copilot** and ask: *"What is the security risk of payment_auth_required being off?"* It explains the risk with clickable `demo-shop/app.py:133` code citations and enforces read-only boundaries.
+8. **Scenario 8 — Tamper proof on a DB copy.**
+   Run **Scenario 8**. It creates a copy of `.runtime/flagatlas.db` as `flagatlas_tamper_copy.db`, alters a historical row's actor, and proves the SHA-256 chain is broken at that exact sequence number.
 
-   ![AI Copilot Response](screenshots/after_10_ai_copilot.png)
+9. **Scenario 9 — Dangerous Experiment Guard Audit.**
+   Run **Scenario 9** (or `python scripts/demo_scenarios.py 9`). It injects restricted audience traits (`salary` and `income`) into the seeded `checkout_banner_experiment`, which already suffers from an incomplete 80% weight allocation. Switch to FlagAtlas **Experiment Guard** (`/experiments`):
+   - **Rule EXP001**: Invalid experiment weight allocation (variants sum to 80% != 100%).
+   - **Rule EXP003**: Restricted sensitive audience traits (`salary`, `income`) detected.
+   - Experiment risk score jumps to **50 / At Risk**.
 
 ---
 
@@ -197,13 +222,37 @@ Open **Scenario Lab** at http://127.0.0.1:8200/lab. Every Run button is explicit
 
 ---
 
-## Part E: Ledger and tamper proof (about 2 minutes)
+## Part E: Differential Testing with Flag Postman CLI
 
-1. Open **Change Timeline** and click **Verify Ledger Chain**: reports valid SHA-256 chain cleanly from genesis to `head_hash`.
-2. In **Scenario Lab** (http://127.0.0.1:8200/lab), click **Run Scenario 8 (Tamper demo on a COPY)**. It copies `.runtime/flagatlas.db` to `.runtime/flagatlas_tamper_copy.db` (never modifying the live ledger DB) and edits `actor` on an early block.
-3. Back on FlagAtlas **Change Timeline**, click **Verify Tamper Copy** (or `POST /api/timeline/verify?target=tamper_copy`): reports **Tampering Detected (`valid: false`)** with the exact `broken_at_seq` entry number. Message: history cannot be rewritten quietly.
+FlagAtlas includes a standalone CLI tool, **Flag Postman**, for differential response testing of live application endpoints under different feature flag states.
 
-![Change Timeline & Chain Verification](screenshots/after_07_timeline.png)
+Run the following command to test DemoShop's `/products` endpoint with `dark_mode_ui`:
+
+```bash
+python scripts/flag_postman.py -t http://127.0.0.1:8200 -e /products -f dark_mode_ui --environment production
+```
+
+**Expected Terminal Output:**
+
+```text
+=======================================================
+Flag Postman Diff Report: Flag 'dark_mode_ui'
+Target: http://127.0.0.1:8200/products (Env: production)
+=======================================================
+HTTP Status:  Baseline (ENABLED): 200  <--->  Toggled (DISABLED): 200
+Latency:      Baseline (ENABLED): 126.54ms <---> Toggled (DISABLED): 26.33ms
+Body Hash:    Baseline (ENABLED): 751204bb4a52 <---> Toggled (DISABLED): ec04005ae125
+Header Diff:
+  Changed: ['content-length']
+[+] State verified restored via Action Service (Ledger Entry IDs: #257, #258)
+Verdict: DIFFERENCES DETECTED
+```
+
+Notice that Flag Postman:
+1. Probes the baseline endpoint state.
+2. Toggles the flag safely through the Action Service preview/approve/apply pipeline.
+3. Captures the toggled response diff (status, latency, body hash, and headers).
+4. **Guarantees cleanup**: restores the original flag state in a `finally` block and verifies the restoration against the ledger.
 
 ---
 
@@ -212,9 +261,10 @@ Open **Scenario Lab** at http://127.0.0.1:8200/lab. Every Run button is explicit
 1. **0:00** State the idea: flags are live switches; one bad click in free Flagsmith leaves no audit log or approval gate.
 2. **0:20** Show **Flagsmith Dashboard (`:8080`)** + **DemoShop (`:8200`)** + **Flagsmith Inspector**: toggle `dark_mode_ui` and watch DemoShop flip live with a toast.
 3. **0:50** Run **Scenario 1** in Scenario Lab (`:8200/lab`). Show **Change Timeline**, **Leak Radar** (masked `sk_test_***`), and **Policy Board**.
-4. **1:30** Show **Flow Routes** (`/payment` red), **Attack Surface**, and **AI Copilot** answering with `file:line` citations.
+4. **1:30** Show **Flow Routes** (`/payment` red), **Attack Surface**, and **AI Copilot** answering with genuine `file:line` AST citations.
 5. **2:00** Use **Action Drawer** (Preview -> Approve -> Apply -> Verified), then confirm DemoShop `/payment` is protected again.
-6. **2:40** Run **Scenario 8** + **Verify Ledger Chain** on Change Timeline. Close with: *"Detects fast, fixes safely, proves history."*
+6. **2:30** Show **Experiment Guard** (/experiments) with the 80% weight allocation finding and sensitive traits.
+7. **2:45** Run **Scenario 8** + **Verify Ledger Chain** on Change Timeline. Close with: *"Detects fast, fixes safely, proves history."*
 
 Keep a 90-second cut by skipping Part A's multi-flag tour and AI Copilot. Always run **Reset to Baseline** before recording.
 
@@ -224,6 +274,7 @@ Keep a 90-second cut by skipping Part A's multi-flag tour and AI Copilot. Always
 
 Click **Reset to Baseline** in Scenario Lab (http://127.0.0.1:8200/lab), or run `./scripts/demo_reset.ps1` (`./scripts/demo_reset.sh` on Linux/macOS). It:
 - Restores all seeded DemoShop flag states across `development`, `staging`, and `production` via the Action Service (`patch_feature_state`)
+- Restores `checkout_banner_experiment` description if modified by Scenario 9
 - Removes any temporary Scenario 6 segment and Scenario 8 tamper copy DB
 - Clears transient incidents, open violations, and loop-guard cooldown counters
 - Appends a valid `DEMO_RESET` cryptographic entry to the SHA-256 ledger and verifies chain integrity (safe and idempotent to run repeatedly).
@@ -234,11 +285,11 @@ Click **Reset to Baseline** in Scenario Lab (http://127.0.0.1:8200/lab), or run 
 
 | Problem | Likely cause and fix |
 |---|---|
-| FlagAtlas pages look empty | Nothing risky has happened yet (Policy Board, Incidents, Leak Radar, Targeting populate after Part C scenarios), or collector hasn't synced. Open **Scenario Lab** (`:8200/lab`) and run Scenarios 1–6, or click the Sync button in the FlagAtlas top bar. |
+| FlagAtlas pages look empty | Nothing risky has happened yet (Policy Board, Incidents, Leak Radar, Targeting populate after Part C scenarios), or collector hasn't synced. Open **Scenario Lab** (`:8200/lab`) and run Scenarios 1–9, or click the Sync button in the FlagAtlas top bar. |
 | Flagsmith dashboard does not load at `:8080` | Native mode requires `--with-flagsmith-ui` (`./scripts/demo_up.ps1` passes `-WithFlagsmithUi` automatically and builds/serves `.runtime/flagsmith-fe/`). In Docker Compose mode, Flagsmith UI is served directly on `:8000`. |
 | Login fails or returns HTTP 429 | Check `.env` for `FLAGATLAS_ADMIN_USERNAME` / `FLAGATLAS_ADMIN_PASSWORD` (`FLAGSMITH_ADMIN_EMAIL` / `FLAGSMITH_ADMIN_PASSWORD` for Flagsmith). More than 5 bad FlagAtlas logins in 60s triggers rate limiting — wait 60 seconds. |
 | Change in Flagsmith not showing in FlagAtlas | Check **Start Here -> Flagsmith Webhook Registered**; if missing, run `python scripts/seed.py`. FlagAtlas also polls self-flags every ~10s and full snapshots every ~30s, or click **Sync** in the top bar. |
-| AI Copilot says `template_fallback` | Ollama is offline or model not pulled. Deterministic BM25 + template answers are expected, accurate, and work offline. |
+| AI Copilot says `template_fallback` | Ollama is offline or model not pulled. Deterministic BM25 + template answers are expected, accurate, and work offline. If Ollama is running (`llama3.2:3b` or `qwen2.5:7b-instruct-q4_K_M`), it automatically switches to local model inference. |
 | Action Apply says `409 Conflict` | **Drift protection**: the flag changed in Flagsmith after your preview was created, or Migration Gatekeeper blocked an unapplied migration. Generate a fresh preview (or check Migrations status). |
 | DemoShop does not change after a Flagsmith flip | Wait ~2–3 seconds (DemoShop SDK cache + 2s Inspector poll), confirm you edited the **production** environment in Flagsmith, and check the **Flagsmith Inspector** panel to see the active evaluated identity and value. |
 
@@ -256,4 +307,4 @@ Click **Reset to Baseline** in Scenario Lab (http://127.0.0.1:8200/lab), or run 
 
 ---
 
-Verified on 2026-11-27 by running Parts A, B, C, D, E, and G live against the native Windows stack (`http://127.0.0.1:8080`, `:8000`, `:8200`, `:8100`, `:5173`) and executing Scenarios 1–8 (`demo_up`/`start_local` native mode + Playwright walkthrough + `demo_reset`); not verified: Docker Compose deployment (`docker` CLI is not installed on this machine) and local Ollama LLM response generation (Ollama offline at `:11434`; deterministic BM25 + template fallback verified).
+Verified on 2026-11-28 by running Parts A, B, C, D, E, F, and G live against the native Windows stack (`http://127.0.0.1:8080`, `:8000`, `:8200`, `:8100`, `:5173`, Ollama `:11434` with `qwen2.5:7b-instruct-q4_K_M` on NVIDIA RTX 3060 Ti) and executing Scenarios 1–9 (`demo_up`/`start_local` native mode + Playwright walkthrough + `flag_postman.py` + `demo_reset`); not verified: Docker Compose deployment (`docker` CLI is not installed on this machine).

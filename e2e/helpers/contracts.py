@@ -36,6 +36,7 @@ SELF_FLAG_NAMES: tuple[str, ...] = (
     "flagatlas_access_graph",
     "flagatlas_targeting_check",
     "flagatlas_sandbox_lab",
+    "flagatlas_experiment_guard",
 )
 
 # Synthetic, obviously fake test data (never real keys or real PII)
@@ -120,6 +121,13 @@ def load_env_readonly(env_path: Path | None = None) -> dict[str, str]:
     return values
 
 
+def _raise_missing_admin_password() -> str:
+    raise ValueError(
+        "FLAGATLAS_ADMIN_PASSWORD is required in environment or .env. "
+        "No insecure default fallback is permitted."
+    )
+
+
 def load_e2e_config(env_path: Path | None = None) -> E2EConfig:
     """Load E2E config from process env -> `.env` fallback -> safe localhost defaults."""
     file_env = load_env_readonly(env_path)
@@ -147,7 +155,10 @@ def load_e2e_config(env_path: Path | None = None) -> E2EConfig:
         demo_shop_server_key=pick("DEMO_SHOP_SERVER_KEY", ""),
         flagatlas_self_env_key=pick("FLAGATLAS_SELF_ENV_KEY", ""),
         flagatlas_username=pick("FLAGATLAS_ADMIN_USER", pick("FLAGATLAS_USERNAME", "admin")),
-        flagatlas_password=pick("FLAGATLAS_ADMIN_PASSWORD", pick("FLAGATLAS_PASSWORD", "FlagAtlasDashDemoPass123!")),
+        flagatlas_password=(
+            pick("FLAGATLAS_ADMIN_PASSWORD", pick("FLAGATLAS_PASSWORD", ""))
+            or (_raise_missing_admin_password())
+        ),
     )
 
 

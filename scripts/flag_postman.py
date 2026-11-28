@@ -10,6 +10,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 ALLOWED_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -32,7 +33,18 @@ def authenticate(backend_url: str, token: str | None, username: str, password: s
     if not username:
         username = "admin"
     if password is None:
-        password = os.environ.get("FLAGATLAS_ADMIN_PASSWORD", "FlagAtlasDashDemoPass123!")
+        password = os.environ.get("FLAGATLAS_ADMIN_PASSWORD")
+        if not password:
+            env_file = Path(__file__).resolve().parents[1] / ".env"
+            if env_file.exists():
+                for line in env_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                    line = line.strip()
+                    if line.startswith("FLAGATLAS_ADMIN_PASSWORD="):
+                        password = line.split("=", 1)[1].strip().strip('"').strip("'")
+                        break
+        if not password:
+            print("Error: FLAGATLAS_ADMIN_PASSWORD is required in environment or .env", file=sys.stderr)
+            return None, 1
 
     login_url = f"{backend_url.rstrip('/')}/api/auth/login"
     login_body = json.dumps({"username": username, "password": password}).encode("utf-8")
@@ -46,7 +58,7 @@ def authenticate(backend_url: str, token: str | None, username: str, password: s
         with urllib.request.urlopen(req, timeout=5.0) as resp:
             if resp.status == 200:
                 data = json.loads(resp.read().decode("utf-8"))
-                tok = data.get("token")
+                tok = data.get("access_token") or data.get("token")
                 if tok:
                     return str(tok), 0
             return None, 2
