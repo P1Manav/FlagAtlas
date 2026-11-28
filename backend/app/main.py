@@ -37,6 +37,7 @@ from app.routers import (
 )
 from app.routers.flags import warm_deps_cache
 from app.self_flags import refresh_self_flags
+from app.diagrams.mermaid_export import diagrams_router
 
 logger = logging.getLogger("flagatlas")
 
@@ -130,6 +131,7 @@ app.include_router(preview.router)
 app.include_router(experiments.router)
 app.include_router(migrations.router)
 app.include_router(setup.router)
+app.include_router(diagrams_router)
 
 
 from pathlib import Path

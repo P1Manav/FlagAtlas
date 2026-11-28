@@ -424,4 +424,40 @@ export const api = {
     const q = environment ? `?environment=${encodeURIComponent(environment)}` : ''
     return apiFetch(`/api/experiments${q}`)
   },
+
+  async getFlowMermaid(environment: string = 'production'): Promise<{
+    mermaid: string
+    meta: any
+    node_index: Record<string, any>
+  }> {
+    return apiFetch(`/api/flow/mermaid?environment=${encodeURIComponent(environment)}`)
+  },
+
+  async getAttackSurfaceMermaid(focus?: string, category?: string): Promise<{
+    mermaid: string
+    meta: any
+    node_index: Record<string, any>
+  }> {
+    const params = new URLSearchParams()
+    if (focus) params.set('focus', focus)
+    if (category) params.set('category', category)
+    const qs = params.toString() ? `?${params.toString()}` : ''
+    return apiFetch(`/api/attack-surface/mermaid${qs}`)
+  },
+
+  async getConstellationMermaid(): Promise<{
+    mermaid: string
+    meta: any
+    node_index: Record<string, any>
+  }> {
+    return apiFetch('/api/constellation/mermaid')
+  },
+
+  async getArchitectureMermaid(): Promise<{
+    mermaid: string
+    meta: any
+    node_index: Record<string, any>
+  }> {
+    return apiFetch('/api/architecture/mermaid')
+  },
 }
