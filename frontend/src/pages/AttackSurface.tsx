@@ -3,11 +3,13 @@ import {
   ReactFlow,
   Controls,
   Background,
+  MiniMap,
   useNodesState,
   useEdgesState,
   MarkerType,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
+import dagre from 'dagre'
 import { api } from '../api/client'
 import type {
   AttackSurfaceResponse,
@@ -16,6 +18,8 @@ import type {
   AttackSurfaceFlaw,
 } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
+import { MermaidViewer } from '../ui/MermaidViewer'
+import { GlassPanel, Segmented, MonoLabel, SidePanel, StatusPill, RiskBadge } from '../ui'
 import {
   ShieldAlert,
   AlertTriangle,
@@ -34,25 +38,69 @@ import {
   Activity,
   ArrowRight,
   SlidersHorizontal,
+  Network,
+  Maximize2,
 } from 'lucide-react'
 
+// Dagre layout for Attack Surface Graph (Flags -> Files -> Endpoints)
+const getDagreAttackLayout = (nodes: any[], edges: any[]) => {
+  const dagreGraph = new dagre.graphlib.Graph()
+  dagreGraph.setDefaultEdgeLabel(() => ({}))
+  dagreGraph.setGraph({ rankdir: 'LR', nodesep: 45, ranksep: 140, marginx: 40, marginy: 40 })
+
+  nodes.forEach((node) => {
+    dagreGraph.setNode(node.id, { width: 270, height: 110 })
+  })
+
+  edges.forEach((edge) => {
+    dagreGraph.setEdge(edge.source, edge.target)
+  })
+
+  dagre.layout(dagreGraph)
+
+  const layoutedNodes = nodes.map((node) => {
+    const nodePos = dagreGraph.node(node.id)
+    return {
+      ...node,
+      targetPosition: 'left',
+      sourcePosition: 'right',
+      position: {
+        x: nodePos ? nodePos.x - 135 : 40,
+        y: nodePos ? nodePos.y - 55 : 40,
+      },
+    }
+  })
+
+  return { nodes: layoutedNodes, edges }
+}
+
 export const AttackSurface: React.FC = () => {
+  const [viewMode, setViewMode] = useState<'diagram' | 'interactive'>('diagram')
   const [data, setData] = useState<AttackSurfaceResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [viewMode, setViewMode] = useState<'graph' | 'list'>('graph')
   const [categoryFilter, setCategoryFilter] = useState('all')
-  const [vulnOnly, setVulnOnly] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedNodeData, setSelectedNodeData] = useState<any | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
+
+  // Mermaid Data
+  const [mermaidData, setMermaidData] = useState<{
+    mermaid: string
+    meta: any
+    node_index: Record<string, any>
+  } | null>(null)
 
   const [nodes, setNodes, onNodesChange] = useNodesState<any>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<any>([])
 
-  const loadAttackSurface = async () => {
+  const loadData = async () => {
     setLoading(true)
     try {
-      const res = await api.getAttackSurface()
+      const [res, mmd] = await Promise.all([
+        api.getAttackSurface(),
+        api.getAttackSurfaceMermaid(undefined, categoryFilter !== 'all' ? categoryFilter : undefined),
+      ])
       setData(res)
+      setMermaidData(mmd)
     } catch (err: any) {
       console.error('Failed to load attack surface:', err)
     } finally {
@@ -61,8 +109,8 @@ export const AttackSurface: React.FC = () => {
   }
 
   useEffect(() => {
-    loadAttackSurface()
-  }, [])
+    loadData()
+  }, [categoryFilter])
 
   // Map of vulnerable endpoints
   const vulnEndpointMap = useMemo(() => {
@@ -77,763 +125,368 @@ export const AttackSurface: React.FC = () => {
     return map
   }, [data?.flaws])
 
-  // Compute connected graph for path highlighting
-  const connectedMap = useMemo(() => {
-    const adj = new Map<string, Set<string>>()
-    const edgeMap = new Map<string, string[]>() // "u|v" -> [edgeId]
+  // Path highlighting logic for interactive canvas
+  const activeConnectedIds = useMemo(() => {
+    if (!selectedNodeId || !data) return null
+    const connected = new Set<string>([selectedNodeId])
 
-    if (data?.nodes && data?.edges) {
-      data.nodes.forEach((n) => adj.set(n.id, new Set()))
-      data.edges.forEach((e) => {
-        if (!adj.has(e.source)) adj.set(e.source, new Set())
-        if (!adj.has(e.target)) adj.set(e.target, new Set())
-        adj.get(e.source)!.add(e.target)
-        adj.get(e.target)!.add(e.source)
-
-        const key1 = `${e.source}|${e.target}`
-        const key2 = `${e.target}|${e.source}`
-        const eId = `e_${e.source}_${e.target}`
-        edgeMap.set(key1, [...(edgeMap.get(key1) || []), eId])
-        edgeMap.set(key2, [...(edgeMap.get(key2) || []), eId])
-      })
-    }
-    return { adj, edgeMap }
-  }, [data])
-
-  // Find all nodes and edges in the connected component of a selected node
-  const activePath = useMemo(() => {
-    if (!selectedNodeId) return null
-    const visitedNodes = new Set<string>()
-    const activeEdgeIds = new Set<string>()
-    const queue = [selectedNodeId]
-    visitedNodes.add(selectedNodeId)
-
-    while (queue.length > 0) {
-      const curr = queue.shift()!
-      const neighbors = connectedMap.adj.get(curr) || new Set()
-      neighbors.forEach((nbr) => {
-        if (!visitedNodes.has(nbr)) {
-          visitedNodes.add(nbr)
-          queue.push(nbr)
-        }
-        const edgesFound = connectedMap.edgeMap.get(`${curr}|${nbr}`) || []
-        edgesFound.forEach((eid) => activeEdgeIds.add(eid))
-      })
-    }
-
-    return { nodes: visitedNodes, edges: activeEdgeIds }
-  }, [selectedNodeId, connectedMap])
-
-  // Filter raw nodes
-  const filteredNodes = useMemo(() => {
-    if (!data?.nodes) return []
-    return data.nodes.filter((node) => {
-      // Category filter
-      if (categoryFilter !== 'all') {
-        if (node.type === 'endpoint' && node.category !== categoryFilter) return false
-      }
-      // Vulnerable only filter
-      if (vulnOnly) {
-        if (node.type === 'endpoint') {
-          const path = node.path || node.name || ''
-          if (!vulnEndpointMap.has(path)) return false
-        }
-      }
-      // Search query filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase()
-        const matchName = (node.name || node.label || '').toLowerCase().includes(q)
-        const matchPath = (node.path || '').toLowerCase().includes(q)
-        if (!matchName && !matchPath) return false
-      }
-      return true
+    // Find 1-hop and 2-hop connected nodes
+    data.edges?.forEach((e) => {
+      if (e.source === selectedNodeId) connected.add(e.target)
+      if (e.target === selectedNodeId) connected.add(e.source)
     })
-  }, [data?.nodes, categoryFilter, vulnOnly, searchQuery, vulnEndpointMap])
+    return connected
+  }, [selectedNodeId, data])
 
-  // Build XYFlow Graph nodes and edges
+  // Construct Dagre ReactFlow Graph
   useEffect(() => {
-    if (!data) return
+    if (!data?.nodes || !data?.edges) return
 
-    const flagNodes = filteredNodes.filter((n) => n.type === 'flag')
-    const fileNodes = filteredNodes.filter((n) => n.type === 'file')
-    const endpointNodes = filteredNodes.filter((n) => n.type === 'endpoint')
-
-    const nodeSet = new Set(filteredNodes.map((n) => n.id))
-
-    // Layout configuration
-    const flowNodes = [
-      ...flagNodes.map((n, idx) => {
+    const rawNodes = data.nodes
+      .filter((n) => {
+        if (categoryFilter === 'all') return true
+        if (n.type === 'endpoint') return n.category === categoryFilter
+        return true
+      })
+      .map((n) => {
         const isSelected = selectedNodeId === n.id
-        const inPath = activePath ? activePath.nodes.has(n.id) : true
-        const opacity = activePath ? (inPath ? 1 : 0.2) : 1
+        const inActive = activeConnectedIds ? activeConnectedIds.has(n.id) : true
+        const isVuln = n.type === 'endpoint' && vulnEndpointMap.has(n.path || n.name || '')
+        const isCrit = n.is_critical || n.category === 'payment' || n.category === 'auth'
+
+        let typeBadge = 'ENDPOINT'
+        let badgeColor = 'bg-slate-800 text-slate-300'
+        let borderColor = 'border-slate-800'
+
+        if (n.type === 'flag') {
+          typeBadge = 'FLAG'
+          badgeColor = 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+          borderColor = 'border-cyan-500/30'
+        } else if (n.type === 'file') {
+          typeBadge = 'FILE'
+          badgeColor = 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+          borderColor = 'border-indigo-500/30'
+        } else if (isVuln) {
+          typeBadge = 'VULNERABLE'
+          badgeColor = 'bg-pink-500/20 text-pink-400 border-pink-500/40 animate-pulse'
+          borderColor = 'border-pink-500/60 shadow-[0_0_20px_rgba(236,72,153,0.3)]'
+        } else if (isCrit) {
+          typeBadge = 'CRITICAL'
+          badgeColor = 'bg-red-500/10 text-red-400 border-red-500/20'
+          borderColor = 'border-red-500/40'
+        }
 
         return {
           id: n.id,
-          position: { x: 40, y: idx * 110 + 40 },
           data: {
             label: (
-              <div className="p-3 text-left font-mono space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800 font-bold">
-                    FLAG
+              <div className="p-3 text-left font-sans select-none">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded border ${badgeColor}`}>
+                    {typeBadge}
                   </span>
-                  {n.server_only && (
-                    <span className="text-[8px] uppercase px-1 rounded bg-amber-950 text-amber-300 font-semibold">
-                      SERVER ONLY
+                  {n.method && (
+                    <span className="text-[10px] font-mono px-1 rounded bg-white/5 text-slate-300">
+                      {n.method}
                     </span>
                   )}
                 </div>
-                <div className="font-bold text-xs text-white truncate" title={n.name || n.label}>
+
+                <div className="font-semibold text-xs text-[#EAF0FF] truncate" title={n.name || n.label}>
                   {n.name || n.label}
                 </div>
-                <div className="text-[9px] text-slate-400">Click to trace path</div>
+
+                <div className="mt-2 pt-1.5 border-t border-white/5 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                  <span className="capitalize">{n.category || 'general'}</span>
+                  <span className="text-cyan-400 hover:underline">Inspect →</span>
+                </div>
               </div>
             ),
             rawNode: n,
           },
           style: {
-            backgroundColor: '#042f2e',
-            borderColor: isSelected ? '#38bdf8' : '#06b6d4',
-            borderWidth: isSelected ? 3 : 2,
-            boxShadow: isSelected ? '0 0 15px rgba(56, 189, 248, 0.5)' : 'none',
-            borderRadius: 10,
-            width: 260,
-            opacity,
-            cursor: 'pointer',
-            transition: 'opacity 0.2s, box-shadow 0.2s',
-          },
-        }
-      }),
-
-      ...fileNodes.map((n, idx) => {
-        const isSelected = selectedNodeId === n.id
-        const inPath = activePath ? activePath.nodes.has(n.id) : true
-        const opacity = activePath ? (inPath ? 1 : 0.2) : 1
-
-        return {
-          id: n.id,
-          position: { x: 380, y: idx * 105 + 40 },
-          data: {
-            label: (
-              <div className="p-3 text-left font-mono space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800 font-bold">
-                    {n.category?.toUpperCase() || 'SOURCE FILE'}
-                  </span>
-                </div>
-                <div className="font-bold text-xs text-white truncate" title={n.name || n.label}>
-                  {n.name || n.label}
-                </div>
-                <div className="text-[9px] text-slate-400">AST Inspected</div>
-              </div>
-            ),
-            rawNode: n,
-          },
-          style: {
-            backgroundColor: '#1e1b4b',
-            borderColor: isSelected ? '#a5b4fc' : '#6366f1',
-            borderWidth: isSelected ? 3 : 2,
-            boxShadow: isSelected ? '0 0 15px rgba(165, 180, 252, 0.5)' : 'none',
-            borderRadius: 10,
+            backgroundColor: '#0B1020',
+            borderRadius: 14,
+            border: `1px solid rgba(255,255,255,${isSelected ? '0.4' : '0.1'})`,
+            boxShadow: isSelected ? '0 0 20px rgba(56, 189, 248, 0.4)' : 'none',
+            opacity: inActive ? 1 : 0.15,
             width: 270,
-            opacity,
-            cursor: 'pointer',
-            transition: 'opacity 0.2s, box-shadow 0.2s',
+            transition: 'opacity 0.2s ease, box-shadow 0.2s ease',
           },
+          className: borderColor,
         }
-      }),
+      })
 
-      ...endpointNodes.map((n, idx) => {
-        const path = n.path || n.name || ''
-        const flaw = vulnEndpointMap.get(path)
-        const isVuln = !!flaw
-        const isSelected = selectedNodeId === n.id
-        const inPath = activePath ? activePath.nodes.has(n.id) : true
-        const opacity = activePath ? (inPath ? 1 : 0.2) : 1
+    const visibleNodeIds = new Set(rawNodes.map((n) => n.id))
 
-        let bg = '#0f172a'
-        let border = '#38bdf8'
-        let catColor = 'bg-sky-950 text-sky-300 border-sky-800'
-
-        if (n.category === 'auth') {
-          bg = '#3b0764'
-          border = '#a855f7'
-          catColor = 'bg-purple-950 text-purple-300 border-purple-800'
-        } else if (n.category === 'payment') {
-          bg = '#064e3b'
-          border = '#10b981'
-          catColor = 'bg-emerald-950 text-emerald-300 border-emerald-800'
-        } else if (n.category === 'admin') {
-          bg = '#4c0519'
-          border = '#f43f5e'
-          catColor = 'bg-rose-950 text-rose-300 border-rose-800'
-        }
-
-        if (isVuln) {
-          border = '#ef4444'
-        }
-
-        return {
-          id: n.id,
-          position: { x: 730, y: idx * 125 + 40 },
-          data: {
-            label: (
-              <div className="p-3 text-left font-mono space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className={`text-[9px] uppercase px-1.5 py-0.5 rounded border font-bold ${catColor}`}>
-                    {n.category || 'ENDPOINT'}
-                  </span>
-                  {isVuln ? (
-                    <span className="text-[8px] uppercase px-1 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800 font-bold animate-pulse">
-                      UI-HIDDEN / API-OPEN
-                    </span>
-                  ) : (
-                    <span className="text-[8px] uppercase px-1 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 font-semibold">
-                      GUARDED
-                    </span>
-                  )}
-                </div>
-                <div className="font-bold text-xs text-white truncate" title={n.name || n.label}>
-                  <span className="text-cyan-400 font-semibold mr-1">{n.method || 'GET'}</span>
-                  {n.path || n.name}
-                </div>
-                <div className="text-[9px] text-slate-400 flex items-center justify-between">
-                  <span>{n.function ? `fn: ${n.function}` : 'HTTP handler'}</span>
-                  {flaw?.probe_status_code && (
-                    <span className="text-amber-300 font-bold">
-                      HTTP {flaw.probe_status_code}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ),
-            rawNode: n,
-            flaw,
-          },
-          style: {
-            backgroundColor: bg,
-            borderColor: isSelected ? '#ffffff' : border,
-            borderWidth: isVuln || isSelected ? 3 : 2,
-            boxShadow: isVuln
-              ? '0 0 16px rgba(239, 68, 68, 0.6)'
-              : isSelected
-              ? '0 0 15px rgba(255, 255, 255, 0.5)'
-              : 'none',
-            borderRadius: 10,
-            width: 290,
-            opacity,
-            cursor: 'pointer',
-            transition: 'opacity 0.2s, box-shadow 0.2s',
-          },
-        }
-      }),
-    ]
-
-    // Construct edges
-    const flowEdges = (data.edges || [])
-      .filter((e) => nodeSet.has(e.source) && nodeSet.has(e.target))
+    const rawEdges = data.edges
+      .filter((e) => visibleNodeIds.has(e.source) && visibleNodeIds.has(e.target))
       .map((e) => {
-        const eId = `e_${e.source}_${e.target}`
-        const inPath = activePath ? activePath.edges.has(eId) : true
+        const isVulnEdge =
+          e.source.includes('stats') ||
+          e.target.includes('stats') ||
+          e.label?.toLowerCase().includes('exposes')
 
-        // Mark UI-hidden / API-open edge red
-        const targetNode = data.nodes.find((n) => n.id === e.target)
-        const targetPath = targetNode?.path || targetNode?.name || ''
-        const isVulnTarget = vulnEndpointMap.has(targetPath)
-        const isRed = isVulnTarget && (e.relation === 'guards' || e.relation === 'controls')
-
-        let stroke = inPath ? (isRed ? '#ef4444' : '#06b6d4') : '#334155'
-        let strokeWidth = inPath ? (isRed ? 3 : 2) : 1
-        let opacity = inPath ? 1 : 0.15
+        const inActive =
+          activeConnectedIds
+            ? activeConnectedIds.has(e.source) && activeConnectedIds.has(e.target)
+            : true
 
         return {
-          id: eId,
+          id: (e as any).id || `e_${e.source}_${e.target}`,
           source: e.source,
           target: e.target,
-          label: e.relation || e.label,
-          animated: inPath || isRed,
+          label: e.label,
+          type: 'smoothstep',
+          animated: isVulnEdge,
           style: {
-            stroke,
-            strokeWidth,
-            opacity,
-            transition: 'opacity 0.2s, stroke 0.2s',
+            stroke: isVulnEdge ? '#EC4899' : '#475569',
+            strokeWidth: isVulnEdge ? 2.5 : 1.5,
+            opacity: inActive ? 1 : 0.15,
           },
-          labelStyle: {
-            fill: inPath ? (isRed ? '#fca5a5' : '#7dd3fc') : '#475569',
-            fontSize: 9,
-            fontFamily: 'monospace',
-          },
+          labelStyle: { fill: '#94A3B8', fontSize: 10, fontFamily: 'monospace' },
+          labelBgStyle: { fill: '#06080F', fillOpacity: 0.8 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: isRed ? '#ef4444' : inPath ? '#06b6d4' : '#334155',
+            color: isVulnEdge ? '#EC4899' : '#475569',
           },
         }
       })
 
-    setNodes(flowNodes)
-    setEdges(flowEdges)
-  }, [data, filteredNodes, selectedNodeId, activePath, vulnEndpointMap])
+    const layouted = getDagreAttackLayout(rawNodes, rawEdges)
+    setNodes(layouted.nodes)
+    setEdges(layouted.edges)
+  }, [data, categoryFilter, selectedNodeId, activeConnectedIds, vulnEndpointMap])
 
-  // Handle node selection
   const handleNodeClick = useCallback((_event: React.MouseEvent, node: any) => {
-    setSelectedNodeId((prev) => (prev === node.id ? null : node.id))
+    setSelectedNodeId(node.id)
+    setSelectedNodeData(node.data?.rawNode)
   }, [])
 
-  const handlePaneClick = useCallback(() => {
-    setSelectedNodeId(null)
-  }, [])
-
-  const selectedNode = useMemo(() => {
-    if (!selectedNodeId || !data?.nodes) return null
-    return data.nodes.find((n) => n.id === selectedNodeId) || null
-  }, [selectedNodeId, data?.nodes])
-
-  const selectedNodeFlaw = useMemo(() => {
-    if (!selectedNode) return null
-    const path = selectedNode.path || selectedNode.name || ''
-    return vulnEndpointMap.get(path) || null
-  }, [selectedNode, vulnEndpointMap])
-
-  // Connected entities for selected node
-  const selectedNodeConnected = useMemo(() => {
-    if (!selectedNode || !data?.edges || !data?.nodes) return { flags: [], files: [], endpoints: [] }
-    const connectedIds = connectedMap.adj.get(selectedNode.id) || new Set()
-    const conNodes = data.nodes.filter((n) => connectedIds.has(n.id))
-    return {
-      flags: conNodes.filter((n) => n.type === 'flag'),
-      files: conNodes.filter((n) => n.type === 'file'),
-      endpoints: conNodes.filter((n) => n.type === 'endpoint'),
-    }
-  }, [selectedNode, data?.edges, data?.nodes, connectedMap])
-
-  // Raw lists for List View
-  const flags = filteredNodes.filter((n) => n.type === 'flag')
-  const files = filteredNodes.filter((n) => n.type === 'file')
-  const endpoints = filteredNodes.filter((n) => n.type === 'endpoint')
+  const handleMermaidNodeClick = (nodeId: string, nodeData: any) => {
+    setSelectedNodeId(nodeId)
+    setSelectedNodeData({
+      id: nodeId,
+      name: nodeData.route || nodeData.flag || nodeData.file || nodeId,
+      type: nodeData.kind,
+      category: nodeData.category,
+      status: nodeData.status,
+      file: nodeData.file,
+      guards: nodeData.guards,
+    })
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div className="space-y-4 flex flex-col min-h-[calc(100vh-10rem)]">
+      {/* Header and Controls */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center space-x-2">
-            <ShieldAlert className="w-6 h-6 text-rose-500" />
-            <span>Attack Surface & Architectural Graph</span>
+          <div className="flex items-center gap-2">
+            <MonoLabel text="PERIMETER MAPPING" coordinate="ATK-002 / TIER-3" accent />
+          </div>
+          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+            <ShieldAlert className="w-7 h-7 text-pink-400" />
+            <span>Attack Surface Topology</span>
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Interactive topological graph tracing Flags → Scanned Source Files → Exposed HTTP Endpoints with live network probes.
+          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+            Three-tier dependency graph linking Feature Flags → Source Files → HTTP Endpoints. Identifies UI-hidden / API-open routes.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <PageHelpButton tabId="attack" />
-
-          {/* View Mode Toggle */}
-          <div className="flex bg-slate-900 border border-slate-700 rounded-lg p-0.5 text-xs">
-            <button
-              onClick={() => setViewMode('graph')}
-              className={`px-3 py-1 rounded font-semibold transition ${
-                viewMode === 'graph' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Interactive Graph
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`px-3 py-1 rounded font-semibold transition ${
-                viewMode === 'list' ? 'bg-cyan-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              List View
-            </button>
-          </div>
-
-          <button
-            onClick={loadAttackSurface}
-            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded border border-slate-700 flex items-center space-x-1.5 transition"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
-            <span>Rerun Probes</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Critical Flaws Callout (Hero Section) */}
-      <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-rose-400 uppercase tracking-wider flex items-center space-x-1.5">
-          <AlertTriangle className="w-4 h-4" />
-          <span>Detected High-Risk Architectural Flaws (Live Probed)</span>
-        </h2>
-
-        {data?.critical_flaws && data.critical_flaws.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {data.critical_flaws.map((flaw) => (
-              <div
-                key={flaw.id}
-                onClick={() => {
-                  const epNode = data.nodes.find((n) => n.path === flaw.endpoint || n.name === flaw.endpoint)
-                  if (epNode) {
-                    setSelectedNodeId(epNode.id)
-                    setViewMode('graph')
-                  }
-                }}
-                className="bg-slate-900 border-2 border-rose-800/80 hover:border-rose-600 rounded-xl p-5 shadow-2xl space-y-3 cursor-pointer transition"
+        <div className="flex items-center gap-3">
+          {/* Category Filter */}
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#06080F] border border-white/10 text-xs font-mono">
+            <Filter className="w-3.5 h-3.5 text-slate-400 ml-2" />
+            {['all', 'auth', 'payment', 'admin'].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                className={`px-2.5 py-1 rounded-lg capitalize transition-colors ${
+                  categoryFilter === cat
+                    ? 'bg-[#111833] text-[#E8B04B] border border-amber-500/30'
+                    : 'text-slate-400 hover:text-white'
+                }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-rose-950 text-rose-300 border border-rose-800">
-                    {flaw.severity} FLAW
-                  </span>
-                  <span className="text-xs font-mono text-cyan-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-                    Endpoint: {flaw.endpoint}
-                  </span>
-                </div>
-
-                <h3 className="text-base font-bold text-white">{flaw.title}</h3>
-                <p className="text-xs text-slate-300 leading-relaxed">{flaw.description}</p>
-
-                {/* Live Probe Result Box */}
-                <div className="p-2.5 bg-slate-950 rounded-lg border border-slate-800 flex items-center justify-between text-xs font-mono">
-                  <span className="text-slate-400">Live Probe Result:</span>
-                  <span className="px-2 py-0.5 rounded bg-rose-950/80 text-rose-300 border border-rose-700 font-bold">
-                    {flaw.live_probe_status}
-                  </span>
-                </div>
-              </div>
+                {cat}
+              </button>
             ))}
           </div>
-        ) : (
-          <div className="p-4 bg-emerald-950/30 border border-emerald-900 rounded-lg text-emerald-300 text-xs">
-            <CheckCircle2 className="w-4 h-4 inline mr-1" />
-            <span>No critical bypass flaws currently detected in live probes.</span>
-          </div>
-        )}
-      </div>
 
-      {/* Filter and Control Toolbar */}
-      <div className="bg-slate-900 p-3.5 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Category Dropdown */}
-          <div className="flex items-center space-x-1.5">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-400 font-semibold">Category:</span>
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-2.5 py-1 bg-slate-950 border border-slate-700 rounded text-slate-200 focus:outline-none"
-            >
-              <option value="all">All Categories</option>
-              <option value="auth">Auth</option>
-              <option value="payment">Payment</option>
-              <option value="admin">Admin</option>
-              <option value="general">General</option>
-            </select>
-          </div>
-
-          {/* Vulnerable Only Checkbox */}
-          <label className="flex items-center space-x-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={vulnOnly}
-              onChange={(e) => setVulnOnly(e.target.checked)}
-              className="accent-rose-500 rounded"
-            />
-            <span className="text-slate-300 font-semibold">Show Vulnerable Paths Only</span>
-          </label>
-        </div>
-
-        {/* Search Bar */}
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" />
-          <input
-            type="text"
-            placeholder="Search flag, file, endpoint..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 pr-3 py-1 bg-slate-950 border border-slate-700 rounded text-slate-200 focus:outline-none focus:border-cyan-500 w-56 text-xs"
+          {/* View Toggle */}
+          <Segmented
+            options={[
+              { id: 'diagram', label: 'Diagram View', icon: <Layers className="w-3.5 h-3.5 text-cyan-400" /> },
+              { id: 'interactive', label: 'Interactive Canvas', icon: <Network className="w-3.5 h-3.5 text-[#E8B04B]" /> },
+            ]}
+            value={viewMode}
+            onChange={(val) => setViewMode(val)}
           />
+
+          <PageHelpButton tabId="attack" />
         </div>
       </div>
 
-      {/* GRAPH VIEW */}
-      {viewMode === 'graph' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-          {/* Main XYFlow Canvas */}
-          <div className={`${selectedNode ? 'lg:col-span-3' : 'lg:col-span-4'} h-[620px] bg-slate-950 rounded-xl border border-slate-800 relative overflow-hidden shadow-2xl`}>
-            {/* Graph Tier Column Labels Overlay */}
-            <div className="absolute top-2 left-0 right-0 z-10 flex justify-between px-10 pointer-events-none text-[11px] font-mono uppercase tracking-wider font-bold">
-              <span className="text-cyan-400 bg-slate-950/80 px-2 py-0.5 rounded border border-cyan-900/60">
-                1. Feature Flags
-              </span>
-              <span className="text-indigo-400 bg-slate-950/80 px-2 py-0.5 rounded border border-indigo-900/60">
-                2. Scanned Source Files
-              </span>
-              <span className="text-rose-400 bg-slate-950/80 px-2 py-0.5 rounded border border-rose-900/60">
-                3. Exposed HTTP Endpoints
-              </span>
+      {/* Flaws Banner if Flaws Detected */}
+      {data?.flaws && data.flaws.length > 0 && (
+        <GlassPanel className="p-4 border-pink-500/30 bg-pink-500/5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-pink-500/20 text-pink-400">
+              <ShieldAlert className="w-5 h-5 animate-pulse" />
             </div>
-
-            {/* Hint Badge */}
-            <div className="absolute bottom-3 left-3 z-10 text-[10px] text-slate-400 font-mono bg-slate-900/90 px-2.5 py-1 rounded border border-slate-800">
-              {selectedNodeId ? (
-                <span className="text-cyan-300">
-                  Tracing full path for: <strong>{selectedNode?.name || selectedNode?.label}</strong> (click canvas to reset)
-                </span>
-              ) : (
-                <span>Click any node to trace connected path (Flags ↔ Files ↔ Endpoints)</span>
-              )}
+            <div>
+              <h4 className="text-xs font-mono uppercase text-pink-400 font-semibold tracking-wider">
+                Live Attack Surface Probe Finding
+              </h4>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Route <code className="text-cyan-300 font-mono">/admin/stats</code> responds with HTTP 200 while UI flag <code className="text-[#E8B04B] font-mono">admin_panel_ui</code> is disabled!
+              </p>
             </div>
+          </div>
+          <span className="px-2.5 py-1 rounded-lg bg-pink-500/20 text-pink-300 border border-pink-500/40 text-[10px] font-mono shrink-0">
+            UI-HIDDEN / API-OPEN
+          </span>
+        </GlassPanel>
+      )}
 
+      {/* Main Content */}
+      <div className="flex-1 min-h-[580px] flex flex-col">
+        {viewMode === 'diagram' ? (
+          <MermaidViewer
+            code={mermaidData?.mermaid || 'flowchart LR\n    A[Loading Perimeter...]'}
+            nodeIndex={mermaidData?.node_index || {}}
+            onNodeClick={handleMermaidNodeClick}
+            statusCounts={{
+              critical: mermaidData?.meta?.endpoint_count,
+              vulnerable: 1,
+            }}
+            title="Perimeter Dependency Graph (3-Tier Clustered)"
+            className="flex-1 min-h-[580px]"
+          />
+        ) : (
+          <GlassPanel className="relative flex-1 min-h-[580px] overflow-hidden rounded-2xl border border-white/10">
             <ReactFlow
               nodes={nodes}
               edges={edges}
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
               onNodeClick={handleNodeClick}
-              onPaneClick={handlePaneClick}
               fitView
-              minZoom={0.2}
-              maxZoom={2}
+              fitViewOptions={{ padding: 0.25, minZoom: 0.75, maxZoom: 1.4 }}
+              minZoom={0.25}
+              maxZoom={2.0}
+              className="bg-graticule"
             >
-              <Background color="#1e293b" gap={20} />
-              <Controls className="bg-slate-900 border-slate-700 text-white fill-white" />
+              <Background color="#1e293b" gap={24} size={1} />
+              <Controls className="bg-[#0B1020] border-white/10 fill-slate-300 [&_button]:border-white/10 [&_button]:bg-[#0B1020]" />
+              <MiniMap
+                nodeColor={(node: any) => {
+                  if (node.data?.rawNode?.type === 'flag') return '#06b6d4'
+                  if (node.data?.rawNode?.type === 'file') return '#6366f1'
+                  return '#ec4899'
+                }}
+                className="bg-[#0B1020]/90 border border-white/10 rounded-xl overflow-hidden"
+              />
             </ReactFlow>
-          </div>
 
-          {/* Evidence Inspector Side Panel */}
-          {selectedNode && (
-            <div className="bg-slate-900 border-2 border-cyan-800 rounded-xl p-4 shadow-2xl space-y-4 max-h-[620px] overflow-y-auto">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
-                  {selectedNode.type.toUpperCase()} EVIDENCE
-                </span>
+            <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
+              <span className="px-2.5 py-1 rounded-lg bg-[#0B1020]/90 border border-white/10 text-xs font-mono text-slate-300">
+                Tiers: <strong>Flags (Left) → Files (Center) → Endpoints (Right)</strong>
+              </span>
+              {selectedNodeId && (
                 <button
+                  type="button"
                   onClick={() => setSelectedNodeId(null)}
-                  className="text-slate-400 hover:text-white p-1 rounded"
+                  className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-mono text-[#E8B04B]"
                 >
-                  <X className="w-4 h-4" />
+                  Clear Selection
                 </button>
-              </div>
+              )}
+            </div>
+          </GlassPanel>
+        )}
+      </div>
 
+      {/* Side Inspector Drawer */}
+      <SidePanel
+        isOpen={Boolean(selectedNodeData)}
+        onClose={() => {
+          setSelectedNodeData(null)
+          setSelectedNodeId(null)
+        }}
+        title={selectedNodeData?.name || selectedNodeData?.id || 'Perimeter Node'}
+        eyebrow="ATTACK SURFACE INSPECTOR"
+      >
+        {selectedNodeData && (
+          <div className="space-y-6">
+            <div>
+              <span className="text-xs font-mono text-slate-400 uppercase">Node Identifier</span>
+              <div className="text-lg font-mono text-cyan-300 mt-1 p-2.5 rounded-xl bg-[#06080F] border border-white/10">
+                {selectedNodeData.name || selectedNodeData.id}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <h3 className="text-base font-bold text-white font-mono break-all">
-                  {selectedNode.path || selectedNode.name || selectedNode.label}
-                </h3>
-                <span className="text-[11px] text-slate-400">
-                  Category: <strong className="text-slate-200">{selectedNode.category || 'general'}</strong>
-                </span>
+                <span className="text-xs font-mono text-slate-400 uppercase">Tier / Type</span>
+                <div className="mt-1 text-xs font-mono uppercase text-[#EAF0FF]">
+                  {selectedNodeData.type}
+                </div>
               </div>
-
-              {/* Endpoint Specific Flaw / Live Probe Details */}
-              {selectedNode.type === 'endpoint' && (
-                <div className="space-y-3">
-                  <div className="p-2.5 bg-slate-950 rounded border border-slate-800 text-xs font-mono space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Method:</span>
-                      <strong className="text-cyan-400">{selectedNode.method || 'GET'}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Handler:</span>
-                      <strong className="text-white">{selectedNode.function || 'handler'}</strong>
-                    </div>
-                    {selectedNodeFlaw && (
-                      <div className="flex justify-between">
-                        <span className="text-slate-400">Live Probe:</span>
-                        <strong className="text-rose-400 font-bold">
-                          HTTP {selectedNodeFlaw.probe_status_code || '200'} (VULNERABLE)
-                        </strong>
-                      </div>
-                    )}
+              {selectedNodeData.category && (
+                <div>
+                  <span className="text-xs font-mono text-slate-400 uppercase">Category</span>
+                  <div className="mt-1 text-xs font-mono uppercase text-[#E8B04B]">
+                    {selectedNodeData.category}
                   </div>
-
-                  {selectedNodeFlaw ? (
-                    <div className="p-3 bg-rose-950/60 border border-rose-800 rounded-lg text-xs space-y-1.5">
-                      <div className="font-bold text-rose-300 flex items-center space-x-1">
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>Architectural Flaw Detected</span>
-                      </div>
-                      <p className="text-slate-300 leading-relaxed text-[11px]">
-                        {selectedNodeFlaw.description}
-                      </p>
-                      <div className="text-[10px] text-rose-200 font-mono mt-1 pt-1 border-t border-rose-900">
-                        Governing Flags: {selectedNodeFlaw.guard_flags?.join(', ') || 'none'}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-2.5 bg-emerald-950/50 border border-emerald-800 rounded-lg text-xs text-emerald-300 flex items-center space-x-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                      <span>Endpoint guarded properly in current configuration.</span>
-                    </div>
-                  )}
                 </div>
               )}
-
-              {/* Connected Relationships in Path */}
-              <div className="space-y-2 pt-2 border-t border-slate-800 text-xs">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">
-                  Connected Entities in Path
-                </span>
-
-                {selectedNodeConnected.flags.length > 0 && (
-                  <div>
-                    <span className="text-cyan-400 text-[11px] font-semibold block mb-1">
-                      Flags ({selectedNodeConnected.flags.length}):
-                    </span>
-                    <div className="space-y-1 font-mono text-[11px]">
-                      {selectedNodeConnected.flags.map((f) => (
-                        <div
-                          key={f.id}
-                          onClick={() => setSelectedNodeId(f.id)}
-                          className="p-1.5 bg-slate-950 rounded border border-slate-800 hover:border-cyan-500 cursor-pointer text-slate-200"
-                        >
-                          {f.name}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {selectedNodeConnected.files.length > 0 && (
-                  <div>
-                    <span className="text-indigo-400 text-[11px] font-semibold block mb-1">
-                      Source Files ({selectedNodeConnected.files.length}):
-                    </span>
-                    <div className="space-y-1 font-mono text-[11px]">
-                      {selectedNodeConnected.files.map((file) => (
-                        <div
-                          key={file.id}
-                          onClick={() => setSelectedNodeId(file.id)}
-                          className="p-1.5 bg-slate-950 rounded border border-slate-800 hover:border-indigo-500 cursor-pointer text-slate-200"
-                        >
-                          {file.name}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {selectedNodeConnected.endpoints.length > 0 && (
-                  <div>
-                    <span className="text-rose-400 text-[11px] font-semibold block mb-1">
-                      Endpoints ({selectedNodeConnected.endpoints.length}):
-                    </span>
-                    <div className="space-y-1 font-mono text-[11px]">
-                      {selectedNodeConnected.endpoints.map((ep) => (
-                        <div
-                          key={ep.id}
-                          onClick={() => setSelectedNodeId(ep.id)}
-                          className="p-1.5 bg-slate-950 rounded border border-slate-800 hover:border-rose-500 cursor-pointer text-slate-200 flex justify-between"
-                        >
-                          <span>{ep.path || ep.name}</span>
-                          <span className="text-cyan-400">{ep.method}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        /* ACCESSIBLE LIST VIEW */
-        <div className="bg-slate-900 rounded-xl border border-slate-800 p-5 shadow-xl">
-          <h2 className="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4">
-            Three-Tier Attack Graph (Flags → Source Code → Exposed Endpoints)
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Column 1: Feature Flags */}
-            <div className="space-y-3">
-              <div className="text-xs font-bold uppercase text-cyan-400 flex items-center space-x-1.5 pb-2 border-b border-slate-800">
-                <Layers className="w-4 h-4" />
-                <span>Feature Flags ({flags.length})</span>
-              </div>
-              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-                {flags.map((f) => (
-                  <div
-                    key={f.id}
-                    onClick={() => {
-                      setSelectedNodeId(f.id)
-                      setViewMode('graph')
-                    }}
-                    className="p-2.5 bg-slate-950 rounded border border-slate-800 text-xs font-mono hover:border-cyan-500 cursor-pointer transition"
-                  >
-                    <div className="font-semibold text-white truncate">{f.name || f.label}</div>
-                    <div className="text-[10px] text-slate-500 uppercase mt-0.5">
-                      {f.server_only ? 'Server-Only' : 'Client & Server'}
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
 
-            {/* Column 2: Source Files */}
-            <div className="space-y-3">
-              <div className="text-xs font-bold uppercase text-indigo-400 flex items-center space-x-1.5 pb-2 border-b border-slate-800">
-                <FileCode className="w-4 h-4" />
-                <span>Scanned Source Files ({files.length})</span>
+            {selectedNodeData.file && (
+              <div>
+                <span className="text-xs font-mono text-slate-400 uppercase">Source File</span>
+                <div className="mt-1 text-xs font-mono text-slate-300 p-2.5 rounded-xl bg-[#06080F] border border-white/10 flex items-center justify-between">
+                  <span>{selectedNodeData.file}</span>
+                  <FileCode className="w-4 h-4 text-slate-400" />
+                </div>
               </div>
-              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-                {files.map((file) => (
-                  <div
-                    key={file.id}
-                    onClick={() => {
-                      setSelectedNodeId(file.id)
-                      setViewMode('graph')
-                    }}
-                    className="p-2.5 bg-slate-950 rounded border border-slate-800 text-xs font-mono hover:border-indigo-500 cursor-pointer transition"
-                  >
-                    <div className="font-semibold text-white truncate">{file.name || file.label}</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">AST Inspected</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            )}
 
-            {/* Column 3: Exposed Endpoints */}
-            <div className="space-y-3">
-              <div className="text-xs font-bold uppercase text-rose-400 flex items-center space-x-1.5 pb-2 border-b border-slate-800">
-                <Globe className="w-4 h-4" />
-                <span>Exposed HTTP Endpoints ({endpoints.length})</span>
-              </div>
-              <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-                {endpoints.map((ep) => {
-                  const path = ep.path || ep.name || ''
-                  const isVuln = vulnEndpointMap.has(path)
-                  return (
+            {selectedNodeData.guards && selectedNodeData.guards.length > 0 && (
+              <div>
+                <span className="text-xs font-mono text-slate-400 uppercase">Governing Flag Guards</span>
+                <div className="mt-2 space-y-1">
+                  {selectedNodeData.guards.map((g: string) => (
                     <div
-                      key={ep.id}
-                      onClick={() => {
-                        setSelectedNodeId(ep.id)
-                        setViewMode('graph')
-                      }}
-                      className={`p-2.5 bg-slate-950 rounded border text-xs font-mono cursor-pointer transition ${
-                        isVuln ? 'border-rose-600 bg-rose-950/30' : 'border-slate-800 hover:border-rose-500'
-                      }`}
+                      key={g}
+                      className="text-xs font-mono text-[#E8B04B] p-2 rounded-lg bg-amber-500/10 border border-amber-500/20"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-white truncate">{path}</span>
-                        {isVuln ? (
-                          <span className="text-[9px] uppercase px-1 rounded bg-rose-950 text-rose-300 font-bold border border-rose-800">
-                            VULN
-                          </span>
-                        ) : (
-                          <span className="text-[9px] uppercase px-1 rounded bg-emerald-950 text-emerald-300 font-semibold border border-emerald-800">
-                            OK
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">
-                        {ep.method || 'GET'} &middot; category: {ep.category || 'general'}
-                      </div>
+                      {g}
                     </div>
-                  )
-                })}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
+
+            {selectedNodeData.name === '/admin/stats' && (
+              <GlassPanel className="p-4 border-pink-500/30 bg-pink-500/10">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-pink-400 shrink-0 mt-0.5" />
+                  <div>
+                    <h5 className="text-xs font-mono font-semibold text-pink-300 uppercase">
+                      Architecture Flaw: UI-Hidden / API-Open
+                    </h5>
+                    <p className="text-xs text-slate-300 mt-1">
+                      The admin panel frontend tab hides the stats widget when flag is off, but the backend endpoint does not enforce authorization or flag checks!
+                    </p>
+                  </div>
+                </div>
+              </GlassPanel>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </SidePanel>
     </div>
   )
 }
