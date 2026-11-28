@@ -398,19 +398,6 @@ docker compose up -d --build
 
 ---
 
-### Option C: 1-Click Free Cloud Hosting (Render)
-
-Deploy FlagAtlas to 100% free hosting with zero credit card required via the included `render.yaml` blueprint:
-
-1. Push your repository to GitHub (`git push -u origin polish/final-ui-and-deploy`).
-2. In [Render Dashboard](https://dashboard.render.com/), click **New +** -> **Blueprint**.
-3. Select your FlagAtlas repo and input your `GROQ_API_KEY`.
-4. Render automatically provisions the global frontend CDN and FastAPI backend.
-
-See [deploy/README.md](deploy/README.md) for full free hosting instructions and verification tests.
-
----
-
 ## Security Model
 
 - **Authentication**: Constant-time bcrypt password hashing (`FLAGATLAS_ADMIN_PASSWORD_HASH`), IP-based login rate limiting (5 attempts/min), and `HttpOnly` `SameSite=Lax` cookies.
