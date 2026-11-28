@@ -1,7 +1,102 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource/fraunces";
 
-@layer base {
-  body {
-    @apply bg-slate-950 text-slate-100 min-h-screen font-sans antialiased;
+@theme {
+  --color-ink: #06080F;
+  --color-panel: #0B1020;
+  --color-raised: #111833;
+  --color-brass: #E8B04B;
+  --color-brass-glow: rgba(232, 176, 75, 0.25);
+  --color-hairline: rgba(255, 255, 255, 0.08);
+
+  --color-risk-low: #22C55E;
+  --color-risk-med: #F59E0B;
+  --color-risk-high: #F97316;
+  --color-risk-crit: #EF4444;
+  --color-risk-vuln: #EC4899;
+
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #06080F;
+  color: #EAF0FF;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Cartographic graticule pattern */
+.bg-graticule {
+  background-image: 
+    radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.04) 0%, transparent 70%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
+}
+
+/* Glassmorphism panel */
+.glass-panel {
+  background: rgba(11, 16, 32, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.5), inset 0 1px 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.glass-panel-elevated {
+  background: rgba(17, 24, 51, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.7), inset 0 1px 2px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #06080F;
+}
+::-webkit-scrollbar-thumb {
+  background: #1E293B;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Text glow */
+.text-glow-brass {
+  text-shadow: 0 0 12px rgba(232, 176, 75, 0.4);
+}
+.text-glow-cyan {
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+}
+
+/* Accessible focus ring */
+*:focus-visible {
+  outline: 2px solid #E8B04B;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

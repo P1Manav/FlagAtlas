@@ -1,28 +1,30 @@
-import { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react'
 import { api } from './api/client'
-import type { ActionPreviewRequest } from './types'
+import type { ActionPreviewRequest, FlagItem } from './types'
 import { Navbar } from './components/Navbar'
 import type { TabId } from './components/Navbar'
 import { ActionDrawer } from './components/ActionDrawer'
 import { FlagDossier } from './components/FlagDossier'
 import { GlossaryDrawer, runGuidedTour } from './components/HelpAndGlossary'
+import { CommandPalette } from './ui/CommandPalette'
+import { Skeleton } from './ui'
 
-// Pages
-import { Login } from './pages/Login'
-import { StartHere } from './pages/StartHere'
-import { Inventory } from './pages/Inventory'
-import { FlowRoutes } from './pages/FlowRoutes'
-import { AttackSurface } from './pages/AttackSurface'
-import { ExperimentGuard } from './pages/ExperimentGuard'
-import { Timeline } from './pages/Timeline'
-import { LeakRadar } from './pages/LeakRadar'
-import { PolicyBoard } from './pages/PolicyBoard'
-import { AIChat } from './pages/AIChat'
-import { Incidents } from './pages/Incidents'
-import { Constellation } from './pages/Constellation'
-import { AccessGraph } from './pages/AccessGraph'
-import { Targeting } from './pages/Targeting'
-import { LabAndGatekeeper } from './pages/LabAndGatekeeper'
+// Lazy loaded views for code splitting
+const Login = lazy(() => import('./pages/Login').then(m => ({ default: m.Login })))
+const StartHere = lazy(() => import('./pages/StartHere').then(m => ({ default: m.StartHere })))
+const Inventory = lazy(() => import('./pages/Inventory').then(m => ({ default: m.Inventory })))
+const FlowRoutes = lazy(() => import('./pages/FlowRoutes').then(m => ({ default: m.FlowRoutes })))
+const AttackSurface = lazy(() => import('./pages/AttackSurface').then(m => ({ default: m.AttackSurface })))
+const ExperimentGuard = lazy(() => import('./pages/ExperimentGuard').then(m => ({ default: m.ExperimentGuard })))
+const Timeline = lazy(() => import('./pages/Timeline').then(m => ({ default: m.Timeline })))
+const LeakRadar = lazy(() => import('./pages/LeakRadar').then(m => ({ default: m.LeakRadar })))
+const PolicyBoard = lazy(() => import('./pages/PolicyBoard').then(m => ({ default: m.PolicyBoard })))
+const AIChat = lazy(() => import('./pages/AIChat').then(m => ({ default: m.AIChat })))
+const Incidents = lazy(() => import('./pages/Incidents').then(m => ({ default: m.Incidents })))
+const Constellation = lazy(() => import('./pages/Constellation').then(m => ({ default: m.Constellation })))
+const AccessGraph = lazy(() => import('./pages/AccessGraph').then(m => ({ default: m.AccessGraph })))
+const Targeting = lazy(() => import('./pages/Targeting').then(m => ({ default: m.Targeting })))
+const LabAndGatekeeper = lazy(() => import('./pages/LabAndGatekeeper').then(m => ({ default: m.LabAndGatekeeper })))
 
 const PATH_TO_TAB: Record<string, TabId> = {
   '/': 'start',
@@ -57,6 +59,8 @@ export function App() {
   const [actionRequest, setActionRequest] = useState<ActionPreviewRequest | null>(null)
   const [selectedFlagForDossier, setSelectedFlagForDossier] = useState<string | null>(null)
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false)
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
+  const [allFlags, setAllFlags] = useState<FlagItem[]>([])
 
   const handleSelectTab = useCallback((tab: TabId) => {
     setActiveTab(tab)
@@ -69,7 +73,11 @@ export function App() {
   useEffect(() => {
     api
       .getMe()
-      .then((u) => setUser(u))
+      .then((u) => {
+        setUser(u)
+        // Load flags for command palette search
+        api.getFlags().then((res) => setAllFlags(res.flags || [])).catch(() => {})
+      })
       .catch(() => setUser(null))
       .finally(() => setAuthChecked(true))
 
@@ -113,18 +121,28 @@ export function App() {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 font-mono text-sm">
-        Initializing FlagAtlas Security Plane...
+      <div className="min-h-screen bg-[#06080F] flex items-center justify-center text-[#8FA0C4] font-mono text-sm bg-graticule">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 rounded-full border-2 border-[#E8B04B] border-t-transparent animate-spin" />
+          <span>INITIALIZING ATLAS CONTROL PLANE...</span>
+        </div>
       </div>
     )
   }
 
   if (!user) {
-    return <Login onLoginSuccess={(u) => setUser(u)} />
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#06080F]" />}>
+        <Login onLoginSuccess={(u) => {
+          setUser(u)
+          api.getFlags().then((res) => setAllFlags(res.flags || [])).catch(() => {})
+        }} />
+      </Suspense>
+    )
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#06080F] text-[#EAF0FF] flex flex-col font-sans bg-graticule selection:bg-amber-500/30 selection:text-white">
       {/* Global Navigation Header */}
       <Navbar
         activeTab={activeTab}
@@ -136,46 +154,84 @@ export function App() {
           setIsActionDrawerOpen(true)
         }}
         onOpenGlossary={() => setIsGlossaryOpen(true)}
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
 
       {/* Main Tab Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {activeTab === 'start' && (
-          <StartHere
-            onSelectTab={handleSelectTab}
-            onStartTour={() => runGuidedTour(handleSelectTab)}
-            onOpenGlossary={() => setIsGlossaryOpen(true)}
-          />
-        )}
-        {activeTab === 'inventory' && (
-          <Inventory
-            onSelectFlag={(name) => setSelectedFlagForDossier(name)}
-            onToggleAction={handleOpenActionForFlag}
-          />
-        )}
-        {activeTab === 'flow' && <FlowRoutes />}
-        {activeTab === 'attack' && <AttackSurface />}
-        {activeTab === 'experiments' && <ExperimentGuard />}
-        {activeTab === 'timeline' && <Timeline />}
-        {activeTab === 'leaks' && <LeakRadar />}
-        {activeTab === 'policies' && (
-          <PolicyBoard onRemediate={handleOpenActionForFlag} />
-        )}
-        {activeTab === 'ai' && (
-          <AIChat
-            onCitationClick={(flag) => setSelectedFlagForDossier(flag)}
-          />
-        )}
-        {activeTab === 'incidents' && (
-          <Incidents onProposeRollback={handleOpenActionForFlag} />
-        )}
-        {activeTab === 'constellation' && (
-          <Constellation onSelectFlag={(name) => setSelectedFlagForDossier(name)} />
-        )}
-        {activeTab === 'access' && <AccessGraph />}
-        {activeTab === 'targeting' && <Targeting />}
-        {activeTab === 'lab' && <LabAndGatekeeper />}
+        <Suspense
+          fallback={
+            <div className="space-y-4 py-8">
+              <Skeleton className="h-10 w-64" />
+              <Skeleton className="h-64 w-full" />
+            </div>
+          }
+        >
+          {activeTab === 'start' && (
+            <StartHere
+              onSelectTab={handleSelectTab}
+              onStartTour={() => runGuidedTour(handleSelectTab)}
+              onOpenGlossary={() => setIsGlossaryOpen(true)}
+            />
+          )}
+          {activeTab === 'inventory' && (
+            <Inventory
+              onSelectFlag={(name) => setSelectedFlagForDossier(name)}
+              onToggleAction={handleOpenActionForFlag}
+            />
+          )}
+          {activeTab === 'flow' && <FlowRoutes />}
+          {activeTab === 'attack' && <AttackSurface />}
+          {activeTab === 'experiments' && <ExperimentGuard />}
+          {activeTab === 'timeline' && <Timeline />}
+          {activeTab === 'leaks' && <LeakRadar />}
+          {activeTab === 'policies' && (
+            <PolicyBoard onRemediate={handleOpenActionForFlag} />
+          )}
+          {activeTab === 'ai' && (
+            <AIChat
+              onCitationClick={(flag) => setSelectedFlagForDossier(flag)}
+            />
+          )}
+          {activeTab === 'incidents' && (
+            <Incidents onProposeRollback={handleOpenActionForFlag} />
+          )}
+          {activeTab === 'constellation' && (
+            <Constellation onSelectFlag={(name) => setSelectedFlagForDossier(name)} />
+          )}
+          {activeTab === 'access' && <AccessGraph />}
+          {activeTab === 'targeting' && <Targeting />}
+          {activeTab === 'lab' && <LabAndGatekeeper />}
+        </Suspense>
       </main>
+
+      {/* Command Palette (Ctrl/Cmd+K) */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onNavigate={(tabId) => handleSelectTab(tabId as TabId)}
+        onOpenFlag={(flagName) => {
+          setSelectedFlagForDossier(flagName)
+          handleSelectTab('inventory')
+        }}
+        onTriggerSync={async () => {
+          try {
+            const res = await api.syncCollector()
+            alert(`Synced ${res.synced_flags} feature snapshots.`)
+          } catch (e: any) {
+            alert(`Sync error: ${e.message}`)
+          }
+        }}
+        onOpenActionDrawer={() => {
+          setActionRequest(null)
+          setIsActionDrawerOpen(true)
+        }}
+        flags={allFlags.map(f => ({
+          name: f.name,
+          enabled: Object.values(f.states || {})[0]?.enabled,
+          description: f.description
+        }))}
+      />
 
       {/* Hero Action Drawer */}
       <ActionDrawer

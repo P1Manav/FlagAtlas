@@ -89,3 +89,25 @@ All remaining packages installed by `uv pip install -r requirements.txt` (verifi
 | `typing-extensions` | `4.16.0` | `https://pypi.org/project/typing_extensions/4.16.0/` | `PSF-2.0` |
 | `typing-inspection` | `0.4.5` | `https://pypi.org/project/typing-inspection/0.4.5/` | `MIT` |
 | `urllib3` | `2.8.0` | `https://pypi.org/project/urllib3/2.8.0/` | `MIT` |
+
+## 4. Frontend & Presentation Dependencies (V6 Upgrade)
+
+| Package / Asset | Version | Source | Licence (SPDX) | Purpose |
+|---|---|---|---|---|
+| `react` / `react-dom` | `19.3.1` | npm | `MIT` | Core frontend framework |
+| `@xyflow/react` | `13.0.3` | npm | `MIT` | Interactive graph canvas (Flow Routes & Attack Surface) |
+| `dagre` / `@types/dagre` | `^0.8.5` | npm | `MIT` | Deterministic hierarchical graph layout engine |
+| `mermaid` | `^11.4.1` | npm | `MIT` | Bundled client-side dark theme diagram renderer |
+| `framer-motion` | `^12.4.7` | npm | `MIT` | Smooth scroll, transitions, and layout animations |
+| `cmdk` | `^1.0.4` | npm | `MIT` | Fast, accessible Command Palette (Ctrl/Cmd+K) |
+| `three` / `@types/three` | `0.187.0` | npm | `MIT` | WebGL runtime for Constellation and Hero globe |
+| `react-force-graph-2d` | `1.29.2` | npm | `MIT` | 2D Constellation canvas force simulation |
+| `react-force-graph-3d` | `1.29.2` | npm | `MIT` | 3D Constellation WebGL force graph |
+| `three-spritetext` | `^1.9.4` | npm | `MIT` | Crisp camera-facing labels for 3D constellation |
+| `recharts` | `3.11.1` | npm | `MIT` | Dashboard telemetry, timeline & incident charts |
+| `lucide-react` | `1.81.0` | npm | `ISC` | UI icon symbols |
+| `@fontsource/fraunces` | `^5.1.1` | npm | `OFL-1.1` | Self-hosted editorial display serif font |
+| `@fontsource-variable/inter` | `^5.1.1` | npm | `OFL-1.1` | Self-hosted clean UI sans font |
+| `@fontsource-variable/jetbrains-mono` | `^5.1.2` | npm | `OFL-1.1` | Self-hosted code, hash, & coordinate font |
+| 3D Icon Suite | `1.0.0` | `frontend/public/3d-icons/` | `CC0-1.0` | Curated self-hosted illuminated 3D icons (offline) |
+
