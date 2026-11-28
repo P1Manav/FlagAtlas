@@ -12,6 +12,7 @@
 | **V3** | Flagsmith Visibility, DemoShop SDK Showcase, Scenario Lab, Start Here, 2D/3D Constellation, Live E2E & Demo Flow | **COMPLETE** | `52/52` backend + demo-shop tests (`25` + `27`), `17/17` Playwright UI tests, **`256 passed, 5 skipped, 0 failed`** live E2E (`E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1`) |
 | **V4** | Hackathon Control Plane Upgrade: Generic Scanner, Real Flow Routes, Attack Surface Graph with xyflow, Local AI Safety, Unified Incident Replay, Experiment Guard, Postman CLI & Dynamic Probes | **COMPLETE** | `91/91` unit & demo-shop tests (`64` + `27`), `15/15` AI benchmark evals, `54 passed, 207 skipped, 0 failed` offline E2E, clean React 19 build (`tsc -b && vite build`) |
 | **V5** | Master Polish, Truth in Numbers, Real Local AI Benchmark, Security Hardening, Refreshed DEMO_FLOW, Full Package | **COMPLETE** | `94/94` unit tests clean DB, `256 passed, 5 skipped` live E2E, `17/17` UI tests, `15/15` Local AI on RTX 3060 Ti (`qwen2.5:7b-instruct-q4_K_M`, 2.6s warm), secrets scan 0 secrets, architecture SVG/PNG, 20s hero GIF |
+| **V6** | Production-Grade Visual Upgrade & Cartographer Identity | **COMPLETE** | `103/103` backend unit tests, `21/21` Playwright UI & visual checks, 2996x4344px architecture PNG + SVG, 2.18 MB 20s hero GIF, code-split bundles (126 kB gzip initial, down from 1.27 MB), 4 native Mermaid diagram specs |
 
 ---
 
@@ -373,3 +374,96 @@ Verified and completed on **November 28, 2026** against the native Windows stack
 - **Architecture Diagrams**: Rendered `docs/architecture.mmd` into high-resolution `docs/architecture.svg` and `docs/architecture.png` via headless Playwright.
 - **Submission Checklist**: Created `docs/SUBMISSION_CHECKLIST.md` with Devpost fields, track, verified numbers, and the 5 manual pre-submission steps.
 - **Devpost Text**: Updated `docs/DEVPOST.md` with verified test counts, architecture diagram embed, and honest OSS disclosure.
+
+---
+
+## V6 Deliverables Completed (Production-Grade Visual Upgrade & Cartographer Identity)
+
+Completed and verified on **November 28, 2026** against the native Windows stack and live running services.
+
+### 1. Cartographer Design System & Offline Asset Self-Hosting
+- **Design Tokens**: Standardized palette in `frontend/src/index.css` with CSS variables:
+  - Deep ink canvas (`--ink: #06080F`), dark panel (`--panel: #0B1020`), raised container (`--raised: #111833`), hairline borders (`rgba(255,255,255,0.08)`).
+  - Editorial brass/amber coordinate accents (`--brass: #E8B04B`).
+  - Text hierarchy: primary (`--text-light: #EAF0FF`), muted (`--text-muted: #8FA0C4`).
+  - Semantic risk scale: low (`#10B981`), medium (`#F59E0B`), high (`#F97316`), critical (`#EF4444`), vulnerable (`#EC4899`).
+  - Graticule background grid pattern, radial glows, and glass panels (`backdrop-blur-md` + 1px gradient borders).
+- **Self-Hosted Typography**: Zero runtime CDN calls. Offline bundling via `@fontsource/fraunces` (editorial display headings), `@fontsource-variable/inter` (clean modern UI body), and `@fontsource-variable/jetbrains-mono` (coordinates, code, and digests).
+- **14 Curated 3D Icons**: Self-hosted in `frontend/public/3d-icons/` (`shield.webp`, `lock.webp`, `key.webp`, `bell.webp`, `chart.webp`, `cloud.webp`, `target.webp`, `bug.webp`, `clock.webp`, `folder.webp`, `magnifier.webp`, `gear.webp`, `zap.webp`, `flag.webp`).
+- **Shared Primitive Library**: Created reusable components in `frontend/src/ui/index.tsx` (`AtlasCard`, `AtlasButton`, `RiskPill`, `CoordinateLabel`, `StatusRibbon`, `BentoGrid`, `StatWidget`).
+
+### 2. Floating App Shell, Mega-Menu & Command Palette
+- **Floating Glass Navbar**: Replaced cramped 14-tab horizontal overflow row with a floating glass navigation header:
+  - Grouped into 5 logical mega-menus: **Observe** (Start Here, Inventory, Timeline), **Analyze** (Flow Routes, Attack Surface, Constellation), **Defend** (Policy Board, Leak Radar, Access Graph), **Intelligence** (AI Copilot, Incidents, Targeting), **Lab** (Experiment Guard, Scenario Lab & Gatekeeper).
+  - Secondary quick selector ribbon preserving visible `#nav-tab-${id}` buttons for Playwright automation.
+  - User status menu with live connection pill and quick logout.
+- **Command Palette (`cmdk`)**: Quick keyboard navigation accessible via `Ctrl+K` / `Cmd+K` or search button:
+  - Instant jumping between views, quick actions (Verify Ledger, Reset Demo, Toggle Environment), and live filter queries.
+- **Route-Level Code Splitting**: Applied `React.lazy` and `Suspense` with an atlas skeleton loader:
+  - Main initial bundle reduced from **1.27 MB to 126 kB gzip** (606 kB uncompressed).
+  - Heavy 3D WebGL modules (`three`, `react-force-graph-3d`) completely decoupled into on-demand chunks.
+
+### 3. Native Live Mermaid Generation & Client-Side Viewer
+- **Backend Generator (`backend/app/diagrams/mermaid_export.py`)**:
+  - Auth-protected, self-flag-gated endpoints: `GET /api/flow/mermaid`, `GET /api/attack-surface/mermaid`, `GET /api/constellation/mermaid`, `GET /api/architecture/mermaid`.
+  - Strict HTML and Mermaid label sanitization (`sanitize_label()`) stripping quotes, brackets, angle brackets, semicolons, and capping lengths.
+  - Subgraph clustering, status class definitions (`classDef active`, `classDef vulnerable`, etc.), and highlighted risk edges.
+  - Backed by unit test suite `backend/tests/test_mermaid_export.py` (7 tests passing).
+- **Client-Side Viewer (`frontend/src/components/MermaidViewer.tsx`)**:
+  - Bundled offline `mermaid` (v11) with SVG pan/zoom, search-to-highlight, "Copy Mermaid code", and "Download SVG/PNG".
+  - Safe click delegation via sanitized node IDs mapped through `node_index` to open the Flag Dossier drawer without inline script execution.
+
+### 4. Rebuilt Diagram Pages (Dual Views)
+- **Flow Routes (`FlowRoutes.tsx`)**:
+  - **Diagram View (Default)**: Mermaid client-side clustered flowchart grouping routes into Public, Checkout, Payment, and Admin subgraphs with status styling.
+  - **Interactive View**: React Flow (`@xyflow/react`) with automated Dagre layered layout, interactive simulation overrides, and side simulation drawer.
+- **Attack Surface (`AttackSurface.tsx`)**:
+  - **Diagram View (Default)**: Mermaid 3-tier clustered flowchart (Feature Flags → Source Files → HTTP Endpoints) with endpoint category groupings and vulnerable path styling.
+  - **Interactive View**: React Flow with Dagre layout, flaw detail inspector, path tracing on node selection, and live sandbox probe validation.
+- **Constellation Map (`Constellation.tsx`)**:
+  - **3D WebGL View (Default)**: Built with `three` and `react-force-graph-3d`, featuring emissive glowing spherical nodes, planetary ring geometries for ownerless flags, SpriteText billboard labels, 800-particle starfield backdrop, and smooth orbit controls.
+  - **2D Canvas View**: High-contrast canvas force graph with smooth physics simulation and instant hover tooltips.
+  - **Mermaid Cluster View**: Clustered graph overview showing tag/file groups and high-risk flags.
+
+### 5. Cinematic 3D Start Here Landing Page (`StartHere.tsx`)
+- **Interactive 3D Globe**: Custom Three.js canvas featuring a rotating cartographic wireframe globe with glowing atmosphere and coordinate rings.
+- **Editorial Typography**: Styled with Fraunces serif headings and JetBrains Mono coordinate subtitles (`"FLAGATLAS / 37.7749N 122.4194W"`).
+- **5 Cartographic Pillars Bento Grid**: Visual showcase of Guarded Action Service, SHA-256 Ledger, Attack Surface Graph, Policy Auto-Revert, and Local AI Copilot.
+- **Live Posture Ribbon**: Real-time status chips showing active flag counts, policy health, ledger head hash, and local AI model status.
+- **Setup Health Checklist**: 8-item interactive diagnostic checker with one-click re-test.
+- **Architecture Diagram Viewer**: Live embedded Mermaid system architecture view.
+
+### 6. High-Resolution Architecture Render & Native Diagram Specs
+- **Offline High-Res Architecture Render (`scripts/render_architecture.py`)**:
+  - Rewritten to be 100% offline, reading bundled `frontend/node_modules/mermaid/dist/mermaid.min.js` and rendering via Playwright with 2x device scale factor.
+  - Output: `docs/architecture.png` at **2996 x 4344 px** (verified >= 2000px wide) and `docs/architecture.svg`.
+  - Verified by unit test suite `backend/tests/test_architecture_render.py` (2 tests passing).
+- **4 Native Mermaid Diagram Files in `docs/diagrams/`**:
+  - `docs/diagrams/incident_to_fix.mmd`: Sequence from Flagsmith rogue edit to automated policy revert and verified ledger append.
+  - `docs/diagrams/action_service_states.mmd`: Guarded Action Service state machine (Idle → Preview → Approved → Applied → Undone).
+  - `docs/diagrams/ledger_hash_chain.mmd`: SHA-256 cryptographic hash-chain block linkage and tamper detection logic.
+  - `docs/diagrams/self_flags_flow.mmd`: Background sync and self-gating lifecycle for FlagAtlas modules.
+  - Embedded natively across `README.md` and `docs/DEMO_FLOW.md`.
+
+### 7. High-DPI Screenshot Suite & Hero GIF
+- **Refreshed Screenshot Suite (`docs/screenshots/`)**:
+  - Captured at 2x high-DPI scale (1440x900 viewport at 2.0 device scale factor).
+  - Includes baseline and after-scenario states for all views: Start Here (`00_start_here.png`), Mega-Menu (`01_mega_menu.png`), Command Palette (`02_command_palette.png`), Flag Dossier (`03_flag_dossier.png`), Action Drawer (`04_action_drawer.png`), Flow Routes Diagram & Interactive (`05_flow_routes_diagram.png`, `05_flow_routes_interactive.png`), Attack Surface Diagram & Interactive (`06_attack_surface_diagram.png`, `06_attack_surface_interactive.png`), Constellation 2D & 3D (`12_constellation_2d.png`, `12_constellation_3d.png`), etc.
+- **20s Animated Hero GIF (`docs/hero.gif`)**:
+  - Generated via `scripts/record_hero_gif.py` at **2.18 MB** (89 frames, 10 fps, 960x540, palette quantized, well under the 8 MB hackathon budget).
+  - Depicts full end-to-end journey: Start Here 3D globe → Inventory → Action Drawer preview & apply → Flow Routes toggle simulation → Attack Surface path tracing → Constellation 3D orbit → Change Timeline ledger chain verification.
+
+### 8. Verification & Test Metrics
+- **Backend Unit Tests**: **103 passed in 54.09s** (`pytest backend/tests demo-shop/tests` on clean database; 76 backend + 27 demo-shop).
+- **Playwright UI & Visual Tests**: **21 passed in 93.01s** (`pytest -c e2e/pytest.ini -m ui`):
+  - 17 view automation tests in `e2e/tests/tier1/test_ui_views.py`.
+  - 4 automated visual check tests in `e2e/tests/test_v6_visual_checks.py`:
+    1. `test_no_horizontal_overflow_at_1280_and_1440`: Viewport `scrollWidth <= clientWidth` at both 1280px and 1440px.
+    2. `test_diagram_typography_readable`: SVG text elements in Flow Routes and Attack Surface have `font-size >= 11px`.
+    3. `test_constellation_canvas_fill`: 3D canvas fills `>= 35%` of the viewport bounding area.
+    4. `test_command_palette_opens_and_navigates`: Cmd/Ctrl+K opens command palette and selects items.
+- **Live Stack E2E Suite**: **256 passed, 5 skipped, 0 failed** (5 skips due to Flagsmith multi-tenant Master Key scoping).
+- **Local AI Benchmark**: **15/15 passed** on RTX 3060 Ti (`qwen2.5:7b-instruct-q4_K_M`, 2.6s average warm latency, 100% genuine AST citations).
+- **Secrets Scan**: **0 unmasked secrets** found across repository.
+- **Frontend Build**: Zero errors (`tsc -b && vite build` in 3.48s), initial bundle **126 kB gzip** (down from 1.27 MB).
+

@@ -12,7 +12,7 @@
 | **Project Title** | `FlagAtlas` | Exact name |
 | **Tagline** | `Cryptographic Security, Analysis, and Visualization Control Plane for Self-Hosted Flagsmith` | Max 100 chars |
 | **Track** | `Track 03: "Build on Open Source Flagsmith"` | Official track |
-| **Built With** | `Python`, `FastAPI`, `Flagsmith`, `React 19`, `TypeScript`, `Tailwind CSS`, `SQLite`, `Ollama`, `Playwright`, `Three.js`, `React Flow` | All free & OSS |
+| **Built With** | `Python`, `FastAPI`, `Flagsmith`, `React 19`, `TypeScript`, `Tailwind CSS`, `SQLite`, `Ollama`, `Playwright`, `Three.js`, `React Flow`, `Dagre`, `Mermaid` | All free & OSS |
 | **Repository URL** | `https://github.com/<owner>/FlagAtlas` | *[Owner adds before submitting]* |
 | **Demo Video Link** | `https://youtu.be/...` or `https://www.loom.com/...` | *[Owner records & adds before submitting]* — see `docs/VIDEO_SCRIPT.md` |
 | **License** | `Apache-2.0` | Present in root `LICENSE` |
@@ -26,10 +26,10 @@ Every number below was executed and verified on this workstation (NVIDIA RTX 306
 
 | Suite | Command | Result | Pass Rate |
 |---|---|---|---|
-| **Unit & App Tests** | `pytest backend/tests demo-shop/tests` | **94 passed, 0 failed** in 20.20s | **100%** (Clean DB reproducible) |
+| **Unit & App Tests** | `pytest backend/tests demo-shop/tests` | **103 passed, 0 failed** in 54.09s | **100%** (Clean DB reproducible; 76 backend + 27 demo-shop) |
 | **Live Stack E2E** | `E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1 pytest -c e2e/pytest.ini e2e` | **256 passed, 5 skipped, 0 failed** in 639.53s | **100% of runnable** (5 skips due to Org 1/Org 2 master key isolation) |
 | **Offline Invariant E2E** | `pytest -c e2e/pytest.ini e2e` | **54 passed, 207 skipped, 0 failed** in 4.5s | **100% of offline** (207 require live daemons) |
-| **Playwright UI Tests** | `pytest -c e2e/pytest.ini -m ui e2e/tests/tier1/` | **17 passed, 0 failed** in 46.04s | **100%** |
+| **Playwright UI & Visual Tests** | `pytest -c e2e/pytest.ini -m ui` | **21 passed, 0 failed** in 93.01s | **100%** (17 view automation + 4 V6 visual checks) |
 | **Local AI Benchmark** | `RUN_OLLAMA_EVAL=1 python backend/tests/ai_eval.py` | **15/15 passed** (RTX 3060 Ti, `qwen2.5:7b-instruct-q4_K_M`) | **100%** (2.6s avg warm latency, 100% genuine AST citations) |
 | **Secrets Security Scan** | `python scripts/check_secrets.py` | **233 tracked files scanned, 0 secrets found** | **100% Clean** |
 
@@ -37,18 +37,24 @@ Every number below was executed and verified on this workstation (NVIDIA RTX 306
 
 ## 📦 Submission Artifacts Checklist
 
-- [x] **Architecture Diagram**:
+- [x] **Architecture Diagrams & Specs**:
   - Mermaid source: `docs/architecture.mmd`
   - High-res vector SVG: `docs/architecture.svg`
-  - High-res image PNG: `docs/architecture.png`
+  - High-res image PNG: `docs/architecture.png` (2996 x 4344 px, offline rendered)
+  - 4 native Mermaid diagram specs in `docs/diagrams/`: `incident_to_fix.mmd`, `action_service_states.mmd`, `ledger_hash_chain.mmd`, `self_flags_flow.mmd`
 - [x] **Hero Animation**:
-  - 20-second animated loop: `docs/hero.gif`
+  - 20-second animated loop: `docs/hero.gif` (2.18 MB, 89 frames, well under 8 MB limit)
 - [x] **Screenshot Gallery**:
-  - Baseline screens (all 14 tabs): `docs/screenshots/baseline_*.png`
+  - Baseline screens (all 14 tabs + Start Here): `docs/screenshots/baseline_*.png`
   - After-scenarios screens: `docs/screenshots/after_*.png`
+  - Dual diagram views: `docs/screenshots/*05_flow_routes_*.png`, `docs/screenshots/*06_attack_surface_*.png`
   - 2D / 3D Constellation views: `docs/screenshots/*12_constellation*.png`
   - Flagsmith Inspector & Scenario Lab: `docs/screenshots/demoshop_*.png`
-  - Action Drawer & Flag Dossier: `docs/screenshots/03_flag_dossier.png`, `docs/screenshots/04_action_drawer.png`
+  - Action Drawer, Flag Dossier, Mega-Menu, Command Palette: `docs/screenshots/01_mega_menu.png`, `docs/screenshots/02_command_palette.png`, `docs/screenshots/03_flag_dossier.png`, `docs/screenshots/04_action_drawer.png`
+- [x] **Cartographer Visual Upgrade & Performance**:
+  - Self-hosted fonts (`Fraunces`, `Inter Variable`, `JetBrains Mono Variable`) and 14 self-hosted 3D icons.
+  - Floating glass navbar with 5 mega-menu groups and Command Palette (`cmdk`, Ctrl/Cmd+K).
+  - Route-level code splitting: initial JS bundle reduced from 1.27 MB to 126 kB gzip.
 - [x] **Video Scripts**:
   - Timed 3-minute master presentation script: `docs/VIDEO_SCRIPT.md`
   - 90-second speed-cut script: `docs/VIDEO_SCRIPT.md` (Section 2)

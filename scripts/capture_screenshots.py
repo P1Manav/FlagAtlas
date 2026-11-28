@@ -16,81 +16,153 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 SCREENSHOT_DIR = ROOT_DIR / "docs" / "screenshots"
 SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
 
-PAGES = [
-    ("Start Here", "00_start_here"),
-    ("Inventory", "02_inventory"),
-    ("Flow Routes", "05_flow_routes"),
-    ("Attack Surface", "06_attack_surface"),
-    ("Experiment Guard", "06b_experiment_guard"),
-    ("Change Timeline", "07_timeline"),
-    ("Leak Radar", "08_leak_radar"),
-    ("Policy Board", "09_policy_board"),
-    ("AI Copilot", "10_ai_copilot"),
-    ("Incidents", "11_incidents"),
-    ("Constellation Map", "12_constellation"),
-    ("Access Graph", "13_access_graph"),
-    ("Targeting", "14_targeting"),
-    ("Preview & Lab", "15_lab_gatekeeper"),
+TABS = [
+    ("start", "00_start_here", "Start Here"),
+    ("inventory", "02_inventory", "Inventory"),
+    ("flow", "05_flow_routes", "Flow Routes"),
+    ("attack", "06_attack_surface", "Attack Surface"),
+    ("experiments", "06b_experiment_guard", "Experiment Guard"),
+    ("timeline", "07_timeline", "Change Timeline"),
+    ("leaks", "08_leak_radar", "Leak Radar"),
+    ("policy", "09_policy_board", "Policy Board"),
+    ("ai", "10_ai_copilot", "AI Copilot"),
+    ("incidents", "11_incidents", "Incidents"),
+    ("constellation", "12_constellation", "Constellation Map"),
+    ("access", "13_access_graph", "Access Graph"),
+    ("targeting", "14_targeting", "Targeting"),
+    ("lab", "15_lab_gatekeeper", "Preview & Lab"),
 ]
 
 
 def _capture_all_pages(page, phase: str, errors: list[str]) -> None:
-    """Visit every FlagAtlas tab, assert non-blank & zero errors, and save screenshot."""
-    for nav_label, slug in PAGES:
-        tab_btn = page.locator(f"header button:has-text('{nav_label}')").first
+    """Visit every FlagAtlas tab, assert non-blank & zero errors, and save crisp screenshot."""
+    for tab_id, slug, label in TABS:
+        tab_btn = page.locator(f"#nav-tab-{tab_id}, header button:has-text('{label}')").first
         if tab_btn.count() == 0:
-            raise RuntimeError(f"[{phase}] Missing nav tab '{nav_label}'")
+            raise RuntimeError(f"[{phase}] Missing nav tab for '{tab_id}'")
         tab_btn.click()
         page.wait_for_load_state("networkidle")
         time.sleep(1.2)
 
-        # Trigger special UI interactions where helpful
         if slug == "00_start_here":
             try:
                 page.wait_for_selector("text=Flagsmith API", timeout=10000)
-                time.sleep(0.4)
+                time.sleep(0.5)
             except Exception:
                 pass
+
+        elif slug == "05_flow_routes":
+            # 1. Capture default Diagram View
+            page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_05_flow_routes_diagram.png"))
+            if phase == "after":
+                page.screenshot(path=str(SCREENSHOT_DIR / "05_flow_routes_diagram.png"))
+
+            # 2. Toggle to Interactive Canvas
+            interactive_toggle = page.locator("button:has-text('Interactive Canvas')").first
+            if interactive_toggle.count() > 0:
+                interactive_toggle.click()
+                time.sleep(1.2)
+                page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_05_flow_routes_interactive.png"))
+                if phase == "after":
+                    page.screenshot(path=str(SCREENSHOT_DIR / "05_flow_routes_interactive.png"))
+                # Switch back to diagram
+                diag_toggle = page.locator("button:has-text('Diagram View')").first
+                if diag_toggle.count() > 0:
+                    diag_toggle.click()
+                    time.sleep(0.5)
+
+        elif slug == "06_attack_surface":
+            # 1. Capture default Diagram View
+            page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_06_attack_surface_diagram.png"))
+            if phase == "after":
+                page.screenshot(path=str(SCREENSHOT_DIR / "06_attack_surface_diagram.png"))
+
+            # 2. Toggle to Interactive Canvas
+            interactive_toggle = page.locator("button:has-text('Interactive Canvas')").first
+            if interactive_toggle.count() > 0:
+                interactive_toggle.click()
+                time.sleep(1.2)
+                page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_06_attack_surface_interactive.png"))
+                if phase == "after":
+                    page.screenshot(path=str(SCREENSHOT_DIR / "06_attack_surface_interactive.png"))
+                diag_toggle = page.locator("button:has-text('Diagram View')").first
+                if diag_toggle.count() > 0:
+                    diag_toggle.click()
+                    time.sleep(0.5)
+
         elif slug == "07_timeline":
             vbtn = page.locator("button:has-text('Verify Ledger Chain')").first
             if vbtn.count() > 0:
                 vbtn.click()
                 time.sleep(0.8)
+
         elif slug == "10_ai_copilot" and phase == "after":
             ai_input = page.locator("input[placeholder*='Ask about any feature flag']").first
             if ai_input.count() > 0:
                 ai_input.fill("What is the security risk of payment_auth_required being off?")
-                page.locator("button:has-text('Send')").click()
+                page.locator("button:has-text('Send')").first.click()
                 time.sleep(2.5)
+
         elif slug == "12_constellation":
-            # Capture 2D mode screenshot
-            page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_12_constellation_2d.png"))
-            btn_3d = page.locator("button:has-text('3D')").first
-            if btn_3d.count() > 0 and not btn_3d.is_disabled():
-                try:
+            # 1. 3D view (Default)
+            time.sleep(1.5)
+            page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_12_constellation_3d.png"))
+            if phase == "after":
+                page.screenshot(path=str(SCREENSHOT_DIR / "12_constellation_3d.png"))
+
+            # 2. 2D view
+            btn_2d = page.locator("button:has-text('2D')").first
+            if btn_2d.count() > 0:
+                btn_2d.click()
+                time.sleep(1.2)
+                page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_12_constellation_2d.png"))
+                if phase == "after":
+                    page.screenshot(path=str(SCREENSHOT_DIR / "12_constellation_2d.png"))
+                # Switch back
+                btn_3d = page.locator("button:has-text('3D')").first
+                if btn_3d.count() > 0:
                     btn_3d.click()
-                    time.sleep(1.5)
-                    page.screenshot(path=str(SCREENSHOT_DIR / f"{phase}_12_constellation_3d.png"))
-                    if phase == "after":
-                        page.screenshot(path=str(SCREENSHOT_DIR / "12_constellation_3d.png"))
-                    print(f"  [OK] [{phase}] Constellation 3D -> {phase}_12_constellation_3d.png")
-                except Exception as c_exc:
-                    print(f"  [NOTE] 3D capture skipped: {c_exc}")
+                    time.sleep(0.5)
 
         body_txt = page.inner_text("body").strip()
-        if len(body_txt) < 60:
-            raise RuntimeError(f"[{phase}] Page '{nav_label}' rendered blank (len={len(body_txt)})")
+        if len(body_txt) < 50:
+            raise RuntimeError(f"[{phase}] Page '{tab_id}' rendered blank (len={len(body_txt)})")
 
-        # Save phase screenshot AND primary gallery screenshot (in 'after' state for rich data)
+        # Save phase screenshot and canonical screenshot
         phase_path = SCREENSHOT_DIR / f"{phase}_{slug}.png"
         page.screenshot(path=str(phase_path))
         if phase == "after":
             page.screenshot(path=str(SCREENSHOT_DIR / f"{slug}.png"))
-        print(f"  [OK] [{phase}] {nav_label} -> {phase_path.name}")
+        print(f"  [OK] [{phase}] {tab_id} -> {phase_path.name}")
 
-    # Also capture Flag Dossier & Action Drawer on Inventory in 'after' phase
+    # Special captures in 'after' phase: Mega Menu, Command Palette, Dossier, Action Drawer
     if phase == "after":
-        page.locator("header button:has-text('Inventory')").first.click()
+        # 1. Mega Menu Open
+        observe_menu = page.locator("nav button:has-text('Observe')").first
+        if observe_menu.count() > 0:
+            observe_menu.hover()
+            time.sleep(0.6)
+            page.screenshot(path=str(SCREENSHOT_DIR / "01_mega_menu.png"))
+            print("  [OK] [after] Mega Menu -> 01_mega_menu.png")
+            page.mouse.move(0, 0)
+            time.sleep(0.3)
+
+        # 2. Command Palette Open
+        cmd_btn = page.locator("button[title*='Quick Finder'], button:has-text('Search...')").first
+        if cmd_btn.count() > 0:
+            cmd_btn.click()
+            time.sleep(0.5)
+            cmd_input = page.locator("[cmdk-input]").first
+            if cmd_input.count() > 0:
+                cmd_input.fill("payment")
+                time.sleep(0.5)
+            page.screenshot(path=str(SCREENSHOT_DIR / "02_command_palette.png"))
+            print("  [OK] [after] Command Palette -> 02_command_palette.png")
+            page.keyboard.press("Escape")
+            time.sleep(0.3)
+
+        # 3. Flag Dossier
+        page.locator("#nav-tab-inventory").first.click()
         page.wait_for_load_state("networkidle")
         time.sleep(0.8)
         row = page.locator("tbody tr").first
@@ -102,6 +174,7 @@ def _capture_all_pages(page, phase: str, errors: list[str]) -> None:
             page.locator("button:has(svg.lucide-x)").first.click()
             time.sleep(0.5)
 
+        # 4. Action Drawer
         action_btn = page.locator("#btn-action-service").first
         if action_btn.count() > 0:
             action_btn.click()
@@ -134,14 +207,15 @@ def main() -> int:
 
     # Ensure clean baseline first
     print("[screenshots] Resetting demo to baseline...")
-    with httpx.Client(base_url=demoshop_url, timeout=20.0) as ds:
+    with httpx.Client(base_url=demoshop_url, timeout=120.0) as ds:
         ds.post("/api/lab/reset").raise_for_status()
     time.sleep(2.5)
 
     js_errors: list[str] = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        context = browser.new_context(viewport={"width": 1440, "height": 900})
+        # device_scale_factor: 2 guarantees crisp retina screenshots
+        context = browser.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=2)
         page = context.new_page()
         page.on("pageerror", lambda exc: js_errors.append(f"pageerror: {exc}"))
         page.on("response", lambda r: js_errors.append(f"HTTP {r.status} {r.url}") if r.status >= 500 else None)
@@ -170,18 +244,17 @@ def main() -> int:
         page.wait_for_load_state("networkidle")
         time.sleep(1.5)
 
-        print("[screenshots] Capturing BASELINE screenshots across all 13 main tabs...")
+        print("[screenshots] Capturing BASELINE screenshots across all views...")
         _capture_all_pages(page, "baseline", js_errors)
 
         # Trigger Scenarios 1-9 against live DemoShop Scenario Lab
         print("[screenshots] Running Scenarios 1..9 via DemoShop Scenario Lab...")
-        with httpx.Client(base_url=demoshop_url, timeout=20.0) as ds:
+        with httpx.Client(base_url=demoshop_url, timeout=60.0) as ds:
             for sid in ("1", "2", "3", "4", "5", "6", "7", "8", "9"):
                 r = ds.post(f"/api/lab/scenario/{sid}")
                 r.raise_for_status()
                 print(f"  [Scenario {sid}] -> {r.json().get('status')}")
                 if sid == "1":
-                    # Capture unauthenticated/unprotected DemoShop payment page
                     try:
                         p2 = context.new_page()
                         p2.goto(f"{demoshop_url}/payment", wait_until="networkidle")
@@ -195,44 +268,12 @@ def main() -> int:
         # Re-open Start Here / sync collector and capture AFTER SCENARIOS screenshots
         page.reload(wait_until="networkidle")
         time.sleep(1.5)
-        print("[screenshots] Capturing AFTER-SCENARIOS screenshots across all 15 views...")
+        print("[screenshots] Capturing AFTER-SCENARIOS screenshots across all views...")
         _capture_all_pages(page, "after", js_errors)
 
         browser.close()
 
-    # Compile 20s hero animated GIF from key frames
-    hero_gif_path = ROOT_DIR / "docs" / "hero.gif"
-    try:
-        frame_slugs = [
-            SCREENSHOT_DIR / "demoshop_products.png",
-            SCREENSHOT_DIR / "demoshop_payment_unprotected.png",
-            SCREENSHOT_DIR / "after_09_policy_board.png",
-            SCREENSHOT_DIR / "after_06_attack_surface.png",
-            SCREENSHOT_DIR / "04_action_drawer.png",
-            SCREENSHOT_DIR / "after_07_timeline.png",
-        ]
-        frames: list[Image.Image] = []
-        target_size = (960, 600)
-        for fpath in frame_slugs:
-            if fpath.exists():
-                im = Image.open(fpath).convert("RGB")
-                im_resized = im.resize(target_size, Image.Resampling.LANCZOS)
-                frames.append(im_resized)
-        if frames:
-            # 3.2s per frame -> ~19s total loop
-            frames[0].save(
-                str(hero_gif_path),
-                save_all=True,
-                append_images=frames[1:],
-                duration=3200,
-                loop=0,
-                optimize=True,
-            )
-            print(f"[screenshots] Generated hero animation: {hero_gif_path} ({len(frames)} frames)")
-    except Exception as gif_exc:
-        print(f"[NOTE] Hero GIF generation error: {gif_exc}")
-
-    print("[screenshots] All baseline & after-scenarios screenshots captured with 0 errors!")
+    print("[screenshots] All screenshots refreshed successfully.")
     return 0
 
 

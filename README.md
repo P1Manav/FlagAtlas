@@ -6,7 +6,8 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![React](https://img.shields.io/badge/React-19_TypeScript-blue.svg)](https://react.dev)
-[![Unit Tests](https://img.shields.io/badge/Unit_Tests-94%2F94_Passed-brightgreen.svg)]()
+[![Unit Tests](https://img.shields.io/badge/Unit_Tests-103%2F103_Passed-brightgreen.svg)]()
+[![UI Tests](https://img.shields.io/badge/UI_Tests-21%2F21_Passed-brightgreen.svg)]()
 [![Live E2E](https://img.shields.io/badge/Live_E2E-256%2F261_Passed-brightgreen.svg)]()
 [![Local AI](https://img.shields.io/badge/AI_Benchmark-15%2F15_Passed_(RTX_3060_Ti)-purple.svg)]()
 
@@ -269,19 +270,19 @@ All views (Start Here + 12 analytical views + Dossier + Action Drawer + Flagsmit
 
 | Feature | Screenshot | Description |
 |---|---|---|
-| **Start Here & Health** | ![Start Here](docs/screenshots/baseline_00_start_here.png) | Beginner overview, guided tour (`driver.js`), glossary drawer, and 8-item live setup health checklist. |
+| **Start Here & Health** | ![Start Here](docs/screenshots/baseline_00_start_here.png) | Cinematic 3D globe landing page with 5 cartographic pillars, live posture ribbon, setup checklist, and architecture diagram. |
 | **Feature Flag Inventory** | ![Inventory](docs/screenshots/after_02_inventory.png) | Real-time 21-flag inventory with risk badges, ownerless warnings, environment status switches, and slide-out Dossier. |
 | **Flag Dossier** | ![Dossier](docs/screenshots/03_flag_dossier.png) | Deep contextual intelligence: code references (`file:line`), what it protects, failure modes, and dependency graph. |
 | **The Action Drawer** | ![Action Drawer](docs/screenshots/04_action_drawer.png) | 4-step hero approval workflow: Preview diff, approve SHA-256 `diff_hash`, apply with drift check, and live verify. |
-| **Flow Routes** | ![Flow Routes](docs/screenshots/after_05_flow_routes.png) | Interactive React Flow canvas showing route health with simulated flag override evaluation. |
-| **Attack Surface Graph** | ![Attack Surface](docs/screenshots/after_06_attack_surface.png) | Multi-tier interactive graph (`@xyflow/react`) tracing Flags → Source Files → Endpoints with path highlighting and live flaw probes. |
+| **Flow Routes (Dual Views)** | ![Flow Routes](docs/screenshots/after_05_flow_routes.png) | Dual views: Client-side Mermaid clustered flowchart (Public/Checkout/Payment/Admin subgraphs) + React Flow with Dagre layout and simulation. |
+| **Attack Surface (Dual Views)** | ![Attack Surface](docs/screenshots/after_06_attack_surface.png) | Dual views: 3-tier Mermaid clustered flowchart + React Flow Dagre layout tracing Flags → Files → Endpoints with live flaw probes. |
 | **Experiment Guard** | ![Experiment Guard](docs/screenshots/after_06b_experiment_guard.png) | Multivariate split verification: audits weight distributions (sum = 100%), critical payment flag splits, sensitive audience traits, and credential leaks. |
 | **Change Timeline & Ledger** | ![Timeline](docs/screenshots/after_07_timeline.png) | Chronological event scrub bar with one-click **Verify Ledger Chain** and Scenario 8 **Verify Tamper Copy**. |
 | **Leak Radar** | ![Leak Radar](docs/screenshots/after_08_leak_radar.png) | Secret credential exposure detection across client and server keys with strictly masked values (`sk_t...***...3322`). |
 | **Policy Violation Board** | ![Policy Board](docs/screenshots/after_09_policy_board.png) | Active rule violations showing live auto-revert badges, loop guards, and Action Service remediation. |
 | **Local AI Copilot** | ![AI Copilot](docs/screenshots/after_10_ai_copilot.png) | Local Ollama / BM25 template assistant with verified clickable `file:line` source citations and read-only safety guardrails. |
 | **Incident Replay & Correlator** | ![Incidents](docs/screenshots/after_11_incidents.png) | Recharts error surge timeline with flag change event markers, play/pause scrubber, and one-click rollback proposal. |
-| **Constellation Map (2D/3D)** | ![Constellation](docs/screenshots/after_12_constellation.png) | Toggleable 2D (`react-force-graph-2d`) and lazy-loaded 3D WebGL (`react-force-graph-3d`) dependency & risk map. |
+| **Constellation Map (3 Views)** | ![Constellation](docs/screenshots/after_12_constellation.png) | 3 views: 3D WebGL space with emissive stars, planetary rings for ownerless flags, text sprite labels, and starfield + 2D glowing canvas + Mermaid clusters. |
 | **Access & Permissions** | ![Access Graph](docs/screenshots/after_13_access_graph.png) | Visualizes real Flagsmith Admin API users, groups, and keys with honest OSS limitation disclosure. |
 | **Targeting & Audiences** | ![Targeting](docs/screenshots/after_14_targeting.png) | Evaluates user segment rules and detects sensitive PII traits in rule conditions and descriptions. |
 | **Lab & Gatekeeper** | ![Lab](docs/screenshots/after_15_lab_gatekeeper.png) | Sandbox misuse simulator, Postman diff viewer, live DemoShop preview iframe, and database migration gatekeeper. |
@@ -424,14 +425,14 @@ We believe in complete engineering transparency regarding the scope and boundari
 FlagAtlas has been verified live against running Flagsmith, DemoShop, and FlagAtlas services on this workstation (Windows 11, Python 3.12, Node 24, NVIDIA GeForce RTX 3060 Ti):
 
 ```bash
-# 1. Backend & DemoShop Unit Tests (94/94 Passed in 20.20s — self-contained on clean DB)
+# 1. Backend & DemoShop Unit Tests (103/103 Passed in 54.09s — self-contained on clean DB)
 .\.venv\Scripts\python.exe -B -m pytest backend/tests demo-shop/tests -v
 
 # 2. Full Live Stack E2E Suite (256 Passed, 5 Skipped, 0 Failed in 10m 39s)
 $env:E2E_REQUIRE_LIVE="1"; $env:E2E_REQUIRE_UI="1"; .\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini e2e -v
 
-# 3. Playwright End-to-End Browser UI Automation Tests (17/17 Passed in 46.04s)
-.\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini -m ui e2e/tests/tier1/ -v
+# 3. Playwright UI & Visual Automation Tests (21/21 Passed in 93.01s)
+.\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini -m ui -v
 
 # 4. Local AI Benchmark Evaluation Harness (15/15 Passed on RTX 3060 Ti Ollama)
 $env:RUN_OLLAMA_EVAL="1"; .\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
@@ -448,7 +449,7 @@ $env:RUN_OLLAMA_EVAL="1"; .\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
 > - **Live Stack E2E (256 passed, 5 skipped)**: Exactly 5 tests skip when querying the Flagsmith Org 2 project (`FlagAtlas Self-Flags`) because the test harness uses Org 1's `FLAGSMITH_MASTER_API_KEY`. Flagsmith's multi-tenant isolation deliberately forbids cross-org Master Key access. Multi-org token handling and self-flag gating are verified directly in `backend/tests/test_self_flags_and_docker.py`.
 > - **Offline E2E (54 passed, 207 skipped)**: When running without live background servers, exactly 54 architectural and contract invariants pass, while the 207 tests that require live Flagsmith HTTP endpoints, DemoShop SDK caches, or browser instances are cleanly skipped.
 
-**Verified Totals: 94/94 Unit & App Tests Passed, 256/261 Live E2E Tests Passed (5 Expected Multi-Org Skips, 0 Failures), 17/17 Playwright UI Tests Passed, 15/15 Local AI Benchmark Evals Passed (Avg 2.6s warm latency on RTX 3060 Ti), 233 Tracked Files Scanned (0 Secrets Found).**
+**Verified Totals: 103/103 Unit & App Tests Passed, 256/261 Live E2E Tests Passed (5 Expected Multi-Org Skips, 0 Failures), 21/21 Playwright UI & Visual Check Tests Passed, 15/15 Local AI Benchmark Evals Passed (Avg 2.6s warm latency on RTX 3060 Ti), 233 Tracked Files Scanned (0 Secrets Found), Initial JS Bundle: 126 kB gzip.**
 
 ---
 

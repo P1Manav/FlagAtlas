@@ -90,14 +90,19 @@ FlagAtlas is architected as a modular, high-performance security platform:
   - Code scanner combining Python's `ast` module for `.py` files with deterministic regex matchers for JS/TS/HTML/Jinja templates.
   - Constant-time bcrypt password hashing with IP rate limiting and `HttpOnly` `SameSite=Lax` cookies.
 - **Frontend (React 19 / TypeScript / Vite / Tailwind CSS)**:
-  - **Start Here** onboarding page (8-item live setup health check, `driver.js` guided tour, glossary drawer, per-page help drawers) plus 14 operational/security views using `@xyflow/react` (Flow Routes & 3-Tier Attack Surface Graph), lazy-loaded `react-force-graph-3d` / `react-force-graph-2d` (2D/3D toggle with WebGL fallback), and Recharts (Incident Replay & Error Timelines).
+  - **Cartographer Visual Identity**: Deep ink canvas (`#06080F`), dark panel (`#0B1020`), brass/amber coordinates (`#E8B04B`), self-hosted fonts (`Fraunces`, `Inter Variable`, `JetBrains Mono Variable`), and 14 self-hosted 3D icons (`frontend/public/3d-icons/`).
+  - **Floating App Shell & Navigation**: Floating glass navbar with 5 mega-menu groups (Observe, Analyze, Defend, Intelligence, Lab) and quick keyboard Command Palette (`cmdk`, Ctrl/Cmd+K).
+  - **Route-Level Code Splitting**: Initial JS bundle slashed from **1.27 MB to 126 kB gzip** via dynamic imports.
+  - **Cinematic Start Here**: 3D rotating cartographic globe (Three.js), 5 pillars bento grid, live posture strip, setup checklist, and embedded architecture diagram.
+  - **Dual Diagram Views**: Flow Routes and Attack Surface provide toggleable Client-Side Mermaid clustered flowcharts (Public/Checkout/Payment/Admin subgraphs) and interactive React Flow canvases with Dagre layered layouts.
+  - **Constellation Map in 3 Modes**: 3D WebGL space with emissive glowing star nodes, planetary rings for ownerless flags, text sprite labels, 800-particle starfield + 2D glowing canvas + Mermaid cluster overview.
   - Reusable **Action Drawer** enabling seamless 4-step approvals across all screens.
   - Global error, loading, and empty state patterns with zero external CDN dependencies.
 - **Demo Target Application (`demo-shop`) & Scenario Lab**:
   - A realistic e-commerce application built with FastAPI and the official `flagsmith` Python SDK (`flagsmith==6.7.0`), featuring remote/local evaluation, Flagsmith Inspector with `"Show me the code"`, 2s live polling + change toasts, identity/segment switcher, remote config, A/B banners, and a dedicated Scenario Lab (`/lab`) to safely trigger and reset 9 rogue-edit scenarios.
 - **Infrastructure & Testing**:
   - One-command native launcher (`scripts/demo_up.ps1` / `scripts/demo_up.sh`) serving Flagsmith Dashboard UI at `:8080` from `.runtime/flagsmith-fe/` without touching read-only `flagsmith/`, plus prepared Docker Compose recipes.
-  - Automated test suite verified against the live running stack: **94/94 unit tests passed** (clean unseeded DB reproducible in 20.20s), **256/261 live E2E tests passed** (5 expected multi-tenant master key skips, 0 failures in 10m 39s), **17/17 Playwright UI browser tests passed**, **15/15 local AI benchmark evals passed** on consumer NVIDIA RTX 3060 Ti GPU (2.6s avg warm latency, 100% genuine AST citations), and **233 files scanned with zero secrets found**.
+  - Automated test suite verified against the live running stack: **103/103 unit tests passed** (clean unseeded DB reproducible in 54.09s), **256/261 live E2E tests passed** (5 expected multi-tenant master key skips, 0 failures in 10m 39s), **21/21 Playwright UI & visual check tests passed**, **15/15 local AI benchmark evals passed** on consumer NVIDIA RTX 3060 Ti GPU (2.6s avg warm latency, 100% genuine AST citations), and **233 files scanned with zero secrets found**. High-res architecture diagram rendered offline at **2996 x 4344 px** with 4 native Mermaid diagram specs in `docs/diagrams/`.
 
 ---
 
