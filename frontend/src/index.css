@@ -26,10 +26,16 @@
   color-scheme: dark;
 }
 
+html {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 body {
   background-color: #06080F;
   color: #EAF0FF;
   min-height: 100vh;
+  max-width: 100%;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

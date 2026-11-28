@@ -396,7 +396,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         return (
                           <button
                             key={item.id}
-                            id={`nav-tab-${item.id}`}
+                            id={`mega-tab-${item.id}`}
                             data-testid={`nav-item-${item.id}`}
                             onClick={() => {
                               onSelectTab(item.id);

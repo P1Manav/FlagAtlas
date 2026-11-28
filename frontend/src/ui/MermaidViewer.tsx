@@ -358,13 +358,14 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
         ) : (
           <div
             ref={svgWrapperRef}
+            data-testid="mermaid-svg-wrapper"
             style={{
               transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
               transformOrigin: "center center",
               transition: isDragging ? "none" : "transform 0.15s ease-out",
             }}
             dangerouslySetInnerHTML={{ __html: svgHtml }}
-            className="w-full flex items-center justify-center [&_svg]:max-w-none [&_svg]:h-auto [&_.node_polygon]:transition-all [&_.node_rect]:transition-all [&_.node_path]:transition-all"
+            className="mermaid-svg-wrapper w-full flex items-center justify-center [&_svg]:max-w-none [&_svg]:h-auto [&_.node_polygon]:transition-all [&_.node_rect]:transition-all [&_.node_path]:transition-all"
           />
         )}
 
