@@ -149,20 +149,21 @@ def get_setup_health(current_user: str = Depends(get_current_user)) -> dict[str,
         "url": demoshop_url,
     })
 
-    # 7. Local AI (Ollama or Template Fallback)
+    # 7. AI Copilot (Groq Cloud API / Template Fallback)
     ai_health = ai_service.check_health()
-    ollama_up = bool(ai_health.get("ollama_reachable"))
+    ai_up = bool(ai_health.get("groq_reachable") or ai_health.get("ollama_reachable"))
+    model_name = ai_health.get("model") or ai_health.get("ollama_model") or "qwen/qwen3.8-27b"
     checks.append({
         "id": "ollama",
-        "label": "Local AI (Ollama / Template Fallback)",
+        "label": "AI Copilot (Groq Cloud API / Template Fallback)",
         "ok": True,  # Template fallback is intentional and healthy
-        "status_text": f"Ollama ({ai_health['ollama_model']})" if ollama_up else "Template Fallback (Ready)",
+        "status_text": f"Groq AI ({model_name})" if ai_up else "Template Fallback (Ready)",
         "detail": (
-            f"Ollama connected at {ai_health['ollama_base_url']}"
-            if ollama_up
-            else f"Ollama offline at {ai_health['ollama_base_url']}; deterministic BM25+template answers active."
+            f"Groq API connected with model {model_name}"
+            if ai_up
+            else "Groq API key not set or offline; deterministic BM25+template answers active."
         ),
-        "fix_hint": "Optional: start Ollama and run `ollama pull llama3.2:3b` for LLM phrasing.",
+        "fix_hint": "Optional: set GROQ_API_KEY in .env for ultra-fast cloud LLM reasoning.",
         "url": None,
     })
 

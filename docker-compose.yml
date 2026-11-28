@@ -92,7 +92,8 @@ services:
       WORKSPACE_ROOT: /workspace
       FLAGSMITH_URL: http://flagsmith:8000
       DEMO_SHOP_URL: http://demo-shop:8200
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-qwen/qwen3.8-27b}
       FLAGATLAS_SANDBOX_ALLOWLIST: '127.0.0.1,localhost,demo-shop'
       PORT: '8100'
     extra_hosts:

@@ -253,10 +253,10 @@ sequenceDiagram
     end
 ```
 
-### 5.  100% Local AI Copilot (Zero Cloud Calls)
-- Built on local Ollama models (e.g., `llama3.2:3b` fitting in ~6 GB VRAM) with in-memory BM25 index and template fallbacks.
+### 5.  Guarded AI Copilot (Groq Cloud API + Template Fallback)
+- Powered by ultra-fast Groq Cloud AI (`qwen/qwen3.8-27b`) with in-memory BM25 retrieval and deterministic AST template fallbacks.
 - Strictly read-only: explains flag risks and proposes remediation diffs, but cannot mutate Flagsmith state.
-- Embeds clickable AST code citations directly in responses (e.g., `demo-shop/app.py:490`).
+- Embeds clickable AST code citations directly in responses (e.g., `demo-shop/app.py:126`).
 
 ### 6.  Masked Leak Radar
 - Proactively scans flag values across client and server environments for exposed API tokens, secrets, or keys.
@@ -398,19 +398,16 @@ docker compose up -d --build
 
 ---
 
-### Option C: Google Cloud Hosting (Cloud Run + Compute Engine)
+### Option C: 1-Click Free Cloud Hosting (Render)
 
-For production/hackathon evaluation on Google Cloud in `asia-south1` (Mumbai) within promotional credit boundaries:
+Deploy FlagAtlas to 100% free hosting with zero credit card required via the included `render.yaml` blueprint:
 
-```bash
-# Automated deployment with gcloud
-./deploy/deploy.sh --project-id YOUR_PROJECT_ID
+1. Push your repository to GitHub (`git push -u origin polish/final-ui-and-deploy`).
+2. In [Render Dashboard](https://dashboard.render.com/), click **New +** -> **Blueprint**.
+3. Select your FlagAtlas repo and input your `GROQ_API_KEY`.
+4. Render automatically provisions the global frontend CDN and FastAPI backend.
 
-# Or natively via Windows PowerShell
-.\deploy\deploy.ps1 -ProjectId YOUR_PROJECT_ID
-```
-
-Features automated Serverless VPC Access, self-hosted Flagsmith on Compute Engine, Ollama with 2-hour idle shutdown, and full teardown (`./deploy/teardown.sh`). See [deploy/README-deploy.md](deploy/README-deploy.md) for full instructions, budget alert setup (INR 3,000 / INR 10,000), and cost breakdown.
+See [deploy/README.md](deploy/README.md) for full free hosting instructions and verification tests.
 
 ---
 
@@ -419,7 +416,7 @@ Features automated Serverless VPC Access, self-hosted Flagsmith on Compute Engin
 - **Authentication**: Constant-time bcrypt password hashing (`FLAGATLAS_ADMIN_PASSWORD_HASH`), IP-based login rate limiting (5 attempts/min), and `HttpOnly` `SameSite=Lax` cookies.
 - **Fail-Closed Secrets**: In production (`FLAGATLAS_ENV=production`), FlagAtlas refuses to start if placeholder or default JWT secrets are detected.
 - **Secret Masking**: All API responses and UI components mask credentials (`sk_test_***`).
-- **No External Network Dependencies**: Operates entirely offline with local AI models (Ollama). Zero telemetry or external API leaks.
+- **Read-Only AI Boundaries**: AI copilot is strictly read-only, answering with file:line code citations and deterministic fallbacks. Zero autonomous write permissions to production Flagsmith.
 
 ---
 
