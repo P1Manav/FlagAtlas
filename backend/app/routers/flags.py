@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -16,7 +17,13 @@ from app.auth import get_current_user
 from app.collector.client import FlagsmithAdminClient
 from app.config import settings
 from app.db.session import get_connection
-from app.scanner.code_scanner import get_code_scan
+from app.policy.engine import load_policy_config
+from app.scanner.code_scanner import (
+    classify_endpoint,
+    get_code_scan,
+    get_scan_roots,
+    load_scanner_config,
+)
 from app.self_flags import (
     CANONICAL_SELF_FLAGS,
     get_self_flag_status,
@@ -295,30 +302,6 @@ def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)
         code_refs=refs,
     )
 
-    # Required dossier sections
-    what_section = desc or f"Controls dynamic functionality of '{name}' across deployed environments."
-    why_section = (
-        f"Critical business feature with risk level '{risk_eval['risk_level']}'. "
-        f"Affects application behavior, access control, and user routing in demo-shop."
-    )
-    where_section = {
-        "files": list({ref["file"] for ref in refs}),
-        "endpoints": [ref["route"] for ref in refs if ref.get("route")],
-        "functions": [ref["function"] for ref in refs],
-    }
-    protections = [
-        "Flagsmith RBAC permission gating",
-        "Action Service diff-bound approval workflow",
-        "Deterministic policy engine compliance monitoring",
-    ]
-    if row.get("is_server_key_only"):
-        protections.append("Server-key only: hidden from client SDK evaluation")
-
-    vulnerabilities = risk_eval.get("risk_reasons", risk_eval.get("reasons", [])) or [
-        "Disabling in production can cause service disruption or degrade security controls.",
-        "Unauthenticated client state manipulation if exposed on client SDK key.",
-    ]
-
     # Collect reverse dependencies, active policy violations, and ledger history
     conn = get_connection()
     depended_on_by: list[str] = []
@@ -370,9 +353,166 @@ def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)
             "line": ref["line"],
             "code_snippet": f"{ref.get('call_type', 'eval')}('{name}') in {ref.get('function', '')}",
             "ast_type": ref.get("call_type", ""),
+            "default_value": ref.get("default_value"),
         }
         for ref in refs
     ]
+
+    scan_roots = get_scan_roots()
+    scan_root_names = [r[0] for r in scan_roots]
+    scan_targets = ", ".join(scan_root_names) if scan_root_names else "scanned codebases"
+
+    has_refs = bool(refs and len(refs) > 0)
+    endpoints_data = scan.get("endpoints", [])
+    policy_cfg = load_policy_config()
+    policy_rules = policy_cfg.get("rules", [])
+
+    if not has_refs:
+        what_it_protects = "No code references found"
+        why_section = f"No code references found in scanned roots ({scan_targets}). Operational impact cannot be confirmed statically."
+        effect_when_off = "No code references found"
+        effect_when_missing_or_deleted = "No code references found"
+        where_section = {"files": [], "endpoints": [], "functions": []}
+    else:
+        unique_routes = sorted(list({ref["route"] for ref in refs if ref.get("route")}))
+        unique_functions = sorted(list({ref["function"] for ref in refs if ref.get("function")}))
+        unique_files = sorted(list({ref["file"] for ref in refs if ref.get("file")}))
+        scanner_cfg = load_scanner_config()
+
+        categories_set = set()
+        for r in refs:
+            rt = r.get("route") or ""
+            fn = r.get("function") or ""
+            cat, _ = classify_endpoint(rt, fn, scanner_cfg)
+            if cat != "general":
+                categories_set.add(cat)
+        categories_str = ", ".join(sorted(categories_set))
+
+        where_section = {
+            "files": unique_files,
+            "endpoints": unique_routes,
+            "functions": unique_functions,
+        }
+
+        # Synthesize evidence-based what_it_protects
+        desc_clean = desc if desc and not desc.startswith("Feature flag controlling") else ""
+        what_parts = []
+        if unique_routes:
+            what_parts.append(f"Guards {len(unique_routes)} endpoint(s) ({', '.join(unique_routes)}) in {scan_targets}")
+        elif unique_functions:
+            what_parts.append(f"Guards execution of function(s) ({', '.join(unique_functions)}) across {len(unique_files)} file(s) in {scan_targets}")
+        else:
+            what_parts.append(f"Referenced across {len(unique_files)} file(s) in {scan_targets}")
+
+        if categories_set:
+            what_parts.append(f"handling {categories_str} operations")
+        if desc_clean:
+            what_parts.append(f"— {desc_clean}")
+        if depended_on_by:
+            what_parts.append(f"(upstream prerequisite for: {', '.join(depended_on_by)})")
+        what_it_protects = " ".join(what_parts)
+
+        why_section = (
+            f"Business feature with risk level '{risk_eval['risk_level']}'. "
+            f"Governs runtime behavior and execution paths across {scan_targets}."
+        )
+
+        # Evidence-based effect_when_off
+        guarded_endpoints = [
+            ep["path"] for ep in endpoints_data
+            if name in ep.get("guards", [])
+        ]
+        off_parts = []
+        if guarded_endpoints:
+            off_parts.append(f"Guarded endpoint(s) disabled or diverted: {', '.join(guarded_endpoints)}.")
+        elif unique_routes:
+            off_parts.append(f"Alters route handler execution in: {', '.join(unique_routes)}.")
+        else:
+            off_parts.append(f"Disables feature branch execution in: {', '.join(unique_files)}.")
+
+        if depended_on_by:
+            off_parts.append(f"Downstream flag(s) depending on this flag will operate in degraded or fallback state: {', '.join(depended_on_by)}.")
+
+        invalid_policy_rules = []
+        for p in policy_rules:
+            if p.get("requires") == name:
+                invalid_policy_rules.append(f"{p.get('id')} ({p.get('flag')} requires {name})")
+            elif p.get("rule_type") == "require_approval_and_enabled" and name in p.get("must_be_enabled_flags", []):
+                invalid_policy_rules.append(f"{p.get('id')} (must remain enabled in production)")
+            elif p.get("rule_type") == "invalid_state" and p.get("prerequisite") == name:
+                invalid_policy_rules.append(f"{p.get('id')} ({p.get('flag')} prerequisite)")
+
+        if invalid_policy_rules:
+            off_parts.append(f"Policy constraints invalidated when disabled: {'; '.join(invalid_policy_rules)}.")
+
+        effect_when_off = " ".join(off_parts)
+
+        # Evidence-based effect_when_missing_or_deleted
+        statically_visible_defaults = [
+            r["default_value"] for r in refs if r.get("default_value") is not None
+        ]
+        if statically_visible_defaults:
+            effect_when_missing_or_deleted = (
+                f"Fallback default passed in SDK call: {statically_visible_defaults[0]!r}. "
+                "When deleted or missing in Flagsmith, SDK evaluates to this fallback value."
+            )
+        else:
+            effect_when_missing_or_deleted = "default not statically visible"
+
+    # Derive protections only from controls that actually exist for this flag
+    active_controls: list[str] = []
+    for p in policy_rules:
+        p_id = p.get("id", "")
+        matches = False
+        if p.get("flag") == name:
+            matches = True
+        elif name in p.get("flags", []):
+            matches = True
+        elif name in p.get("must_be_enabled_flags", []):
+            matches = True
+        elif p.get("ui_flag") == name or p.get("api_guard_flag") == name:
+            matches = True
+        elif any(fnmatch.fnmatch(name, pat) for pat in p.get("flag_patterns", [])):
+            matches = True
+        elif any(t in tags for t in p.get("tags", [])):
+            matches = True
+
+        if matches:
+            active_controls.append(f"Policy rule: {p_id}")
+            if p.get("require_approval"):
+                active_controls.append(f"Action Service approval required (policy: {p_id})")
+
+    if row.get("is_server_key_only"):
+        active_controls.append("Server-key only: hidden from client SDK evaluation")
+    if tags:
+        active_controls.append(f"Governance tags: {', '.join(tags)}")
+    if owners:
+        active_controls.append(f"Assigned owner: {', '.join(owners)}")
+
+    # Deduplicate while preserving order
+    seen_c = set()
+    protections: list[str] = []
+    for c in active_controls:
+        if c not in seen_c:
+            seen_c.add(c)
+            protections.append(c)
+
+    if not protections:
+        protections = ["No FlagAtlas controls currently cover this flag"]
+
+    vulnerabilities = risk_eval.get("risk_reasons", risk_eval.get("reasons", [])) or [
+        "Disabling in production can cause service disruption or degrade security controls.",
+        "Unauthenticated client state manipulation if exposed on client SDK key.",
+    ]
+
+    # Confidence calculation from verifiable evidence signals
+    signal_refs = 0.30 if has_refs else 0.0
+    signal_endpoints = 0.20 if any(r.get("route") for r in refs) else (0.10 if any(r.get("function") for r in refs) else 0.0)
+    signal_deps = 0.15 if (deps or depended_on_by) else 0.0
+    signal_owners = 0.15 if owners else 0.0
+    signal_desc = 0.20 if (desc and len(desc.strip()) > 10 and not desc.startswith("Feature flag controlling")) else (0.05 if desc else 0.0)
+
+    confidence = round(min(1.0, signal_refs + signal_endpoints + signal_deps + signal_owners + signal_desc), 2)
 
     dossier = {
         "id": fid,
@@ -380,16 +520,19 @@ def get_flag_dossier(flag_id: str, current_user: str = Depends(get_current_user)
         "name": name,
         "flag_name": name,
         "importance": risk_eval["risk_level"],
-        "what": what_section,
-        "what_it_protects": what_section,
+        "what": what_it_protects,
+        "what_it_protects": what_it_protects,
         "why": why_section,
-        "effect_of_absence": " ".join(vulnerabilities),
+        "effect_when_off": effect_when_off,
+        "effect_when_missing_or_deleted": effect_when_missing_or_deleted,
+        "effect_of_absence": effect_when_off,
         "where": where_section,
         "protection": protections,
         "protections": protections,
         "vulnerabilities": vulnerabilities,
         "failure_modes": vulnerabilities,
-        "confidence": 0.95,
+        "confidence": confidence,
+        "ai_explanation": None,
         "evidence": refs,
         "code_refs": refs,
         "code_references": code_references,

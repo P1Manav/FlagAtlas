@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useCallback } from 'react'
 import { api } from '../api/client'
 import type { LedgerEntry, LedgerVerifyResult } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
@@ -34,7 +34,7 @@ export const Timeline: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false)
   const [playbackSpeed, setPlaybackSpeed] = useState(1200) // ms
 
-  const loadTimeline = async () => {
+  const loadTimeline = useCallback(async () => {
     setLoading(true)
     try {
       const res = await api.getTimeline({
@@ -49,11 +49,11 @@ export const Timeline: React.FC = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [envFilter])
 
   useEffect(() => {
     loadTimeline()
-  }, [envFilter])
+  }, [loadTimeline])
 
   // Playback timer
   useEffect(() => {

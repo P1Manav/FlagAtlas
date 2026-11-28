@@ -25,6 +25,9 @@ PII_PATTERNS = [
     ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b")),
     ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
     ("phone", re.compile(r"\b(?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]?\d{3}[-. ]?\d{4}\b")),
+    ("aadhaar", re.compile(r"\b\d{4}[ -]\d{4}[ -]\d{4}\b|\b\d{12}\b")),
+    ("pan", re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")),
+    ("in_mobile", re.compile(r"\b(?:\+91[\s-]?)?[6-9]\d{9}\b")),
 ]
 
 
@@ -49,12 +52,17 @@ def mask_secret(value: str) -> str:
 
 
 def sanitize_text(text: str) -> str:
-    """Replace all discovered secrets and PII in text with masked versions."""
+    """Replace all discovered secrets and high-risk PII (Aadhaar, PAN, SSN, mobile) in text with masked versions."""
     res = text
     for _, pattern in SECRET_PATTERNS:
         for match in pattern.finditer(res):
             secret_str = match.group(0)
             res = res.replace(secret_str, mask_secret(secret_str))
+    for cat, pattern in PII_PATTERNS:
+        if cat != "email":
+            for match in pattern.finditer(res):
+                pii_str = match.group(0)
+                res = res.replace(pii_str, mask_secret(pii_str))
     return res
 
 

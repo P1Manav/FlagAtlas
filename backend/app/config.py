@@ -106,6 +106,7 @@ class Settings(BaseSettings):
     flagatlas_db_path: str = str(WORKSPACE_ROOT / ".runtime" / "flagatlas.db")
     flagatlas_poll_interval_seconds: int = 5
     flagatlas_sandbox_allowlist: str = "127.0.0.1,localhost"
+    flagatlas_public_demo: bool = False
 
     flagatlas_cookie_secure: bool | None = None
 
@@ -183,6 +184,22 @@ class Settings(BaseSettings):
                 self.flagatlas_admin_password_hash = bcrypt.hashpw(
                     plain_pwd.encode("utf-8"), bcrypt.gensalt(rounds=rounds)
                 ).decode("utf-8")
+
+        # Flagsmith Webhook Secret validation
+        wh_sec = (self.flagsmith_webhook_secret or "").strip()
+        default_wh_secret = "flagatlas-demo-webhook-hmac-secret-not-for-prod"
+        if not wh_sec or wh_sec == default_wh_secret:
+            if not is_dev:
+                raise ValueError(
+                    "Security Startup Failure: FLAGSMITH_WEBHOOK_SECRET is empty or using the default built-in secret in production. "
+                    "Configure a strong secret in .env or environment variables."
+                )
+            else:
+                import logging
+                logging.getLogger("flagatlas.config").warning(
+                    "[SECURITY WARNING] FLAGSMITH_WEBHOOK_SECRET is empty or using the default built-in secret. "
+                    "This is permitted in development mode only; configure a dedicated secret in production."
+                )
 
         return self
 

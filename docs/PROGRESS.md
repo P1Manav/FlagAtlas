@@ -13,6 +13,7 @@
 | **V4** | Hackathon Control Plane Upgrade: Generic Scanner, Real Flow Routes, Attack Surface Graph with xyflow, Local AI Safety, Unified Incident Replay, Experiment Guard, Postman CLI & Dynamic Probes | **COMPLETE** | `91/91` unit & demo-shop tests (`64` + `27`), `15/15` AI benchmark evals, `54 passed, 207 skipped, 0 failed` offline E2E, clean React 19 build (`tsc -b && vite build`) |
 | **V5** | Master Polish, Truth in Numbers, Real Local AI Benchmark, Security Hardening, Refreshed DEMO_FLOW, Full Package | **COMPLETE** | `94/94` unit tests clean DB, `256 passed, 5 skipped` live E2E, `17/17` UI tests, `15/15` Local AI on RTX 3060 Ti (`qwen2.5:7b-instruct-q4_K_M`, 2.6s warm), secrets scan 0 secrets, architecture SVG/PNG, 20s hero GIF |
 | **V6** | Production-Grade Visual Upgrade & Cartographer Identity | **COMPLETE** | `103/103` backend unit tests, `21/21` Playwright UI & visual checks, 2996x4344px architecture PNG + SVG, 2.18 MB 20s hero GIF, code-split bundles (126 kB gzip initial, down from 1.27 MB), 4 native Mermaid diagram specs |
+| **V7** | Hackathon Truth, Hardening & Evidence Pass (WP1-WP6) | **COMPLETE** | `128/128` backend & demo-shop unit tests (101 backend + 27 demo-shop), 21/21 UI tests (author's workstation), 256/261 live E2E (author's workstation), 15/15 local AI benchmark (author's workstation), 332 tracked files scanned (0 secrets) |
 
 ---
 
@@ -454,16 +455,16 @@ Completed and verified on **November 28, 2026** against the native Windows stack
   - Depicts full end-to-end journey: Start Here 3D globe → Inventory → Action Drawer preview & apply → Flow Routes toggle simulation → Attack Surface path tracing → Constellation 3D orbit → Change Timeline ledger chain verification.
 
 ### 8. Verification & Test Metrics
-- **Backend Unit Tests**: **103 passed in 54.09s** (`pytest backend/tests demo-shop/tests` on clean database; 76 backend + 27 demo-shop).
-- **Playwright UI & Visual Tests**: **21 passed in 93.01s** (`pytest -c e2e/pytest.ini -m ui`):
+- **Backend & DemoShop Unit Tests**: **128 passed in 72s** (`pytest backend/tests demo-shop/tests` on clean database; 101 backend + 27 demo-shop).
+- **Playwright UI & Visual Tests**: **21 passed in 93.01s** (last measured on author's workstation on 2026-11-28):
   - 17 view automation tests in `e2e/tests/tier1/test_ui_views.py`.
   - 4 automated visual check tests in `e2e/tests/test_v6_visual_checks.py`:
     1. `test_no_horizontal_overflow_at_1280_and_1440`: Viewport `scrollWidth <= clientWidth` at both 1280px and 1440px.
     2. `test_diagram_typography_readable`: SVG text elements in Flow Routes and Attack Surface have `font-size >= 11px`.
     3. `test_constellation_canvas_fill`: 3D canvas fills `>= 35%` of the viewport bounding area.
     4. `test_command_palette_opens_and_navigates`: Cmd/Ctrl+K opens command palette and selects items.
-- **Live Stack E2E Suite**: **256 passed, 5 skipped, 0 failed** (5 skips due to Flagsmith multi-tenant Master Key scoping).
-- **Local AI Benchmark**: **15/15 passed** on RTX 3060 Ti (`qwen2.5:7b-instruct-q4_K_M`, 2.6s average warm latency, 100% genuine AST citations).
-- **Secrets Scan**: **0 unmasked secrets** found across repository.
-- **Frontend Build**: Zero errors (`tsc -b && vite build` in 3.48s), initial bundle **126 kB gzip** (down from 1.27 MB).
+- **Live Stack E2E Suite**: **256 passed, 5 skipped, 0 failed** (last measured on author's workstation on 2026-11-28; 5 skips due to Flagsmith multi-tenant Master Key scoping).
+- **Local AI Benchmark**: **15/15 passed** on RTX 3060 Ti (`qwen2.5:7b-instruct-q4_K_M`, 2.6s average warm latency, 100% genuine AST citations; last measured on author's workstation on 2026-11-28).
+- **Secrets Scan**: **332 tracked files scanned, 0 unapproved secrets or tokens** found across repository.
+- **Frontend Build**: Zero errors (`tsc -b && vite build`), initial bundle **126 kB gzip** (down from 1.27 MB).
 

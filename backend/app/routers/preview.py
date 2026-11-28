@@ -87,6 +87,11 @@ def toggle_preview(
     req: TogglePreviewRequest, current_user: str = Depends(get_current_user)
 ) -> dict[str, Any]:
     """Render real before/after demo-shop state by toggling in staging via Action Service with automatic undo."""
+    if settings.flagatlas_public_demo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="public demo is read-only",
+        )
     # Safety restriction: live before/after toggle preview is permitted in staging only
     if req.environment.lower() != "staging":
         raise HTTPException(

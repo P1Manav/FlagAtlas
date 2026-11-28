@@ -124,24 +124,77 @@ export const FlagDossier: React.FC<FlagDossierProps> = ({
               </div>
             </div>
 
-            {/* What it protects vs Effect of Absence */}
+            {/* Confidence & Importance Bar */}
+            <div className="flex items-center justify-between text-xs px-1 text-slate-400">
+              <span className="font-mono">
+                Evidence Confidence:{' '}
+                <strong className="text-cyan-400">{Math.round((dossier.confidence ?? 0.5) * 100)}%</strong>
+              </span>
+              <span className="text-[11px] text-slate-500 font-mono">
+                Formula: share of AST refs, endpoints, topology & metadata
+              </span>
+            </div>
+
+            {/* What it protects */}
+            <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs">
+              <div className="flex items-center space-x-1.5 font-bold text-slate-300 mb-1">
+                <Shield className="w-3.5 h-3.5 text-cyan-400" />
+                <span>What It Protects</span>
+              </div>
+              <p className="text-slate-400 leading-relaxed">{dossier.what_it_protects}</p>
+            </div>
+
+            {/* Effect When Off vs Effect When Missing or Deleted */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs">
-                <div className="flex items-center space-x-1.5 font-bold text-slate-300 mb-1">
-                  <Shield className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>What It Protects</span>
+                <div className="flex items-center space-x-1.5 font-bold text-amber-300 mb-1">
+                  <AlertOctagon className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Effect When Off</span>
                 </div>
-                <p className="text-slate-400 leading-relaxed">{dossier.what_it_protects}</p>
+                <p className="text-slate-400 leading-relaxed">{dossier.effect_when_off || dossier.effect_of_absence}</p>
               </div>
 
               <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 text-xs">
-                <div className="flex items-center space-x-1.5 font-bold text-slate-300 mb-1">
+                <div className="flex items-center space-x-1.5 font-bold text-rose-300 mb-1">
                   <AlertOctagon className="w-3.5 h-3.5 text-rose-400" />
-                  <span>Effect of Absence (Failure Mode)</span>
+                  <span>Effect When Missing or Deleted</span>
                 </div>
-                <p className="text-slate-400 leading-relaxed">{dossier.effect_of_absence}</p>
+                <p className="text-slate-400 leading-relaxed">{dossier.effect_when_missing_or_deleted || 'default not statically visible'}</p>
               </div>
             </div>
+
+            {/* Active Controls & Protections */}
+            <div className="bg-slate-950 p-4 rounded-lg border border-slate-800">
+              <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-300 mb-3">
+                <Shield className="w-4 h-4 text-emerald-400" />
+                <span>Active FlagAtlas Controls</span>
+                <span className="text-[10px] text-slate-500 ml-auto">
+                  {dossier.protections?.length || 0} active
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {dossier.protections?.length ? (
+                  dossier.protections.map((p, idx) => (
+                    <div key={idx} className="flex items-center space-x-2 text-xs text-slate-300 bg-slate-900/60 px-2.5 py-1.5 rounded border border-slate-800 font-mono">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                      <span>{p}</span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-slate-500 italic">No FlagAtlas controls currently cover this flag</p>
+                )}
+              </div>
+            </div>
+
+            {/* AI Explanation if present */}
+            {dossier.ai_explanation && (
+              <div className="p-3 bg-indigo-950/30 rounded-lg border border-indigo-800/50 text-xs">
+                <div className="flex items-center space-x-1.5 font-bold text-indigo-300 mb-1">
+                  <span>AI Explanation (Local Model / Informational Only)</span>
+                </div>
+                <p className="text-slate-300 leading-relaxed">{dossier.ai_explanation}</p>
+              </div>
+            )}
 
             {/* AST Code References (file:line) */}
             <div className="bg-slate-950 p-4 rounded-lg border border-slate-800">

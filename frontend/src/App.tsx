@@ -61,6 +61,7 @@ export function App() {
   const [isGlossaryOpen, setIsGlossaryOpen] = useState(false)
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false)
   const [allFlags, setAllFlags] = useState<FlagItem[]>([])
+  const [isPublicDemo, setIsPublicDemo] = useState(false)
 
   const handleSelectTab = useCallback((tab: TabId) => {
     setActiveTab(tab)
@@ -71,6 +72,14 @@ export function App() {
   }, [])
 
   useEffect(() => {
+    // Check if running in public demo mode
+    fetch('/health')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.public_demo) setIsPublicDemo(true)
+      })
+      .catch(() => {})
+
     api
       .getMe()
       .then((u) => {
@@ -143,6 +152,14 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#06080F] text-[#EAF0FF] flex flex-col font-sans bg-graticule selection:bg-amber-500/30 selection:text-white">
+      {/* Public Demo Read-Only Banner */}
+      {isPublicDemo && (
+        <div className="bg-amber-950/90 border-b border-amber-800/80 text-amber-200 text-xs py-1.5 px-4 text-center font-mono font-medium flex items-center justify-center space-x-2 shadow-inner">
+          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>PUBLIC DEMO MODE - READ ONLY: State mutations, sandbox execution, and toggle actions are disabled. Data is loaded from seeded snapshot.</span>
+        </div>
+      )}
+
       {/* Global Navigation Header */}
       <Navbar
         activeTab={activeTab}

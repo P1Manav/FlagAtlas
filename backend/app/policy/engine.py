@@ -13,7 +13,7 @@ import yaml
 
 from app.actions.service import apply_action, approve_action, preview_action
 from app.analyzers.leak_radar import check_denylist, scan_for_leaks
-from app.config import WORKSPACE_ROOT
+from app.config import WORKSPACE_ROOT, settings
 from app.db.ledger import append_ledger_entry
 from app.db.session import get_connection
 
@@ -147,6 +147,8 @@ def persist_violations(active_violations: list[dict[str, Any]]) -> None:
 
 def evaluate_policies(auto_revert_enabled: bool = True) -> dict[str, Any]:
     """Evaluate all YAML policy rules against current database flag snapshots."""
+    if settings.flagatlas_public_demo:
+        auto_revert_enabled = False
     config = load_policy_config()
     rules = config.get("rules", [])
     violations: list[dict[str, Any]] = []

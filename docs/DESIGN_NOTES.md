@@ -69,3 +69,39 @@ GetLayers and Draftly demonstrate the cinematic power of deep dark-mode palettes
 - Dagre layout engine: MIT License
 - cmdk: MIT License
 - Framer Motion: MIT License
+
+---
+
+## 5. Evidence-Based Flag Dossier & Confidence Formula
+
+The Flag Dossier is synthesized strictly from verifiable codebase AST evidence, policy rules, and ledger history. It makes zero ungrounded assertions:
+
+### 5.1 Evidence-Derived Fields
+- **What It Protects (`what_it_protects`)**: Derived from AST code references (line numbers, enclosing function, associated HTTP route), route classification from `policies/scanner.yaml` (admin, payment, auth), dependency topology, and non-generic description. Scanned targets are derived dynamically from configured scan roots (e.g. `FLAGATLAS_SCAN_ROOTS`), never hardcoded. Flags with zero code references state "No code references found" and make no protection claims.
+- **Protections (`protections`)**: Derived strictly from existing controls: matching policy rule IDs, diff-bound Action Service approval requirements, server-key isolation, assigned owners, and governance tags. Open-source Flagsmith does not bundle proprietary RBAC; hence RBAC is never claimed. If no controls cover the flag, the dossier reports "No FlagAtlas controls currently cover this flag".
+- **Effect When Off (`effect_when_off`)**: Identifies guarded HTTP endpoints and UI components that change when the flag is disabled, downstream dependent flags (`depended_on_by`) that will fail or operate in degraded mode, and policy constraints that would be invalidated.
+- **Effect When Missing or Deleted (`effect_when_missing_or_deleted`)**: Reports the fallback default value passed in the SDK call if statically visible in AST analysis (e.g. 3rd positional or `default=` parameter in `get_feature_value`). When not visible, reports "default not statically visible".
+- **AI Explanation (`ai_explanation`)**: Optional informational summary generated strictly by the local model. The AI explanation never overrides rule-derived or AST-derived fields.
+
+### 5.2 Confidence Score Formula
+Confidence is computed deterministically as the sum of 5 verifiable evidence signals (bounded between 0.0 and 1.0):
+
+$$\text{Confidence} = \min\left(1.0, S_{\text{refs}} + S_{\text{endpoints}} + S_{\text{deps}} + S_{\text{owners}} + S_{\text{desc}}\right)$$
+
+1. **AST Code References ($S_{\text{refs}}$, max 0.30)**:
+   - $0.30$ if one or more AST references are verified in codebase scan.
+   - $0.00$ if zero code references found.
+2. **Endpoint Mapping ($S_{\text{endpoints}}$, max 0.20)**:
+   - $0.20$ if an associated HTTP route endpoint is verified.
+   - $0.10$ if an enclosing function is verified without an HTTP route.
+   - $0.00$ if neither route nor function is mapped.
+3. **Dependency Topology ($S_{\text{deps}}$, max 0.15)**:
+   - $0.15$ if the flag has upstream dependencies or downstream dependents.
+   - $0.00$ if unlinked to any flag dependencies.
+4. **Ownership Attribution ($S_{\text{owners}}$, max 0.15)**:
+   - $0.15$ if team or developer ownership is assigned in metadata.
+   - $0.00$ if ownerless.
+5. **Detailed Description ($S_{\text{desc}}$, max 0.20)**:
+   - $0.20$ if a custom, informative description (> 10 characters) is provided.
+   - $0.05$ if a minimal or generic stub description is present.
+   - $0.00$ if description is missing.

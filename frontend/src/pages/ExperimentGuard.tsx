@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useCallback } from 'react'
 import { api } from '../api/client'
 import type { ExperimentGuardResponse, ExperimentItem, ExperimentFinding } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
@@ -23,7 +23,7 @@ export const ExperimentGuard: React.FC = () => {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
 
-  const loadExperiments = async () => {
+  const loadExperiments = useCallback(async () => {
     setLoading(true)
     try {
       const envParam = selectedEnv === 'all' ? undefined : selectedEnv
@@ -34,11 +34,11 @@ export const ExperimentGuard: React.FC = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedEnv])
 
   useEffect(() => {
     loadExperiments()
-  }, [selectedEnv])
+  }, [loadExperiments])
 
   const handleRemediate = async (finding: ExperimentFinding) => {
     setActionLoading(finding.flag_name)

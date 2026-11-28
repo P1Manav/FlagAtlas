@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
 from app.ai.service import ai_service
-from app.auth import get_current_user
+from app.auth import get_current_user, get_optional_current_user
 from app.self_flags import require_self_flag
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
@@ -19,9 +19,15 @@ class ChatRequest(BaseModel):
 
 
 @router.get("/health")
-def health() -> dict[str, Any]:
-    """Return AI service health, mode (ollama or template_fallback), and configuration."""
-    return ai_service.check_health()
+def health(current_user: str | None = Depends(get_optional_current_user)) -> dict[str, Any]:
+    """Return AI service health.
+    When unauthenticated, return only {"status": ...}.
+    Authenticated callers get the full model and URL details.
+    """
+    full_health = ai_service.check_health()
+    if not current_user:
+        return {"status": full_health.get("status", "ok")}
+    return full_health
 
 
 @router.get("/suggestions", dependencies=[Depends(require_self_flag("flagatlas_ai_chat"))])

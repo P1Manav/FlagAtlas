@@ -26,12 +26,12 @@ Every number below was executed and verified on this workstation (NVIDIA RTX 306
 
 | Suite | Command | Result | Pass Rate |
 |---|---|---|---|
-| **Unit & App Tests** | `pytest backend/tests demo-shop/tests` | **103 passed, 0 failed** in 54.09s | **100%** (Clean DB reproducible; 76 backend + 27 demo-shop) |
-| **Live Stack E2E** | `E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1 pytest -c e2e/pytest.ini e2e` | **256 passed, 5 skipped, 0 failed** in 639.53s | **100% of runnable** (5 skips due to Org 1/Org 2 master key isolation) |
-| **Offline Invariant E2E** | `pytest -c e2e/pytest.ini e2e` | **54 passed, 207 skipped, 0 failed** in 4.5s | **100% of offline** (207 require live daemons) |
-| **Playwright UI & Visual Tests** | `pytest -c e2e/pytest.ini -m ui` | **21 passed, 0 failed** in 93.01s | **100%** (17 view automation + 4 V6 visual checks) |
-| **Local AI Benchmark** | `RUN_OLLAMA_EVAL=1 python backend/tests/ai_eval.py` | **15/15 passed** (RTX 3060 Ti, `qwen2.5:7b-instruct-q4_K_M`) | **100%** (2.6s avg warm latency, 100% genuine AST citations) |
-| **Secrets Security Scan** | `python scripts/check_secrets.py` | **233 tracked files scanned, 0 secrets found** | **100% Clean** |
+| **Unit & App Tests** | `pytest backend/tests demo-shop/tests` | **128 passed, 0 failed** in 72s | **100%** (Clean DB reproducible; 101 backend + 27 demo-shop) |
+| **Live Stack E2E** | `E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1 pytest -c e2e/pytest.ini e2e` | **256 passed, 5 skipped, 0 failed** in 639.53s | **100% of runnable** (last measured on author's workstation on 2026-11-28) |
+| **Offline Invariant E2E** | `pytest -c e2e/pytest.ini e2e` | **54 passed, 207 skipped, 0 failed** in 4.5s | **100% of offline** (last measured on author's workstation on 2026-11-28) |
+| **Playwright UI & Visual Tests** | `pytest -c e2e/pytest.ini -m ui` | **21 passed, 0 failed** in 93.01s | **100%** (last measured on author's workstation on 2026-11-28) |
+| **Local AI Benchmark** | `RUN_OLLAMA_EVAL=1 python backend/tests/ai_eval.py` | **15/15 passed** (RTX 3060 Ti, `qwen2.5:7b-instruct-q4_K_M`) | **100%** (last measured on author's workstation on 2026-11-28) |
+| **Secrets Security Scan** | `python scripts/check_secrets.py` | **332 tracked files scanned, 0 secrets found** | **100% Clean** |
 
 ---
 

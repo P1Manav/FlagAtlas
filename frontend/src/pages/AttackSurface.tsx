@@ -92,7 +92,7 @@ export const AttackSurface: React.FC = () => {
   const [nodes, setNodes, onNodesChange] = useNodesState<any>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<any>([])
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
       const [res, mmd] = await Promise.all([
@@ -106,11 +106,11 @@ export const AttackSurface: React.FC = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [categoryFilter])
 
   useEffect(() => {
     loadData()
-  }, [categoryFilter])
+  }, [loadData])
 
   // Map of vulnerable endpoints
   const vulnEndpointMap = useMemo(() => {
@@ -256,7 +256,7 @@ export const AttackSurface: React.FC = () => {
     const layouted = getDagreAttackLayout(rawNodes, rawEdges)
     setNodes(layouted.nodes)
     setEdges(layouted.edges)
-  }, [data, categoryFilter, selectedNodeId, activeConnectedIds, vulnEndpointMap])
+  }, [data, categoryFilter, selectedNodeId, activeConnectedIds, vulnEndpointMap, setNodes, setEdges])
 
   const handleNodeClick = useCallback((_event: React.MouseEvent, node: any) => {
     setSelectedNodeId(node.id)

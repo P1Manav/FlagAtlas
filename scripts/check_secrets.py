@@ -1,5 +1,7 @@
 """Secrets scanner for FlagAtlas codebase."""
 
+import fnmatch
+import os
 import re
 import subprocess
 import sys
@@ -26,9 +28,50 @@ ALLOWED_SUBSTRINGS = [
 ]
 
 
+def get_files_to_scan() -> list[str]:
+    """Retrieve tracked files via git ls-files, or fall back to filesystem walk respecting .gitignore."""
+    try:
+        res = subprocess.run(["git", "ls-files"], cwd=WORKSPACE_ROOT, capture_output=True, text=True, check=True)
+        files = [f.strip() for f in res.stdout.splitlines() if f.strip()]
+        if files:
+            return files
+    except Exception:
+        pass
+
+    # Fallback when not inside a git repository or git is unavailable
+    ignored_dirs = {
+        ".git", "node_modules", ".venv", "venv", ".runtime", "dist",
+        "__pycache__", ".pytest_cache", "flagsmith", "htmlcov", "models",
+        ".next", ".turbo", "coverage"
+    }
+    ignored_patterns = []
+    gitignore = WORKSPACE_ROOT / ".gitignore"
+    if gitignore.exists():
+        for line in gitignore.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            ignored_patterns.append(line.rstrip("/"))
+
+    scanned_files = []
+    for root, dirs, files_in_dir in os.walk(WORKSPACE_ROOT):
+        dirs[:] = [
+            d for d in dirs
+            if d not in ignored_dirs
+            and not any(fnmatch.fnmatch(d, pat) for pat in ignored_patterns)
+        ]
+        rel_root = Path(root).relative_to(WORKSPACE_ROOT)
+        for fname in files_in_dir:
+            rel_file = rel_root / fname if str(rel_root) != "." else Path(fname)
+            rel_path_str = str(rel_file).replace("\\", "/")
+            if any(fnmatch.fnmatch(fname, pat) or fnmatch.fnmatch(rel_path_str, pat) or fnmatch.fnmatch(f"/{rel_path_str}", pat) for pat in ignored_patterns):
+                continue
+            scanned_files.append(rel_path_str)
+    return scanned_files
+
+
 def run_scan() -> int:
-    res = subprocess.run(["git", "ls-files"], cwd=WORKSPACE_ROOT, capture_output=True, text=True, check=True)
-    files = res.stdout.splitlines()
+    files = get_files_to_scan()
 
     violations = []
     for f in files:

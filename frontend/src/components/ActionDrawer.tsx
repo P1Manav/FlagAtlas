@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { api } from '../api/client'
 import type { ActionPreviewRequest, ActionPreviewResponse } from '../types'
 import { GlassPanel, RiskBadge, MonoLabel, CodeRef } from '../ui'
@@ -51,31 +51,10 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
     message: string
   } | null>(null)
 
-  useEffect(() => {
-    if (initialRequest) {
-      setFlagName(initialRequest.flag_name)
-      setEnvironment(initialRequest.environment)
-      setEnabled(initialRequest.target_state.enabled)
-      setReason(initialRequest.reason || 'Manual change via FlagAtlas control plane')
-      handleGeneratePreview(initialRequest)
-    } else {
-      setPreviewData(null)
-      setApplyResult(null)
-      setStep('preview')
-      setError(null)
-    }
-  }, [initialRequest, isOpen])
-
-  const handleGeneratePreview = async (req?: ActionPreviewRequest) => {
+  const runPreviewRequest = useCallback(async (payload: ActionPreviewRequest) => {
     setLoading(true)
     setError(null)
     try {
-      const payload: ActionPreviewRequest = req || {
-        flag_name: flagName,
-        environment,
-        target_state: { enabled },
-        reason: reason || 'Manual change via FlagAtlas control plane',
-      }
       const res = await api.previewAction(payload)
       setPreviewData(res)
       setStep('preview')
@@ -84,6 +63,31 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
     } finally {
       setLoading(false)
     }
+  }, [])
+
+  useEffect(() => {
+    if (initialRequest) {
+      setFlagName(initialRequest.flag_name)
+      setEnvironment(initialRequest.environment)
+      setEnabled(initialRequest.target_state.enabled)
+      setReason(initialRequest.reason || 'Manual change via FlagAtlas control plane')
+      runPreviewRequest(initialRequest)
+    } else {
+      setPreviewData(null)
+      setApplyResult(null)
+      setStep('preview')
+      setError(null)
+    }
+  }, [initialRequest, isOpen, runPreviewRequest])
+
+  const handleGeneratePreview = async (req?: ActionPreviewRequest) => {
+    const payload: ActionPreviewRequest = req || {
+      flag_name: flagName,
+      environment,
+      target_state: { enabled },
+      reason: reason || 'Manual change via FlagAtlas control plane',
+    }
+    await runPreviewRequest(payload)
   }
 
   const handleApprove = async () => {

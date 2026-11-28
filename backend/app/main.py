@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager, suppress
 from typing import AsyncGenerator
 
@@ -98,14 +99,20 @@ app = FastAPI(
 )
 
 # CORS configuration for local React dashboard
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
+cors_origins_env = os.environ.get("FLAGATLAS_CORS_ORIGINS")
+if cors_origins_env:
+    cors_origins = [o.strip() for o in cors_origins_env.split(",") if o.strip()]
+else:
+    cors_origins = [
         "http://127.0.0.1:5173",
         "http://localhost:5173",
         "http://127.0.0.1:8100",
         "http://localhost:8100",
-    ],
+    ]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -149,8 +156,13 @@ if FRONTEND_DIST.exists() and (FRONTEND_DIST / "assets").exists():
 
 
 @app.get("/health", tags=["system"])
-def health_check() -> dict[str, str]:
-    return {"status": "ok", "app": "FlagAtlas Control Plane", "version": "1.0.0"}
+def health_check() -> dict[str, Any]:
+    return {
+        "status": "ok",
+        "app": "FlagAtlas Control Plane",
+        "version": "1.0.0",
+        "public_demo": bool(settings.flagatlas_public_demo),
+    }
 
 
 @app.get("/", tags=["system"])

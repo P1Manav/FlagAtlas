@@ -68,3 +68,14 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     return str(username)
+
+
+def get_optional_current_user(
+    request: Request,
+    bearer: HTTPAuthorizationCredentials | None = Depends(security_bearer),
+) -> str | None:
+    """Dependency for endpoints with public vs authenticated tier responses."""
+    try:
+        return get_current_user(request, bearer)
+    except HTTPException:
+        return None

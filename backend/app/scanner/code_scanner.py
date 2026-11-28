@@ -269,11 +269,20 @@ def scan_codebase() -> dict[str, Any]:
                     fl = _extract_flag_from_call(subnode, sdk_calls)
                     if fl:
                         fn_name = ""
+                        default_val = None
                         if isinstance(subnode, ast.Call):
                             if isinstance(subnode.func, ast.Name):
                                 fn_name = subnode.func.id
                             elif isinstance(subnode.func, ast.Attribute):
                                 fn_name = subnode.func.attr
+
+                            # Extract default value argument if passed in SDK call
+                            # e.g., get_feature_value(flag, user_id, default="60") or 3rd positional
+                            if len(subnode.args) >= 3 and isinstance(subnode.args[2], ast.Constant):
+                                default_val = str(subnode.args[2].value)
+                            for kw in getattr(subnode, "keywords", []):
+                                if kw.arg == "default" and isinstance(kw.value, ast.Constant):
+                                    default_val = str(kw.value.value)
 
                         associated_route = routes_for_func[0][1] if routes_for_func else None
                         flag_refs.setdefault(fl, []).append(
@@ -283,6 +292,7 @@ def scan_codebase() -> dict[str, Any]:
                                 "function": func_name,
                                 "route": associated_route,
                                 "call_type": fn_name or "sdk_call",
+                                "default_value": default_val,
                             }
                         )
 

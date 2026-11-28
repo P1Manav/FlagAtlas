@@ -15,8 +15,12 @@ export const Targeting: React.FC = () => {
     segments: any[]
     audience_breakdown: any[]
     sensitive_traits: any[]
+    data_source?: string
+    audience_source_label?: string
+    live_identities_count?: number
+    synthetic_identities_count?: number
   } | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
 
   const loadTargeting = async () => {
     setLoading(true)
@@ -31,7 +35,17 @@ export const Targeting: React.FC = () => {
   }
 
   useEffect(() => {
-    loadTargeting()
+    let active = true
+    api.getTargeting()
+      .then((res) => {
+        if (active) setData(res)
+      })
+      .catch((err: any) => {
+        console.error('Failed to load targeting data:', err)
+      })
+    return () => {
+      active = false
+    }
   }, [])
 
   return (
@@ -106,15 +120,29 @@ export const Targeting: React.FC = () => {
 
       {/* Audience Breakdown Grid */}
       <GlassPanel className="p-5 space-y-4">
-        <h2 className="text-xs font-mono font-bold text-slate-300 uppercase tracking-wider flex items-center space-x-1.5">
-          <PieChart className="w-4 h-4 text-cyan-400" />
-          <span>Audience Reach Breakdown (Evaluated from Synthetic Identities)</span>
-        </h2>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/5 pb-3">
+          <h2 className="text-xs font-mono font-bold text-slate-300 uppercase tracking-wider flex items-center space-x-1.5">
+            <PieChart className="w-4 h-4 text-cyan-400" />
+            <span>
+              Audience Reach Breakdown (
+              {data?.audience_source_label || (data?.data_source === 'flagsmith' ? 'live Flagsmith identities' : 'seeded synthetic identities')}
+              )
+            </span>
+          </h2>
+          <div className="flex items-center gap-2 text-[11px] font-mono">
+            <span className="px-2 py-0.5 rounded bg-cyan-950/40 border border-cyan-800 text-cyan-300">
+              Live: {data?.live_identities_count ?? 0}
+            </span>
+            <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">
+              Synthetic: {data?.synthetic_identities_count ?? 0}
+            </span>
+          </div>
+        </div>
 
         <div className="space-y-3">
           {!data?.audience_breakdown || data.audience_breakdown.length === 0 ? (
             <div className="p-3 bg-[#06080F] rounded-xl border border-white/5 text-xs text-slate-500 italic font-mono">
-              No identities available from Flagsmith environment.
+              No identities available from Flagsmith environment. Connect live identities or run seed to evaluate audience reach.
             </div>
           ) : (
             data.audience_breakdown.map((seg, idx) => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useCallback } from 'react'
 import { api } from '../api/client'
 import type {
   Incident,
@@ -39,6 +39,49 @@ interface IncidentsProps {
   onProposeRollback: (flagName: string, env: string, targetEnabled: boolean, reason: string) => void
 }
 
+// Custom Chart Tooltip
+const CustomTooltip = ({ active, payload }: any) => {
+  if (active && payload && payload.length) {
+    const data: IncidentTimelineBucket = payload[0].payload
+    return (
+      <div className="bg-slate-950 border border-slate-700 p-3 rounded-lg shadow-2xl text-xs space-y-1.5 min-w-[200px]">
+        <div className="font-mono text-cyan-400 font-bold border-b border-slate-800 pb-1">
+          Time: {data.time_label} ({new Date(data.timestamp).toLocaleTimeString()})
+        </div>
+        <div className="flex items-center justify-between text-slate-300">
+          <span>Errors:</span>
+          <strong className="text-rose-400 font-mono text-sm">{data.error_count}</strong>
+        </div>
+        {data.flag_changes && data.flag_changes.length > 0 && (
+          <div className="pt-1 border-t border-slate-800">
+            <span className="text-[10px] uppercase font-bold text-cyan-300 block mb-0.5">
+              Flag Changes ({data.flag_changes.length}):
+            </span>
+            {data.flag_changes.map((fc, i) => (
+              <div key={i} className="font-mono text-[11px] text-cyan-200">
+                {fc.flag_name} <span className="text-slate-400">({fc.event_type})</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {data.policy_violations && data.policy_violations.length > 0 && (
+          <div className="pt-1 border-t border-slate-800">
+            <span className="text-[10px] uppercase font-bold text-amber-300 block mb-0.5">
+              Policy Violations ({data.policy_violations.length}):
+            </span>
+            {data.policy_violations.map((pv, i) => (
+              <div key={i} className="font-mono text-[11px] text-amber-200">
+                {pv.rule_name}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    )
+  }
+  return null
+}
+
 export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
   const [activeTab, setActiveTab] = useState<'replay' | 'stream'>('replay')
   const [incidents, setIncidents] = useState<Incident[]>([])
@@ -52,7 +95,7 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
   const [isPlaying, setIsPlaying] = useState(false)
   const [playbackSpeed, setPlaybackSpeed] = useState(1500) // ms per step
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
       const [incRes, timeRes] = await Promise.all([
@@ -69,11 +112,11 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [envFilter, bucketSize])
 
   useEffect(() => {
     loadData()
-  }, [envFilter, bucketSize])
+  }, [loadData])
 
   // Playback timer
   useEffect(() => {
@@ -96,49 +139,6 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
   const events = timeline?.events || []
   const buckets = timeline?.buckets || []
   const currentEvent: IncidentTimelineEvent | undefined = events[currentEventIndex]
-
-  // Custom Chart Tooltip
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      const data: IncidentTimelineBucket = payload[0].payload
-      return (
-        <div className="bg-slate-950 border border-slate-700 p-3 rounded-lg shadow-2xl text-xs space-y-1.5 min-w-[200px]">
-          <div className="font-mono text-cyan-400 font-bold border-b border-slate-800 pb-1">
-            Time: {data.time_label} ({new Date(data.timestamp).toLocaleTimeString()})
-          </div>
-          <div className="flex items-center justify-between text-slate-300">
-            <span>Errors:</span>
-            <strong className="text-rose-400 font-mono text-sm">{data.error_count}</strong>
-          </div>
-          {data.flag_changes && data.flag_changes.length > 0 && (
-            <div className="pt-1 border-t border-slate-800">
-              <span className="text-[10px] uppercase font-bold text-cyan-300 block mb-0.5">
-                Flag Changes ({data.flag_changes.length}):
-              </span>
-              {data.flag_changes.map((fc, i) => (
-                <div key={i} className="font-mono text-[11px] text-cyan-200">
-                  {fc.flag_name} <span className="text-slate-400">({fc.event_type})</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {data.policy_violations && data.policy_violations.length > 0 && (
-            <div className="pt-1 border-t border-slate-800">
-              <span className="text-[10px] uppercase font-bold text-amber-300 block mb-0.5">
-                Policy Violations ({data.policy_violations.length}):
-              </span>
-              {data.policy_violations.map((pv, i) => (
-                <div key={i} className="font-mono text-[11px] text-amber-200">
-                  {pv.rule_name}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )
-    }
-    return null
-  }
 
   return (
     <div className="space-y-6">

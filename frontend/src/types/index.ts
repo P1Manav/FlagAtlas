@@ -31,7 +31,12 @@ export interface FlagDossier {
   flag_name: string
   importance: 'critical' | 'high' | 'medium' | 'low'
   what_it_protects: string
-  effect_of_absence: string
+  effect_when_off: string
+  effect_when_missing_or_deleted: string
+  effect_of_absence?: string
+  confidence: number
+  protections: string[]
+  ai_explanation?: string | null
   owners: string[]
   tags: string[]
   states: Record<string, FlagState>

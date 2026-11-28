@@ -173,7 +173,7 @@ export const FlowRoutes: React.FC = () => {
     return getLayoutedElements(formattedNodes, formattedEdges, 'LR')
   }, [])
 
-  const loadFlow = async () => {
+  const loadFlow = useCallback(async () => {
     setLoading(true)
     try {
       const [flowRes, mmdRes] = await Promise.all([api.getFlowRoutes(), api.getFlowMermaid('production')])
@@ -190,11 +190,11 @@ export const FlowRoutes: React.FC = () => {
     } finally {
       setLoading(false)
     }
-  }
+  }, [formatFlowData, setNodes, setEdges])
 
   useEffect(() => {
     loadFlow()
-  }, [])
+  }, [loadFlow])
 
   const handleSimulateToggle = async (flagName: string) => {
     const currentSim = simulatedOverrides[flagName] ?? true

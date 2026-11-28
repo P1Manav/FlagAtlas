@@ -6,10 +6,10 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://python.org)
 [![React](https://img.shields.io/badge/React-19_TypeScript-blue.svg)](https://react.dev)
-[![Unit Tests](https://img.shields.io/badge/Unit_Tests-108%2F108_Passed-brightgreen.svg)]()
-[![UI Tests](https://img.shields.io/badge/UI_Tests-21%2F21_Passed-brightgreen.svg)]()
-[![Live E2E](https://img.shields.io/badge/Live_E2E-256%2F261_Passed-brightgreen.svg)]()
-[![Local AI](https://img.shields.io/badge/AI_Benchmark-15%2F15_Passed_(RTX_3060_Ti)-purple.svg)]()
+[![Unit Tests](https://img.shields.io/badge/Unit_Tests-128%2F128_Passed-brightgreen.svg)]()
+[![UI Tests](https://img.shields.io/badge/UI_Tests-21%2F21_Passed_(author's_workstation)-brightgreen.svg)]()
+[![Live E2E](https://img.shields.io/badge/Live_E2E-256%2F261_Passed_(author's_workstation)-brightgreen.svg)]()
+[![Local AI](https://img.shields.io/badge/AI_Benchmark-15%2F15_Passed_(author's_workstation)-purple.svg)]()
 
 > Built for the **WeMakeDevs "Toggle Wars" Hackathon (Track 03)**.  
 > Transform your self-hosted **Flagsmith** deployment into a verifiable security, analysis, and visualization control plane featuring real-time attack surface discovery, cryptographic SHA-256 audit ledgers, policy auto-reverts, code tracing, and a local AI copilot.
@@ -355,7 +355,7 @@ Open-source Flagsmith is an outstanding, lightweight self-hosted platform. Howev
 
 ### Option A: Native Scripts (Recommended, One-Command Demo)
 
-Requires Python 3.12+, Node.js (verified with Node v24.14.0), and optional local Ollama (`llama3.2:3b`).
+Requires Python 3.12+, Node.js (verified with Node v24.14.0), and optional local Ollama (`qwen2.5:7b-instruct-q4_K_M` default, or `llama3.2:3b` low-spec fallback).
 
 #### Windows (PowerShell)
 ```powershell
@@ -425,22 +425,22 @@ We believe in complete engineering transparency regarding the scope and boundari
 FlagAtlas has been verified live against running Flagsmith, DemoShop, and FlagAtlas services on this workstation (Windows 11, Python 3.12, Node 24, NVIDIA GeForce RTX 3060 Ti):
 
 ```bash
-# 1. Backend & DemoShop Unit Tests (108/108 Passed in 51.03s — self-contained on clean DB)
+# 1. Backend & DemoShop Unit Tests (128/128 Passed in 72s — self-contained on clean DB)
 .\.venv\Scripts\python.exe -B -m pytest backend/tests demo-shop/tests -v
 
-# 2. Full Live Stack E2E Suite (256 Passed, 5 Skipped, 0 Failed in 10m 39s)
+# 2. Full Live Stack E2E Suite (256 Passed, 5 Skipped, 0 Failed in 10m 39s; last measured on author's workstation on 2026-11-28)
 $env:E2E_REQUIRE_LIVE="1"; $env:E2E_REQUIRE_UI="1"; .\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini e2e -v
 
-# 3. Playwright UI & Visual Automation Tests (21/21 Passed in 93.01s)
+# 3. Playwright UI & Visual Automation Tests (21/21 Passed in 93.01s; last measured on author's workstation on 2026-11-28)
 .\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini -m ui -v
 
-# 4. Local AI Benchmark Evaluation Harness (15/15 Passed on RTX 3060 Ti Ollama)
+# 4. Local AI Benchmark Evaluation Harness (15/15 Passed on RTX 3060 Ti Ollama; last measured on author's workstation on 2026-11-28)
 $env:RUN_OLLAMA_EVAL="1"; .\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
 
-# 5. Offline Invariant E2E Suite (54 Passed, 207 Skipped when live daemons are offline)
+# 5. Offline Invariant E2E Suite (54 Passed, 207 Skipped when live daemons are offline; last measured on author's workstation on 2026-11-28)
 .\.venv\Scripts\python.exe -B -m pytest -c e2e/pytest.ini e2e -v
 
-# 6. Repository Secrets & Credential Scan (233 tracked files scanned, 0 secrets found)
+# 6. Repository Secrets & Credential Scan (332 tracked files scanned, 0 secrets found)
 .\.venv\Scripts\python.exe -B scripts/check_secrets.py
 ```
 
@@ -449,7 +449,7 @@ $env:RUN_OLLAMA_EVAL="1"; .\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
 > - **Live Stack E2E (256 passed, 5 skipped)**: Exactly 5 tests skip when querying the Flagsmith Org 2 project (`FlagAtlas Self-Flags`) because the test harness uses Org 1's `FLAGSMITH_MASTER_API_KEY`. Flagsmith's multi-tenant isolation deliberately forbids cross-org Master Key access. Multi-org token handling and self-flag gating are verified directly in `backend/tests/test_self_flags_and_docker.py`.
 > - **Offline E2E (54 passed, 207 skipped)**: When running without live background servers, exactly 54 architectural and contract invariants pass, while the 207 tests that require live Flagsmith HTTP endpoints, DemoShop SDK caches, or browser instances are cleanly skipped.
 
-**Verified Totals: 103/103 Unit & App Tests Passed, 256/261 Live E2E Tests Passed (5 Expected Multi-Org Skips, 0 Failures), 21/21 Playwright UI & Visual Check Tests Passed, 15/15 Local AI Benchmark Evals Passed (Avg 2.6s warm latency on RTX 3060 Ti), 233 Tracked Files Scanned (0 Secrets Found), Initial JS Bundle: 126 kB gzip.**
+**Verified Totals: 128/128 Unit & App Tests Passed (101 backend + 27 demo-shop), 256/261 Live E2E Tests Passed (5 Expected Multi-Org Skips, 0 Failures; last measured on author's workstation on 2026-11-28), 21/21 Playwright UI & Visual Check Tests Passed (last measured on author's workstation on 2026-11-28), 15/15 Local AI Benchmark Evals Passed (Avg 2.6s warm latency on RTX 3060 Ti; last measured on author's workstation on 2026-11-28), 332 Tracked Files Scanned (0 Secrets Found), Initial JS Bundle: 126 kB gzip.**
 
 ---
 

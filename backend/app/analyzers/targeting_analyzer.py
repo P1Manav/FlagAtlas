@@ -89,6 +89,7 @@ def evaluate_identity_in_segment(identity: dict[str, Any], segment: dict[str, An
 def analyze_segment_targeting(
     segments: list[dict[str, Any]],
     identities: list[dict[str, Any]] | None = None,
+    source: str = "auto",
 ) -> dict[str, Any]:
     """Analyze segments, descriptions, and identity traits for sensitive criteria, computing real audience distributions."""
     sensitive_findings: list[dict[str, Any]] = []
@@ -144,6 +145,9 @@ def analyze_segment_targeting(
     if not id_list:
         return {
             "data_source": "none",
+            "audience_source_label": "no identities available",
+            "live_identities_count": 0,
+            "synthetic_identities_count": 0,
             "identities": [],
             "is_sample_data": False,
             "sample_disclaimer": "No identities available from Flagsmith environment.",
@@ -216,9 +220,16 @@ def analyze_segment_targeting(
             }
         )
 
+    resolved_source = "synthetic" if source == "synthetic" else "flagsmith"
+    source_label = "seeded synthetic identities" if resolved_source == "synthetic" else "live Flagsmith identities"
+
     return {
-        "is_sample_data": True,  # Truly synthetic test identities as documented in seed.py
-        "sample_disclaimer": "Audience breakdown computed dynamically from seeded synthetic identities and segment evaluation.",
+        "data_source": resolved_source,
+        "audience_source_label": source_label,
+        "live_identities_count": len(id_list) if resolved_source == "flagsmith" else 0,
+        "synthetic_identities_count": len(id_list) if resolved_source == "synthetic" else 0,
+        "is_sample_data": resolved_source == "synthetic",
+        "sample_disclaimer": f"Audience breakdown computed dynamically from {source_label} and segment evaluation.",
         "sensitive_segments": sensitive_findings,
         "total_sample_identities": total_identities,
         "audience_breakdown": audience_breakdown,

@@ -15,6 +15,7 @@ from app.actions.service import (
     undo_action,
 )
 from app.auth import get_current_user
+from app.config import settings
 from app.db.session import get_connection
 import time
 from collections import defaultdict
@@ -112,9 +113,18 @@ def _resolve_feature_state_and_env(req: PreviewRequest) -> tuple[int, str, bool,
     return int(fs_id), str(env_key), bool(target_enabled), target_val
 
 
+def _check_public_demo() -> None:
+    if settings.flagatlas_public_demo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="public demo is read-only",
+        )
+
+
 @router.post("/preview")
 def preview(req: PreviewRequest, current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Generate preview diff without mutating Flagsmith."""
+    _check_public_demo()
     _check_rate_limit(current_user)
     fs_id, env_key, enabled, val = _resolve_feature_state_and_env(req)
     return preview_action(
@@ -130,6 +140,7 @@ def preview(req: PreviewRequest, current_user: str = Depends(get_current_user)) 
 @router.post("/approve")
 def approve(req: DiffBoundRequest, current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Bind authenticated approval to the exact diff hash."""
+    _check_public_demo()
     _check_rate_limit(current_user)
     did = req.diff_id or req.token
     if not did:
@@ -144,6 +155,7 @@ def approve(req: DiffBoundRequest, current_user: str = Depends(get_current_user)
 @router.post("/apply")
 def apply(req: DiffBoundRequest, current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Execute pre-checks (drift, migration gatekeeper), mutate Flagsmith, verify, and log to ledger."""
+    _check_public_demo()
     _check_rate_limit(current_user)
     did = req.diff_id or req.token
     if not did:
@@ -158,6 +170,7 @@ def apply(req: DiffBoundRequest, current_user: str = Depends(get_current_user)) 
 @router.post("/undo")
 def undo_body(req: UndoBodyRequest, current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Revert previously applied action (body token/action_id alias)."""
+    _check_public_demo()
     _check_rate_limit(current_user)
     aid = req.action_id or req.token
     if not aid:
@@ -168,6 +181,7 @@ def undo_body(req: UndoBodyRequest, current_user: str = Depends(get_current_user
 @router.post("/undo/{action_id}")
 def undo(action_id: str, current_user: str = Depends(get_current_user)) -> dict[str, Any]:
     """Revert previously applied action back to its prior state in Flagsmith and log to ledger."""
+    _check_public_demo()
     _check_rate_limit(current_user)
     return undo_action(
         action_id=action_id,
