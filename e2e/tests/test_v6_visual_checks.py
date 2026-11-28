@@ -105,3 +105,49 @@ def test_command_palette_and_nav_layout(ui_page: Page, e2e_config):
 
     # Close with Escape
     ui_page.keyboard.press("Escape")
+
+
+@pytest.mark.ui
+def test_navbar_no_element_overflows_container(ui_page: Page, e2e_config):
+    """Assert that across all standard widths and zooms, no navbar element overflows its container."""
+    ensure_logged_in(ui_page, e2e_config)
+
+    widths = (360, 414, 768, 1024, 1280, 1440, 1920, 2560)
+    for width in widths:
+        ui_page.set_viewport_size({"width": width, "height": 900})
+        ui_page.evaluate("() => { document.documentElement.style.zoom = '1.0'; }")
+        ui_page.wait_for_load_state("networkidle")
+
+        res = ui_page.evaluate("""() => {
+            const header = document.querySelector('header');
+            if (!header) return { error: "header not found" };
+            const docWidth = document.documentElement.clientWidth;
+            const scrollWidth = document.documentElement.scrollWidth;
+            
+            // Check pills for vertical wrap
+            const pills = Array.from(header.querySelectorAll('[title*="Flagsmith"], [title*="Ledger"], [title*="Self-Flags"]'));
+            const wrappedPills = pills.filter(p => p.offsetHeight > 34);
+
+            return {
+                overflows: scrollWidth > docWidth + 1,
+                scrollWidth,
+                docWidth,
+                wrappedCount: wrappedPills.length,
+            };
+        }""")
+
+        assert not res.get("overflows"), f"Document overflowed at {width}px ({res.get('scrollWidth')} > {res.get('docWidth')})"
+        assert res.get("wrappedCount", 0) == 0, f"Detected wrapped pills at {width}px"
+
+    # Also test at 1280px with 125% and 150% zoom
+    for zoom in ("1.25", "1.5"):
+        ui_page.set_viewport_size({"width": 1280, "height": 900})
+        ui_page.evaluate(f"() => {{ document.documentElement.style.zoom = '{zoom}'; }}")
+        ui_page.wait_for_load_state("networkidle")
+        res_zoom = ui_page.evaluate("""() => {
+            const docWidth = document.documentElement.clientWidth;
+            const scrollWidth = document.documentElement.scrollWidth;
+            return scrollWidth > docWidth + 2;
+        }""")
+        assert not res_zoom, f"Document overflowed at 1280px with zoom {zoom}"
+
