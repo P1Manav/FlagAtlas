@@ -1,8 +1,9 @@
+# FlagAtlas
+**A Security, Analysis, and Visualization Control Plane for Self-Hosted Flagsmith**
+
 ![FlagAtlas Logo](docs/images/flagatlas-logo-full.png)
 
-# FlagAtlas
 
-**A Security, Analysis, and Visualization Control Plane for Self-Hosted Flagsmith**
 
 [![Track](https://img.shields.io/badge/WeMakeDevs-Toggle_Wars_Track_03-blue.svg)](https://wemakedevs.org)
 [![License](https://img.shields.io/badge/License-Apache_2.0-green.svg)](LICENSE)
