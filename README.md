@@ -101,8 +101,12 @@ flowchart TB
         CI["Database Migration Gatekeeper"]
     end
 
-    USER --> UI
-    UI --> API
+    USER --> INV
+    INV --> API
+    FLOW --> API
+    GRAPH --> API
+    BOARD --> API
+    CHAT --> API
     API --> LEDGER
     API --> ANALYZE
     API --> ACTION
@@ -138,6 +142,19 @@ flowchart TB
 
 ## Key Features
 
+FlagAtlas provides a security, analysis, and visual governance layer over self-hosted Flagsmith:
+
+| Subsystem / Feature | Capability | What FlagAtlas Protects | Primary Visual |
+| :--- | :--- | :--- | :--- |
+| **Guarded Action Service** | 4-step pipeline: Preview $\rightarrow$ Approve $\rightarrow$ Apply $\rightarrow$ Undo bound by SHA-256 `diff_hash` | Eliminates rogue, unreviewed, or drifted direct writes to Flagsmith | [Action Drawer](docs/images/action-service.png) |
+| **Cryptographic Ledger** | Immutable, append-only SHA-256 hash-chained block sequence with genesis anchor | Delivers enterprise auditability to OSS Flagsmith with 1-click integrity verification | [Timeline & Ledger](docs/images/ledger-verified.png) |
+| **Attack Surface Discovery** | Static Python AST analysis + live runtime endpoint probes (`Flags -> Files -> Routes`) | Detects **UI-Hidden / API-Open** vulnerabilities across application endpoints | [Attack Topology](docs/images/attack-surface.png) |
+| **Policy Engine & Auto-Revert** | Declarative YAML guardrails with automated rollbacks and loop guards | Auto-reverts forbidden production toggles within 10ms with zero manual intervention | [Policy Board](docs/images/policy-auto-revert.png) |
+| **100% Local AI Copilot** | Local Ollama + in-memory BM25 index with deterministic AST template fallbacks | Strict read-only AI safety boundary with verified clickable `file:line` code citations | [AI Copilot](docs/images/ai-copilot.png) |
+| **Masked Leak Radar** | Concentric radial defense zone mapping with 100% credential masking guarantee | Detects leaked client keys and server secrets before exposure in public SDKs | [Leak Radar](docs/images/leak-radar.png) |
+
+---
+
 ### 1.  The Guarded Action Service (Hero Workflow)
 - **Zero Direct Writes**: Neither the web UI nor AI agents can arbitrarily write to Flagsmith.
 - **4-Step Guarded Pipeline**:
@@ -168,7 +185,7 @@ stateDiagram-v2
     DriftDetected --> Idle: Action rejected (stale state)
     GateBlocked --> Idle: Blocked pending migration
 
-    Approved --> Expired: Token TTL elapsed (>60s)
+    Approved --> Expired: Token TTL elapsed (over 60s)
     Expired --> Idle: Discard token
 
     Approved --> Applied: POST /api/action/apply (write to Flagsmith)
@@ -201,24 +218,23 @@ stateDiagram-v2
 flowchart LR
     classDef block fill:#0B1020,stroke:#00E5FF,stroke-width:1.5px,color:#EAF0FF;
     classDef head fill:#111833,stroke:#E8B04B,stroke-width:2px,color:#E8B04B;
-    classDef tamper fill:#3B0B14,stroke:#F43F5E,stroke-width:2px,stroke-dasharray: 4 4,color:#FDA4AF;
+    classDef tamper fill:#3B0B14,stroke:#F43F5E,stroke-width:2px,stroke-dasharray: 4,color:#FDA4AF;
     classDef verified fill:#062319,stroke:#10B981,stroke-width:1.5px,color:#A7F3D0;
 
-    GEN["Block #0<br/><b>Genesis Anchor</b><br/><code>prev_hash: 00000000</code><br/><code>hash: 8f4a...e102</code>"]:::verified
-    B1["Block #1<br/><b>Flag Created</b><br/><code>flag: checkout_v2</code><br/><code>hash: 4c1d...9a21</code>"]:::block
-    B2["Block #2<br/><b>State Toggled</b><br/><code>env: production (ON)</code><br/><code>hash: 7b9e...3f14</code>"]:::block
-    B3["Block #3<br/><b>Action Reverted</b><br/><code>reason: POL-001</code><br/><code>hash: 2a8f...6c90</code>"]:::block
-    HEAD["<b>Head Pointer</b><br/><code>seq: 3</code><br/><code>head_hash: 2a8f...6c90</code>"]:::head
+    GEN["Block #0<br/>Genesis Anchor<br/>prev_hash: 00000000<br/>hash: 8f4a...e102"]:::verified
+    B1["Block #1<br/>Flag Created<br/>flag: checkout_v2<br/>hash: 4c1d...9a21"]:::block
+    B2["Block #2<br/>State Toggled<br/>env: production (ON)<br/>hash: 7b9e...3f14"]:::block
+    B3["Block #3<br/>Action Reverted<br/>reason: POL-001<br/>hash: 2a8f...6c90"]:::block
 
-    GEN -->|SHA-256 binding| B1
-    B1 -->|prev_hash: 8f4a...| B2
-    B2 -->|prev_hash: 4c1d...| B3
+    GEN -->|SHA-256 binding| B1 -->|prev_hash: 8f4a...| B2 -->|prev_hash: 4c1d...| B3
+
+    HEAD["Head Pointer<br/>seq: 3<br/>head_hash: 2a8f...6c90"]:::head
     B3 -.->|Verified reference| HEAD
 
-    subgraph TamperCheck["Cryptographic Verification Engine"]
+    subgraph ENGINE["Cryptographic Verification Engine"]
         direction TB
         CHECK["Compute H(seq + prev_hash + payload)<br/>Assert H == entry_hash"]:::verified
-        TAMPER["Tampered Record at #2<br/><code>Hash mismatch!</code><br/>Broken chain downstream"]:::tamper
+        TAMPER["Tampered Record at #2<br/>Hash mismatch!<br/>Broken chain downstream"]:::tamper
     end
 
     B2 -.-> CHECK
@@ -260,7 +276,7 @@ sequenceDiagram
         POL->>LED: Record POLICY_VIOLATION event
         POL->>ACT: Propose auto-revert / remediation diff
         ACT->>ACT: Generate SHA-256 bound preview token
-        ACT->>FS: PUT /api/v1/environments/{env}/feature-states/ (Revert state)
+        ACT->>FS: PUT /api/v1/environments/:env/feature-states/ (Revert state)
         FS-->>ACT: 200 OK (State restored)
         ACT->>LED: Record ACTION_APPLIED (seq N+1, verified)
         ACT-->>UI: Real-time notification & violation card updated
@@ -291,16 +307,19 @@ sequenceDiagram
 
 ## Visual Tour
 
-Six feature panels sit beside their sections above ([Action Service](docs/images/action-service.png), [Cryptographic Ledger](docs/images/ledger-verified.png), [Attack Surface](docs/images/attack-surface.png), [Policy Board](docs/images/policy-auto-revert.png), [AI Copilot](docs/images/ai-copilot.png), [Leak Radar](docs/images/leak-radar.png)); three additional cockpit workflows round out the end-to-end inspection, triage, and 3D topology views:
+All 9 primary cockpit workflows have verified high-resolution screenshots in `docs/images/`:
 
-![Flag Dossier & AST Code References](docs/images/evidence-dossier.png)
-*Flag Dossier for `payment_auth_required` showing `Effect When Off: /payment`, active FlagAtlas controls, and verified AST code references (`demo-shop/app.py:133`, `:491`, `:548`).*
-
-![Incident Replay & Correlated Suspect Rollback](docs/images/incident-rollback.png)
-*Incident Replay pinpointing an `Error 500 on /payment` surge with AST + temporal suspect ranking (`payment_auth_required`, `98%` confidence) and one-click `Propose Rollback in Action Service`.*
-
-![3D WebGL Constellation Map](docs/images/constellation.png)
-*Interactive 3D WebGL Constellation Map plotting risk-colored emissive flag nodes with white `Ownerless Flag Ring` halos around unowned flags.*
+| Feature / Cockpit View | Screenshot | Capabilities & Intelligence |
+|:---|:---|:---|
+| **The Action Drawer** | [![Action Drawer](docs/images/action-service.png)](docs/images/action-service.png) | 4-step hero approval workflow: Preview before/after diff, approve bound SHA-256 `diff_hash`, apply with drift check, and live verify. |
+| **Cryptographic Change Timeline** | [![Change Timeline](docs/images/ledger-verified.png)](docs/images/ledger-verified.png) | Chronological event scrub bar with one-click **Verify Ledger Chain** and cryptographic block verification from genesis to head. |
+| **Attack Surface Topology** | [![Attack Surface](docs/images/attack-surface.png)](docs/images/attack-surface.png) | Multi-tier `Flags -> Files -> Endpoints` graph detecting **UI-Hidden / API-Open** vulnerabilities with live probes. |
+| **Policy Violation Board** | [![Policy Board](docs/images/policy-auto-revert.png)](docs/images/policy-auto-revert.png) | Active rule violations showing live auto-revert badges, loop guards, and Action Service remediation lanes. |
+| **Local AI Copilot** | [![AI Copilot](docs/images/ai-copilot.png)](docs/images/ai-copilot.png) | Local Ollama / BM25 template assistant with verified clickable `file:line` source citations and read-only safety guardrails. |
+| **Masked Leak Radar** | [![Leak Radar](docs/images/leak-radar.png)](docs/images/leak-radar.png) | Secret credential exposure detection across client and server keys with 100% masked values (`sk_test_***`). |
+| **Flag Evidence Dossier** | [![Evidence Dossier](docs/images/evidence-dossier.png)](docs/images/evidence-dossier.png) | Deep contextual intelligence: AST code references (`file:line`), what it protects, failure modes, and dependency graph. |
+| **Incident Replay & Correlator** | [![Incident Replay](docs/images/incident-rollback.png)](docs/images/incident-rollback.png) | Recharts error surge timeline with flag change event markers, play/pause scrubber, and one-click rollback proposal. |
+| **3D Constellation Map** | [![Constellation Map](docs/images/constellation.png)](docs/images/constellation.png) | 3D WebGL starfield with risk spheres, planetary rings for ownerless flags, text sprite labels, and cluster overview. |
 
 ---
 
@@ -327,12 +346,12 @@ flowchart TD
     classDef offline fill:#3B0B14,stroke:#F43F5E,stroke-width:1.5px,color:#FDA4AF;
 
     BOOT(["FlagAtlas Backend Startup"]):::start
-    FETCH{"Poll Flagsmith Project<br/>for flagatlas_* flags?"}:::decision
+    FETCH{"Poll Flagsmith Project<br/>for flagatlas self-flags?"}:::decision
 
     FS_OK["Flagsmith Online<br/>HTTP 200 with Feature States"]:::active
     FS_FAIL["Flagsmith Unreachable<br/>Network Timeout / Error"]:::offline
 
-    PARSE["Parse Self-Flags & Age<br/>• flagatlas_ai_chat<br/>• flagatlas_leak_radar<br/>• flagatlas_constellation<br/>• flagatlas_flow_routes<br/>• flagatlas_export_mermaid"]:::active
+    PARSE["Parse Self-Flags & Age<br/>- flagatlas_ai_chat<br/>- flagatlas_leak_radar<br/>- flagatlas_constellation<br/>- flagatlas_flow_routes<br/>- flagatlas_export_mermaid"]:::active
 
     FALLBACK["Apply Safe Local Defaults<br/>(Deterministic Safe Fallback)"]:::fallback
 

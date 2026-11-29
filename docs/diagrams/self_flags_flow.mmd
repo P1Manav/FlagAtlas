@@ -6,12 +6,12 @@ flowchart TD
     classDef offline fill:#3B0B14,stroke:#F43F5E,stroke-width:1.5px,color:#FDA4AF;
 
     BOOT(["FlagAtlas Backend Startup"]):::start
-    FETCH{"Poll Flagsmith Project<br/>for flagatlas_* flags?"}:::decision
+    FETCH{"Poll Flagsmith Project<br/>for flagatlas self-flags?"}:::decision
 
     FS_OK["Flagsmith Online<br/>HTTP 200 with Feature States"]:::active
     FS_FAIL["Flagsmith Unreachable<br/>Network Timeout / Error"]:::offline
 
-    PARSE["Parse Self-Flags & Age<br/>• flagatlas_ai_chat<br/>• flagatlas_leak_radar<br/>• flagatlas_constellation<br/>• flagatlas_flow_routes<br/>• flagatlas_export_mermaid"]:::active
+    PARSE["Parse Self-Flags & Age<br/>- flagatlas_ai_chat<br/>- flagatlas_leak_radar<br/>- flagatlas_constellation<br/>- flagatlas_flow_routes<br/>- flagatlas_export_mermaid"]:::active
 
     FALLBACK["Apply Safe Local Defaults<br/>(Deterministic Safe Fallback)"]:::fallback
 

@@ -16,7 +16,7 @@ stateDiagram-v2
     DriftDetected --> Idle: Action rejected (stale state)
     GateBlocked --> Idle: Blocked pending migration
 
-    Approved --> Expired: Token TTL elapsed (>60s)
+    Approved --> Expired: Token TTL elapsed (over 60s)
     Expired --> Idle: Discard token
 
     Approved --> Applied: POST /api/action/apply (write to Flagsmith)

@@ -19,7 +19,7 @@ sequenceDiagram
         POL->>LED: Record POLICY_VIOLATION event
         POL->>ACT: Propose auto-revert / remediation diff
         ACT->>ACT: Generate SHA-256 bound preview token
-        ACT->>FS: PUT /api/v1/environments/{env}/feature-states/ (Revert state)
+        ACT->>FS: PUT /api/v1/environments/:env/feature-states/ (Revert state)
         FS-->>ACT: 200 OK (State restored)
         ACT->>LED: Record ACTION_APPLIED (seq N+1, verified)
         ACT-->>UI: Real-time notification & violation card updated

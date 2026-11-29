@@ -1,4 +1,4 @@
-# FlagAtlas E2E Test Infrastructure (`TEST_INFRA.md`)
+# FlagAtlas E2E Test Infrastructure (`docs/TEST_INFRA.md`)
 
 ## 1. Philosophy: Opaque-Box, Requirement-Driven E2E Testing
 

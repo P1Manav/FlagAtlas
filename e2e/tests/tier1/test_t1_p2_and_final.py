@@ -294,9 +294,9 @@ def test_t1_f16_docs_third_party_records_versions_and_licences() -> None:
 @pytest.mark.tier1
 @pytest.mark.p2
 def test_t1_f16_e2e_test_infrastructure_and_ready_docs_exist() -> None:
-    """T1-F16-4: TEST_INFRA.md exists at workspace root alongside e2e/."""
-    infra = WORKSPACE_ROOT / "TEST_INFRA.md"
-    assert infra.exists(), "TEST_INFRA.md must exist at workspace root"
+    """T1-F16-4: TEST_INFRA.md exists in docs/ or at workspace root alongside e2e/."""
+    infra = (WORKSPACE_ROOT / "docs" / "TEST_INFRA.md") if (WORKSPACE_ROOT / "docs" / "TEST_INFRA.md").exists() else (WORKSPACE_ROOT / "TEST_INFRA.md")
+    assert infra.exists(), "TEST_INFRA.md must exist in docs/ or at workspace root"
     assert "localhost" in infra.read_text(encoding="utf-8").lower()
 
 

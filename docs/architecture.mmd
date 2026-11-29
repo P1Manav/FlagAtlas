@@ -37,8 +37,12 @@ flowchart TB
         CI["Migration Gatekeeper"]
     end
 
-    USER --> UI
-    UI --> API
+    USER --> INV
+    INV --> API
+    FLOW --> API
+    GRAPH --> API
+    BOARD --> API
+    CHAT --> API
     API --> LEDGER
     API --> ANALYZE
     API --> ACTION
