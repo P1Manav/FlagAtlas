@@ -325,12 +325,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           aria-label="FlagAtlas Home"
           className="flex items-center gap-2.5 cursor-pointer group shrink-0 min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none py-1"
         >
-          <div className="relative w-9 h-9 rounded-xl bg-[#1F044D] border border-[#CCFFFF]/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(204,255,255,0.15)] group-hover:border-[#CCFFFF] transition-all shrink-0 flex items-center justify-center">
+          <div className="relative w-9 h-9 rounded-xl bg-white/95 border border-[#CCFFFF]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_16px_rgba(204,255,255,0.18)] group-hover:border-[#CCFFFF] transition-all shrink-0 flex items-center justify-center p-0.5 overflow-hidden">
             <img
-              src="/3d-icons/compass.svg"
+              src="/flagatlas-icon.png"
               alt=""
               aria-hidden="true"
-              className="w-5 h-5 object-contain group-hover:rotate-45 transition-transform duration-500 icon-3d-shadow"
+              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
             />
           </div>
           <div className="min-w-0">

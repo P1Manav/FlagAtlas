@@ -1,3 +1,5 @@
+![FlagAtlas Logo](docs/images/flagatlas-logo-full.png)
+
 # FlagAtlas
 
 **A Security, Analysis, and Visualization Control Plane for Self-Hosted Flagsmith**

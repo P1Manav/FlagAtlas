@@ -39,9 +39,9 @@ export const Login: React.FC<LoginProps> = ({ onLoginSuccess }) => {
         <div className="lg:col-span-6 p-8 sm:p-12 bg-gradient-to-br from-[#1F044D] via-[#2E0973] to-[#130031] border-b lg:border-b-0 lg:border-r border-white/8 flex flex-col justify-between space-y-8">
           <div>
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#FFFFFF] via-[#CCFFFF] to-[#80FFFF] p-[1px] shadow-lg shadow-[#CCFFFF]/20">
-                <div className="w-full h-full bg-[#130031] rounded-[11px] flex items-center justify-center">
-                  <img src="/3d-icons/compass.svg" alt="" className="w-6 h-6 object-contain" />
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-[#FFFFFF] via-[#CCFFFF] to-[#80FFFF] p-[1.5px] shadow-lg shadow-[#CCFFFF]/20 shrink-0">
+                <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center p-0.5 overflow-hidden">
+                  <img src="/flagatlas-icon.png" alt="FlagAtlas Shield Logo" className="w-full h-full object-contain" />
                 </div>
               </div>
               <div>

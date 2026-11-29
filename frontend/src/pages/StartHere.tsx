@@ -180,7 +180,7 @@ const HeroGlobeCanvas: React.FC<{ reducedMotion?: boolean }> = ({ reducedMotion 
     >
       {reducedMotion && (
         <div className="w-64 h-64 rounded-full border-2 border-cyan-500/30 flex items-center justify-center bg-cyan-950/20">
-          <img src="/3d-icons/compass.svg" alt="" className="w-24 h-24 object-contain opacity-70" />
+          <img src="/flagatlas-icon.png" alt="FlagAtlas Shield Logo" className="w-28 h-28 object-contain rounded-2xl bg-white/95 p-2 shadow-lg" />
         </div>
       )}
     </div>
