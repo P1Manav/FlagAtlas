@@ -20,7 +20,8 @@
 ![FlagAtlas Hero Demo](docs/hero.gif)
 
 One click disables production payments — FlagAtlas detects the drift, remediates safely via the Guarded Action Service, and proves history with a SHA-256 ledger.  
-**Demo Video:** `https://youtu.be/Xzi-o4LWjOU` 
+**3-min Demo Video:** `https://youtu.be/CsQ6OUR-eHU` 
+**Full Walkthrough Demo Video:** `https://youtu.be/WHTMO2sQkxg` 
 
 ---
 
