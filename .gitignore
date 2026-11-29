@@ -42,5 +42,7 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Video generation workspace (strictly local, never track)
+# Video & generated screenshot workspaces (strictly local, never track)
 /demo_video/
+docs/screenshots/
+docs/video/

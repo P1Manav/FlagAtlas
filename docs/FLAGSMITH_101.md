@@ -37,19 +37,19 @@ Sign in with `FLAGSMITH_ADMIN_EMAIL` and `FLAGSMITH_ADMIN_PASSWORD` from `.env`.
 
 ---
 
-## Real Screenshots of Your Local Flagsmith Dashboard (`http://127.0.0.1:8080`)
+## Navigating Your Local Flagsmith Dashboard (`http://127.0.0.1:8080`)
 
 ### 1. Projects (`DemoShop Org` -> `DemoShop`)
-![Flagsmith Projects](screenshots/flagsmith_01_projects.png)
+Shows the `DemoShop` project and environments (`development`, `staging`, `production`).
 
 ### 2. Features & Environments (`production` switchboard, remote config, tags)
-![Flagsmith Features](screenshots/flagsmith_02_features.png)
+Lists all seeded DemoShop flags with environment toggles, remote configuration values, and policy tags.
 
 ### 3. Segments (Audience rules & overrides)
-![Flagsmith Segments](screenshots/flagsmith_03_segments.png)
+Displays audience segment definitions (`vip_customers`, `beta_testers`, `sensitive_demographic_targeting`) and rule operators.
 
 ### 4. Identities (Seeded synthetic users & traits)
-![Flagsmith Identities](screenshots/flagsmith_04_identities.png)
+Lists seeded synthetic identities and traits evaluated against segment overrides.
 
 ### 5. Environment Settings (Client SDK key, Server keys, Webhooks)
-![Flagsmith Environment Settings](screenshots/flagsmith_05_settings.png)
+Contains the client/server SDK keys and the HMAC webhook configuration pointing to FlagAtlas.

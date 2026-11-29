@@ -303,22 +303,22 @@ def test_t1_f7_ui_flow_routes_and_attack_surface_render_interactive_nodes(ui_pag
 
 
 # ---------------------------------------------------------------------------
-# F8: Live P0 E2E & docs/DEMO_SCRIPT.md (5 tests)
+# F8: Live P0 E2E & Demo Walkthrough Gate (5 tests)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.tier1
 @pytest.mark.p0
 def test_t1_f8_demo_script_markdown_documents_three_minute_story() -> None:
-    """T1-F8-1: docs/DEMO_SCRIPT.md exists and covers key, payment flag, violation, AI, and revert."""
-    script = require_workspace_artifact(
-        WORKSPACE_ROOT / "docs" / "DEMO_SCRIPT.md",
-        description="docs/DEMO_SCRIPT.md",
+    """T1-F8-1: README.md exists and covers key leak, payment flag, policy, revert, and ledger."""
+    readme = require_workspace_artifact(
+        WORKSPACE_ROOT / "README.md",
+        description="README.md",
         priority_tiers=("p0",),
     )
-    text = script.read_text(encoding="utf-8").lower()
+    text = readme.read_text(encoding="utf-8").lower()
     for term in ("leak", "payment", "policy", "revert", "ledger"):
-        assert term in text, f"docs/DEMO_SCRIPT.md missing '{term}'"
+        assert term in text, f"README.md missing '{term}'"
 
 
 @pytest.mark.tier1

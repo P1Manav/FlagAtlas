@@ -38,4 +38,4 @@ Write-Host "  DemoShop Storefront : http://127.0.0.1:8200"
 Write-Host "  Scenario Lab        : http://127.0.0.1:8200/lab"
 Write-Host "  FlagAtlas Dashboard : http://127.0.0.1:5173"
 Write-Host "  FlagAtlas API Docs  : http://127.0.0.1:8100/docs"
-Write-Host "`nNext step: Open http://127.0.0.1:5173, log in using credentials from .env, and follow Start Here -> Run Guided Tour (or docs/DEMO_FLOW.md)." -ForegroundColor Yellow
+Write-Host "`nNext step: Open http://127.0.0.1:5173, log in using credentials from .env, and follow Start Here -> Run Guided Tour." -ForegroundColor Yellow

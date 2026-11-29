@@ -3,7 +3,7 @@
 > **Track 03 Submission: "Toggle Wars" — WeMakeDevs Hackathon (Nov 2026)**
 > **Tagline:** Turning self-hosted Flagsmith into a verifiable security, analysis, and visualization control plane with live attack surface discovery, a cryptographic SHA-256 audit ledger, policy auto-revert, code tracing, and a local AI copilot.
 > **Repository:** `https://github.com/<owner>/FlagAtlas` *(Owner adds before submitting)*
-> **Demo Video:** `https://youtu.be/...` *(Owner adds uploaded video link; rendered MP4s in demo_video/out/)*
+> **Demo Video:** `https://youtu.be/<VIDEO_ID>` *(link added once published)*
 
 ---
 
@@ -157,4 +157,4 @@ docker compose up -d --build
 
 *(Note: Docker Compose configuration features multi-stage builds and healthchecks; native scripts above provide the verified local runtime on this developer workstation).*
 
-Access the FlagAtlas dashboard at `http://127.0.0.1:5173` (or port 80 in Docker) using the `FLAGATLAS_ADMIN_USERNAME` and `FLAGATLAS_ADMIN_PASSWORD` configured in your `.env` file, and open Flagsmith Dashboard at `http://127.0.0.1:8080` (`:8000` in Docker). See [docs/DEMO_FLOW.md](DEMO_FLOW.md) for the complete walkthrough.
+Access the FlagAtlas dashboard at `http://127.0.0.1:5173` (or port 80 in Docker) using the `FLAGATLAS_ADMIN_USERNAME` and `FLAGATLAS_ADMIN_PASSWORD` configured in your `.env` file, and open Flagsmith Dashboard at `http://127.0.0.1:8080` (`:8000` in Docker). See the [README](../README.md) for the complete setup and walkthrough.

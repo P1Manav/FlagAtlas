@@ -13,7 +13,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-SCREENSHOT_DIR = ROOT_DIR / "docs" / "screenshots"
+SCREENSHOT_DIR = ROOT_DIR / "demo_video" / "build" / "screenshots"
 SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
 
 TABS = [

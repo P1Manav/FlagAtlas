@@ -2,7 +2,7 @@
 
 Tests viewports: 360, 414, 768, 1024, 1280, 1440, 1920, 2560
 Tests zoom levels: 67%, 80%, 90%, 100%, 110%, 125%, 150%, 200%
-Saves before/after screenshots to docs/screenshots/navbar_{before|after}/
+Saves before/after screenshots to demo_video/build/navbar_screenshots/navbar_{before|after}/
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-SCREENSHOTS_BASE = ROOT_DIR / "docs" / "screenshots"
+SCREENSHOTS_BASE = ROOT_DIR / "demo_video" / "build" / "navbar_screenshots"
 
 VIEWPORT_WIDTHS = [360, 414, 768, 1024, 1280, 1440, 1920, 2560]
 ZOOM_LEVELS = [0.67, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0]

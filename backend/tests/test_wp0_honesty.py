@@ -155,13 +155,13 @@ def test_setup_docs_requires_auth_and_blocks_traversal(auth_client: TestClient) 
     unauthed_client = TestClient(app)
 
     # 1. Unauthenticated request rejected
-    resp_unauth = unauthed_client.get("/api/setup/docs/DEMO_FLOW.md")
+    resp_unauth = unauthed_client.get("/api/setup/docs/FLAGSMITH_101.md")
     assert resp_unauth.status_code == 401
 
     # 2. Authenticated request for allowlisted doc succeeds
-    resp_auth = auth_client.get("/api/setup/docs/DEMO_FLOW.md")
+    resp_auth = auth_client.get("/api/setup/docs/FLAGSMITH_101.md")
     assert resp_auth.status_code == 200
-    assert "DEMO_FLOW" in resp_auth.text or len(resp_auth.text) > 50
+    assert "Flagsmith" in resp_auth.text or len(resp_auth.text) > 50
 
     # 3. Path traversal rejected with 400
     resp_traversal = auth_client.get("/api/setup/docs/..%2F..%2FREADME.md")

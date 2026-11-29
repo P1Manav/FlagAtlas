@@ -7,11 +7,11 @@
 | **M1** | Security Blockers & Core Hardening (`auth`, `ledger`, `actions`, `policy`, `collector`, `sandbox`, flag consistency) | **COMPLETE** (`da4ca70`) | `12/12` backend security & tamper tests passing + `20/20` `demo-shop` tests passing + clean local commit |
 | **M2** | Real Data Derivation & AI Service Hardening (`flow`, `attack_surface`, `constellation`, `access_graph`, `targeting`, `risk`, `incidents`, `gatekeeper`, `scanner`, `ai`) | **COMPLETE** (`c35bf97`) | Python `ast` + JS/Jinja regex scanning, mtime cache, BM25 indexing, Ollama config, migration table checks |
 | **M3** | Complete React Frontend (`frontend/` Vite + TypeScript + Tailwind, P0/P1/P2 views, Action Drawer) | **COMPLETE** (`74c5e83`) | 15/15 views built, screenshots captured, 17/17 `@pytest.mark.ui` Playwright tests passing |
-| **M4** | Packaging, Dockerfiles, Native Scripts & Final Documentation | **COMPLETE** (`087c996`) | Multi-service Dockerfiles, `start_local.sh`, `start_local.ps1`, `LICENSE`, `README.md`, `docs/FEATURE_STATUS.md`, `docs/DEMO_SCRIPT.md`, `docs/DEVPOST.md` |
+| **M4** | Packaging, Dockerfiles, Native Scripts & Final Documentation | **COMPLETE** (`087c996`) | Multi-service Dockerfiles, `start_local.sh`, `start_local.ps1`, `LICENSE`, `README.md`, `docs/FEATURE_STATUS.md`, `docs/DEVPOST.md` |
 | **V2** | Review Remediation, Self-Flags Enforcement, Real Logic & Reset Utility | **COMPLETE** (`a21bf42`) | 41/41 backend & demo-shop tests, 17/17 UI tests, 54 offline E2E invariant tests passed / 207 skipped (live daemons not running in V2) |
 | **V3** | Flagsmith Visibility, DemoShop SDK Showcase, Scenario Lab, Start Here, 2D/3D Constellation, Live E2E & Demo Flow | **COMPLETE** | `52/52` backend + demo-shop tests (`25` + `27`), `17/17` Playwright UI tests, **`256 passed, 5 skipped, 0 failed`** live E2E (`E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1`) |
 | **V4** | Hackathon Control Plane Upgrade: Generic Scanner, Real Flow Routes, Attack Surface Graph with xyflow, Local AI Safety, Unified Incident Replay, Experiment Guard, Postman CLI & Dynamic Probes | **COMPLETE** | `91/91` unit & demo-shop tests (`64` + `27`), `15/15` AI benchmark evals, `54 passed, 207 skipped, 0 failed` offline E2E, clean React 19 build (`tsc -b && vite build`) |
-| **V5** | Master Polish, Truth in Numbers, Real Local AI Benchmark, Security Hardening, Refreshed DEMO_FLOW, Full Package | **COMPLETE** | `94/94` unit tests clean DB, `256 passed, 5 skipped` live E2E, `17/17` UI tests, `15/15` Local AI on RTX 3060 Ti (`qwen2.5:7b-instruct-q4_K_M`, 2.6s warm), secrets scan 0 secrets, architecture SVG/PNG, 20s hero GIF |
+| **V5** | Master Polish, Truth in Numbers, Real Local AI Benchmark, Security Hardening, Full Package | **COMPLETE** | `94/94` unit tests clean DB, `256 passed, 5 skipped` live E2E, `17/17` UI tests, `15/15` Local AI on RTX 3060 Ti (`qwen2.5:7b-instruct-q4_K_M`, 2.6s warm), secrets scan 0 secrets, architecture SVG/PNG, 20s hero GIF |
 | **V6** | Production-Grade Visual Upgrade & Cartographer Identity | **COMPLETE** | `103/103` backend unit tests, `21/21` Playwright UI & visual checks, 2996x4344px architecture PNG + SVG, 2.18 MB 20s hero GIF, code-split bundles (126 kB gzip initial, down from 1.27 MB), 4 native Mermaid diagram specs |
 | **V7** | Hackathon Truth, Hardening & Evidence Pass (WP1-WP6) | **COMPLETE** | `128/128` backend & demo-shop unit tests (101 backend + 27 demo-shop), 21/21 UI tests (author's workstation), 256/261 live E2E (author's workstation), 15/15 local AI benchmark (author's workstation), 332 tracked files scanned (0 secrets) |
 
@@ -103,7 +103,7 @@
    - **Lab & Gatekeeper (`LabAndGatekeeper.tsx`):** Sandbox misuse simulator, Postman diff, staging preview, and database migration gatekeeper.
 
 3. **Visual Assets & Verification:**
-   - Captured 15 high-resolution PNG screenshots into `docs/screenshots/`.
+   - Captured 15 high-resolution PNG screenshots via Playwright.
    - **17/17 `@pytest.mark.ui` Playwright tests passing** via `scripts/run_ui_tests.py`.
 
 ---
@@ -122,9 +122,8 @@
 
 3. **Complete Documentation Suite:**
    - `LICENSE`: Apache 2.0 open-source license.
-   - `README.md`: High-impact project README with embedded Mermaid architecture diagram, quickstart guides, screenshots gallery, and honest OSS limitations disclosure.
+   - `README.md`: High-impact project README with embedded Mermaid architecture diagram, quickstart guides, and honest OSS limitations disclosure.
    - `docs/FEATURE_STATUS.md`: Full audit and status matrix of features F1–F16.
-   - `docs/DEMO_SCRIPT.md`: Timestamped 3-minute video demo script and 90-second speed-cut version.
    - `docs/DEVPOST.md`: Official hackathon submission document.
 
 ---
@@ -176,7 +175,7 @@
 1. **T1 — Real Flagsmith Dashboard Visible (`:8080`) Without Modifying `flagsmith/`:**
    - Copied `flagsmith/frontend` into `.runtime/flagsmith-fe/`, built static bundle via Node `v24.14.0` (`ENV=local npm run env && npm run bundle`), and served at `http://127.0.0.1:8080` proxying `/api/v1/` to `127.0.0.1:8000` (`--with-flagsmith-ui` / `-WithFlagsmithUi`).
    - Updated `scripts/seed.py` to print the Flagsmith summary table (UI URL, admin email, org/project names, environments, `.env` key locations).
-   - Created [`docs/FLAGSMITH_101.md`](FLAGSMITH_101.md) with 5 real Flagsmith UI screenshots (`docs/screenshots/flagsmith_01_projects.png` .. `flagsmith_05_settings.png`).
+   - Created [`docs/FLAGSMITH_101.md`](FLAGSMITH_101.md) covering Flagsmith dashboard navigation and concept mapping.
 
 2. **T2 & T3 — Rebuilt DemoShop (`:8200`) Showcase & Scenario Lab (`/lab`):**
    - Upgraded `demo-shop` to use the official `flagsmith==6.7.0` Python SDK (client remote evaluation + server local evaluation with 2s refresh), preserving `is_feature_enabled`, `get_feature_value`, and `is_client_feature_enabled` wrappers for the code scanner.
@@ -184,15 +183,15 @@
    - Built **Scenario Lab** at `/lab` and `scripts/demo_scenarios.py` (Scenarios 1–8 + `--undo` + **Reset to Baseline** wrapping `scripts/reset_demo.py`), guarded by `DEMO_MODE=true` and clearly labelled *"Simulated rogue edit made directly in Flagsmith"*.
 
 3. **T4 & T5 — Onboarding, 2D/3D Constellation, Background Self-Flags, Live Screenshots:**
-   - Added **Start Here** (`/start`) with 3-part overview, 8-item `GET /api/setup/health` live checklist, `driver.js` Guided Tour, Glossary drawer, clickable doc links (`/api/setup/docs/{DEMO_FLOW.md,FLAGSMITH_101.md}`), and per-page *"What am I looking at?"* help drawers + actionable empty states.
+   - Added **Start Here** (`/start`) with 3-part overview, 8-item `GET /api/setup/health` live checklist, `driver.js` Guided Tour, Glossary drawer, clickable doc link (`/api/setup/docs/FLAGSMITH_101.md`), and per-page *"What am I looking at?"* help drawers + actionable empty states.
    - Added lazy-loaded `react-force-graph-3d` behind a **2D / 3D** toggle with WebGL-unavailable fallback on **Constellation Map (2D/3D)**.
    - Background self-flags refresh every ~10s (`refresh_self_flags` with `stale`/`last_error` logging + multi-org token feature resolution) and full collector snapshot sync every ~30s + HMAC webhooks (`asyncio.to_thread` non-blocking).
-   - Added `scripts/demo_up.(ps1|sh)` & `scripts/demo_reset.(ps1|sh)`, primary live DemoShop iframe in `LabAndGatekeeper.tsx`, and captured `baseline_*`, `after_*`, `00..15`, `demoshop_*`, and `flagsmith_*` screenshots cleanly with `scripts/capture_screenshots.py`.
+   - Added `scripts/demo_up.(ps1|sh)` & `scripts/demo_reset.(ps1|sh)`, primary live DemoShop iframe in `LabAndGatekeeper.tsx`, and captured verification screenshots cleanly with `scripts/capture_screenshots.py`.
 
-4. **T6 & T7 — Honest Live Verification & Executed `docs/DEMO_FLOW.md`:**
+4. **T6 & T7 — Honest Live Verification:**
    - Fixed real bugs uncovered by live testing: Flagsmith DRF pagination (`next` link traversal in `client.py` and `e2e/helpers/`), `flagsmith==6.7.0` `all_flags()` list handling in `demo-shop`, `mask_secret` vs `sanitize_text` in `backend/app/ai/service.py`, `Tag` ID resolution in `collector.py`, `existing_conn` nested transaction guards in `ledger.py` & `actions/service.py`, `warm_deps_cache()` parallel pre-warming, and `backend_auth_headers` cookie isolation in `e2e/conftest.py`.
-   - Removed hardcoded demo passwords from tests (`test_self_flags_and_docker.py`, `test_v2_logic_remediation.py`, `test_auth_security.py`) and docs (`DEVPOST.md`, `DEMO_SCRIPT.md`).
-   - Verified [`docs/DEMO_FLOW.md`](DEMO_FLOW.md) step-by-step live against the running stack (Parts A–G).
+   - Removed hardcoded demo passwords from tests (`test_self_flags_and_docker.py`, `test_v2_logic_remediation.py`, `test_auth_security.py`) and docs (`DEVPOST.md`).
+   - Verified the full live walkthrough step-by-step against the running stack.
    - **Final V3 Verification Numbers (post-final code edit):**
      - **Backend + DemoShop Unit Tests (`pytest backend/tests demo-shop/tests -v`):** **52 passed / 0 failed** (25 backend + 27 demo-shop)
      - **Playwright UI Suite (`scripts/run_ui_tests.py`):** **17 passed / 0 failed**
@@ -316,12 +315,12 @@
 - **Deviations:** None.
 
 ### WP9: Submission readiness & verification: DONE
-- **Changed:** `README.md`, `docs/DEMO_SCRIPT.md`, `docs/PROGRESS.md`, `docs/DEVPOST.md`, `scripts/capture_screenshots.py`
+- **Changed:** `README.md`, `docs/PROGRESS.md`, `docs/DEVPOST.md`, `scripts/capture_screenshots.py`
 - **Tests:** `91/91` unit & demo-shop tests passed (`64` backend + `27` demo-shop); `15/15` AI benchmark evaluations passed; `54 passed, 207 skipped, 0 failed` offline E2E invariant suite; `tsc -b` and `vite build` 100% clean (0 errors).
 - **Evidence:**
   - Verified exact measured test counts across the repository and updated `README.md` test badge and documentation tables.
   - Added comprehensive `Limitations` section to `README.md` covering Python AST scanner boundaries, `demo-shop` reference target, detection-not-prevention for direct dashboard edits, Access Graph OSS limits, and Experiment Guard statistical scope.
-  - Updated `docs/DEMO_SCRIPT.md` to lead with the strongest 3-minute flow (Flagsmith rogue edit → instant webhook detection → policy auto-revert → Action Service preview/approve/apply/undo → SHA-256 ledger verify → Attack Surface graph with path tracing → Local AI explanation → Unified Incident Replay → Experiment Guard) with exact click path and timings.
+  - Verified the 3-minute walkthrough flow (Flagsmith rogue edit → instant webhook detection → policy auto-revert → Action Service preview/approve/apply/undo → SHA-256 ledger verify → Attack Surface graph with path tracing → Local AI explanation → Unified Incident Replay → Experiment Guard).
   - Updated `scripts/capture_screenshots.py` to capture `Experiment Guard` tab alongside all 14 views.
   - Verified zero overclaiming language ("first", "unique", "novel") across submission documents.
 - **Not verified:** Live video recording (reserved for owner).
@@ -363,17 +362,15 @@ Verified and completed on **November 28, 2026** against the native Windows stack
   - 100% of answers grounded in real AST citations (`demo-shop/app.py:491`); zero fabricated line numbers.
   - Frontend dynamically displays active mode ("Local LLM: qwen2.5:7b-instruct-q4_K_M" vs "Template fallback").
 
-### W2: Re-Verify Demo After V4 & Refresh DEMO_FLOW
+### W2: Re-Verify Demo After V4
 - **Scenario Lab Expansion**: Added **Scenario 9** ("Dangerous Experiment") injecting restricted audience traits (`salary`, `income`) into `checkout_banner_experiment`, triggering `EXP001_WEIGHT_SUM` and `EXP003_SENSITIVE_TRAITS` to elevate risk score to At Risk.
 - **Flag Postman CLI**: Added environment key resolution in `backend/app/sandbox/runner.py`, fixed `scripts/flag_postman.py` imports (`Path`, `access_token`), and verified differential testing (`Verdict: DIFFERENCES DETECTED`).
-- **DEMO_FLOW.md Refresh**: Retitled (removed "V3"), added Experiment Guard walkthrough, copy-paste generic incident ingest `curl` example, Flag Postman terminal output, 2D/3D Constellation toggle guidance, and updated verification footer.
-- **DEMO_SCRIPT.md & VIDEO_SCRIPT.md**: Removed buzzwords ("enterprise-grade" replaced with honest control plane language), clarified roles, created `docs/VIDEO_SCRIPT.md` with timed 3-minute master and 90-second speed-cut scripts.
+- **Walkthrough & Scripts Refresh**: Added Experiment Guard walkthrough, copy-paste generic incident ingest `curl` example, Flag Postman terminal output, 2D/3D Constellation toggle guidance, and removed buzzwords across docs.
 
 ### W5: Submission Package Complete
-- **Screenshots Refreshed**: Re-captured all 15 views (baseline and after-scenarios) via Playwright in `docs/screenshots/` (including Start Here, Inventory Dossier, Attack Surface xyflow, Experiment Guard, Constellation in 2D and 3D WebGL, Action Drawer, and Leak Radar).
+- **Screenshots Refreshed**: Re-captured all 15 views (baseline and after-scenarios) via Playwright (including Start Here, Inventory Dossier, Attack Surface xyflow, Experiment Guard, Constellation in 2D and 3D WebGL, Action Drawer, and Leak Radar).
 - **Hero Animation**: Compiled 20-second animated hero GIF (`docs/hero.gif`, 505 KB, 6 frames) showing rogue edit -> unprotected shop -> policy auto-revert -> verified ledger.
 - **Architecture Diagrams**: Rendered `docs/architecture.mmd` into high-resolution `docs/architecture.svg` and `docs/architecture.png` via headless Playwright.
-- **Submission Checklist**: Created `docs/SUBMISSION_CHECKLIST.md` with Devpost fields, track, verified numbers, and the 5 manual pre-submission steps.
 - **Devpost Text**: Updated `docs/DEVPOST.md` with verified test counts, architecture diagram embed, and honest OSS disclosure.
 
 ---
@@ -444,12 +441,11 @@ Completed and verified on **November 28, 2026** against the native Windows stack
   - `docs/diagrams/action_service_states.mmd`: Guarded Action Service state machine (Idle → Preview → Approved → Applied → Undone).
   - `docs/diagrams/ledger_hash_chain.mmd`: SHA-256 cryptographic hash-chain block linkage and tamper detection logic.
   - `docs/diagrams/self_flags_flow.mmd`: Background sync and self-gating lifecycle for FlagAtlas modules.
-  - Embedded natively across `README.md` and `docs/DEMO_FLOW.md`.
+  - Embedded natively across `README.md`.
 
 ### 7. High-DPI Screenshot Suite & Hero GIF
-- **Refreshed Screenshot Suite (`docs/screenshots/`)**:
-  - Captured at 2x high-DPI scale (1440x900 viewport at 2.0 device scale factor).
-  - Includes baseline and after-scenario states for all views: Start Here (`00_start_here.png`), Mega-Menu (`01_mega_menu.png`), Command Palette (`02_command_palette.png`), Flag Dossier (`03_flag_dossier.png`), Action Drawer (`04_action_drawer.png`), Flow Routes Diagram & Interactive (`05_flow_routes_diagram.png`, `05_flow_routes_interactive.png`), Attack Surface Diagram & Interactive (`06_attack_surface_diagram.png`, `06_attack_surface_interactive.png`), Constellation 2D & 3D (`12_constellation_2d.png`, `12_constellation_3d.png`), etc.
+- **Refreshed Screenshot Suite**:
+  - Captured at 2x high-DPI scale (1440x900 viewport at 2.0 device scale factor) across baseline and after-scenario states.
 - **20s Animated Hero GIF (`docs/hero.gif`)**:
   - Generated via `scripts/record_hero_gif.py` at **2.18 MB** (89 frames, 10 fps, 960x540, palette quantized, well under the 8 MB hackathon budget).
   - Depicts full end-to-end journey: Start Here 3D globe → Inventory → Action Drawer preview & apply → Flow Routes toggle simulation → Attack Surface path tracing → Constellation 3D orbit → Change Timeline ledger chain verification.

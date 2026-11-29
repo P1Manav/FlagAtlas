@@ -16,6 +16,9 @@
 
 ![FlagAtlas Hero Demo](docs/hero.gif)
 
+One click disables production payments — FlagAtlas detects the drift, remediates safely via the Guarded Action Service, and proves history with a SHA-256 ledger.  
+**Demo Video:** `https://youtu.be/<VIDEO_ID>` *(link added once published)*
+
 ---
 
 ## Table of Contents
@@ -23,14 +26,14 @@
 - [Overview](#overview)
 - [System Architecture](#system-architecture)
 - [Key Features](#key-features)
-- [Visual Tour & Screenshots](#visual-tour--screenshots)
+- [Visual Tour](#visual-tour)
 - [Deep Flagsmith Integration](#deep-flagsmith-integration)
 - [Honest Disclosure: Working with OSS Flagsmith](#honest-disclosure-working-with-oss-flagsmith)
 - [Quickstart Guide](#quickstart-guide)
   - [Option A: Native Scripts (Recommended)](#option-a-native-scripts-recommended)
   - [Option B: Docker Compose](#option-b-docker-compose)
 - [Security Model](#security-model)
-- [Hosting & Public Demo Mode](#hosting--public-demo-mode)
+- [Public Demo Mode](#public-demo-mode)
 - [Limitations](#-limitations)
 - [Verification & Test Results](#-verification--test-results)
 - [Project Documentation](#-project-documentation)
@@ -140,6 +143,9 @@ flowchart TB
   3. **Apply with Drift Check**: Before writing to Flagsmith, checks for external state drift (returns HTTP 409 Conflict if modified externally), applies the PATCH, and verifies live state.
   4. **Safe Undo**: Every applied action can be reversed with a single click, complete with drift protection and reverse ledger entries.
 
+![Guarded Action Service Apply & Verify](docs/images/action-service.png)
+*Guarded Action Service drawer on `payment_auth_required` showing the bound SHA-256 `diff_hash`, Database Migration Gatekeeper `PASS`, Ledger Sequence `#61`, and `Undo This Change (Safe Drift Check)`.*
+
 ```mermaid
 stateDiagram-v2
     [*] --> Idle: Service Initialized
@@ -185,6 +191,9 @@ stateDiagram-v2
 - Binds all columns (`version, seq, prev_hash, timestamp, event_type, actor, flag_name, environment, details`) into the block digest.
 - Features a **Verify Ledger Chain** button in the UI that validates mathematical integrity from genesis to head in milliseconds.
 
+![Cryptographic Change Timeline Verified Intact](docs/images/ledger-verified.png)
+*Cryptographic Change Timeline displaying the green `Cryptographic Chain Verified Intact` banner (`Verified 61 sequential blocks`), interactive playback scrubber, and `ACTION_APPLIED` ledger rows.*
+
 ```mermaid
 flowchart LR
     classDef block fill:#0B1020,stroke:#00E5FF,stroke-width:1.5px,color:#EAF0FF;
@@ -217,6 +226,9 @@ flowchart LR
 - Python `ast` parsing combined with regex matchers for JavaScript/TypeScript/HTML/Jinja files maps feature flags to exact routes, functions, and `file:line` references.
 - **Interactive Flow Routes**: Canvas powered by `@xyflow/react` displays routes as `active`, `blocked`, `unreachable`, or `vulnerable`. Interactive simulation lets operators preview route changes before toggling flags.
 - **Attack Surface Graph**: Detects **UI-Hidden / API-Open** flaws (where a UI component is hidden when a flag is disabled, but the underlying REST endpoint remains accessible and unprotected). Validated via live sandbox misuse probes.
+
+![Attack Surface Topology & Live UI-Hidden / API-Open Probe](docs/images/attack-surface.png)
+*Interactive 3-tier Attack Surface graph (`Flags -> Files -> Endpoints`) flagging `Route /admin/stats responds with HTTP 200 while UI flag admin_panel_ui is disabled!` (`UI-HIDDEN / API-OPEN`).*
 
 ### 4.  Policy Engine with Live Auto-Revert & Loop Guard
 - Declarative YAML policies enforce organizational guardrails (e.g. `forbid_enabled_in_env`, generic `invalid_state` rules like "B requires A", and approval requirements for payments).
@@ -254,41 +266,38 @@ sequenceDiagram
     end
 ```
 
+![Policy Violation Board](docs/images/policy-auto-revert.png)
+*Policy Violation Board surfacing live breaches (`debug_mode` via `no_debug_in_production` and `legacy_checkout_bypass`) alongside `Auto-Reverted` and `Loop-Guarded` lanes and declarative YAML rules.*
+
 ### 5.  100% Local AI Copilot (Zero Cloud Calls)
 - Built on local Ollama models (`qwen2.5:7b-instruct-q4_K_M` default for GPU workstations, or `llama3.2:3b` for lightweight CPU laptops) with in-memory BM25 index and deterministic AST template fallbacks.
 - Strictly read-only: explains flag risks and proposes remediation diffs, but cannot mutate Flagsmith state.
 - Embeds clickable AST code citations directly in responses (e.g., `demo-shop/app.py:126`).
 
+![Local AI Copilot with AST Code Citations](docs/images/ai-copilot.png)
+*AI Copilot answering with strict read-only guardrails, deterministic template fallback when Ollama is offline, and verified AST code chips (`demo-shop/app.py:133`, `:491`, `:548`).*
+
 ### 6.  Masked Leak Radar
-- Proactively scans flag values across client and server environments for exposed API tokens, secrets, or keys.
-- **Strict Masking Guarantee**: All secrets are systematically masked (`sk_test_***`) across all API responses, logs, and UI displays.
+- Proactively scans flag values across client and server environments for exposed API tokens, secrets, PII (including Verhoeff-validated Aadhaar candidates in `leak_radar.py`), or sensitive internal codenames.
+- **Strict Masking Guarantee**: All secrets and sensitive values are systematically masked (`sk_test_***` / `fake...***...alid`) across collector ingestion, API responses, and UI displays.
+
+![Leak Radar & Live Radial Exposure Map](docs/images/leak-radar.png)
+*Leak Radar radial exposure map highlighting 6 high-severity client SDK leaks with `100% Masked / Zero raw credentials in DOM` (showing masked `support_escalation_contact` `fake...***...alid`).*
 
 ---
 
-## Visual Tour & Screenshots
+## Visual Tour
 
-All views (Start Here + 12 analytical views + Dossier + Action Drawer + Flagsmith UI + DemoShop showcase/Lab) have verified Playwright screenshots in `docs/screenshots/`:
+Six feature panels sit beside their sections above ([Action Service](docs/images/action-service.png), [Cryptographic Ledger](docs/images/ledger-verified.png), [Attack Surface](docs/images/attack-surface.png), [Policy Board](docs/images/policy-auto-revert.png), [AI Copilot](docs/images/ai-copilot.png), [Leak Radar](docs/images/leak-radar.png)); three additional cockpit workflows round out the end-to-end inspection, triage, and 3D topology views:
 
-| Feature | Screenshot | Description |
-|---|---|---|
-| **Start Here & Health** | ![Start Here](docs/screenshots/baseline_00_start_here.png) | Cinematic 3D globe landing page with 5 cartographic pillars, live posture ribbon, setup checklist, and architecture diagram. |
-| **Feature Flag Inventory** | ![Inventory](docs/screenshots/after_02_inventory.png) | Real-time 21-flag inventory with risk badges, ownerless warnings, environment status switches, and slide-out Dossier. |
-| **Flag Dossier** | ![Dossier](docs/screenshots/03_flag_dossier.png) | Deep contextual intelligence: code references (`file:line`), what it protects, failure modes, and dependency graph. |
-| **The Action Drawer** | ![Action Drawer](docs/screenshots/04_action_drawer.png) | 4-step hero approval workflow: Preview diff, approve SHA-256 `diff_hash`, apply with drift check, and live verify. |
-| **Flow Routes (Dual Views)** | ![Flow Routes](docs/screenshots/after_05_flow_routes.png) | Dual views: Client-side Mermaid clustered flowchart (Public/Checkout/Payment/Admin subgraphs) + React Flow with Dagre layout and simulation. |
-| **Attack Surface (Dual Views)** | ![Attack Surface](docs/screenshots/after_06_attack_surface.png) | Dual views: 3-tier Mermaid clustered flowchart + React Flow Dagre layout tracing Flags → Files → Endpoints with live flaw probes. |
-| **Experiment Guard** | ![Experiment Guard](docs/screenshots/after_06b_experiment_guard.png) | Multivariate split verification: audits weight distributions (sum = 100%), critical payment flag splits, sensitive audience traits, and credential leaks. |
-| **Change Timeline & Ledger** | ![Timeline](docs/screenshots/after_07_timeline.png) | Chronological event scrub bar with one-click **Verify Ledger Chain** and Scenario 8 **Verify Tamper Copy**. |
-| **Leak Radar** | ![Leak Radar](docs/screenshots/after_08_leak_radar.png) | Secret credential exposure detection across client and server keys with strictly masked values (`sk_t...***...3322`). |
-| **Policy Violation Board** | ![Policy Board](docs/screenshots/after_09_policy_board.png) | Active rule violations showing live auto-revert badges, loop guards, and Action Service remediation. |
-| **Local AI Copilot** | ![AI Copilot](docs/screenshots/after_10_ai_copilot.png) | Local Ollama / BM25 template assistant with verified clickable `file:line` source citations and read-only safety guardrails. |
-| **Incident Replay & Correlator** | ![Incidents](docs/screenshots/after_11_incidents.png) | Recharts error surge timeline with flag change event markers, play/pause scrubber, and one-click rollback proposal. |
-| **Constellation Map (3 Views)** | ![Constellation](docs/screenshots/after_12_constellation.png) | 3 views: 3D WebGL space with emissive stars, planetary rings for ownerless flags, text sprite labels, and starfield + 2D glowing canvas + Mermaid clusters. |
-| **Access & Permissions** | ![Access Graph](docs/screenshots/after_13_access_graph.png) | Visualizes real Flagsmith Admin API users, groups, and keys with honest OSS limitation disclosure. |
-| **Targeting & Audiences** | ![Targeting](docs/screenshots/after_14_targeting.png) | Evaluates user segment rules and detects sensitive PII traits in rule conditions and descriptions. |
-| **Lab & Gatekeeper** | ![Lab](docs/screenshots/after_15_lab_gatekeeper.png) | Sandbox misuse simulator, Postman diff viewer, live DemoShop preview iframe, and database migration gatekeeper. |
-| **DemoShop & Inspector** | ![DemoShop Inspector](docs/screenshots/demoshop_inspector.png) | Official Flagsmith Python SDK storefront (`:8200`) with identity switcher, remote config, A/B banner, 2s live polling, and code snippets. |
-| **Scenario Lab** | ![Scenario Lab](docs/screenshots/demoshop_lab.png) | Intentionally labelled *"Simulated rogue edit made directly in Flagsmith"* controls (`:8200/lab`) for Scenarios 1–8 + Baseline Reset. |
+![Flag Dossier & AST Code References](docs/images/evidence-dossier.png)
+*Flag Dossier for `payment_auth_required` showing `Effect When Off: /payment`, active FlagAtlas controls, and verified AST code references (`demo-shop/app.py:133`, `:491`, `:548`).*
+
+![Incident Replay & Correlated Suspect Rollback](docs/images/incident-rollback.png)
+*Incident Replay pinpointing an `Error 500 on /payment` surge with AST + temporal suspect ranking (`payment_auth_required`, `98%` confidence) and one-click `Propose Rollback in Action Service`.*
+
+![3D WebGL Constellation Map](docs/images/constellation.png)
+*Interactive 3D WebGL Constellation Map plotting risk-colored emissive flag nodes with white `Ownerless Flag Ring` halos around unowned flags.*
 
 ---
 
@@ -454,29 +463,18 @@ $env:RUN_OLLAMA_EVAL="1"; .\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
 
 ---
 
-## Hosting & Public Demo Mode
+## Public Demo Mode
 
-FlagAtlas is designed to run seamlessly in local environments or deploy to free-tier cloud providers (Render, Railway, Fly.io) alongside self-hosted Flagsmith. For full deployment configurations, service sizing, and environment references, see [Free-Tier Hosting & Deployment Architecture](docs/HOSTING.md).
-
-### Public Demo Mode (`FLAGATLAS_PUBLIC_DEMO=1`)
-When hosted as an unauthenticated or public portfolio showcase:
-- **Read-Only Gate:** All mutating endpoints (`/api/actions/*`, `/api/sandbox/*`, `/api/preview/*`) return `HTTP 403 Forbidden` with `"public demo is read-only"`.
-- **Auto-Revert Suppression:** Automatic policy reversions are paused to prevent demo state drift across public sessions.
-- **Visual Status Banner:** An amber banner clearly indicates the instance is running in read-only public demonstration mode.
-- **Deterministic Presentation:** Feature flag topologies, dossiers, and cryptochain ledger verification run on seeded immutable snapshots.
+Setting `FLAGATLAS_PUBLIC_DEMO=1` runs FlagAtlas as a read-only showcase where mutating endpoints return HTTP 403, automatic policy reverts are paused, and an amber read-only status banner is shown.
 
 ---
 
 ## Project Documentation
 
-- [Demo Flow Guide](docs/DEMO_FLOW.md): Complete step-by-step beginner walkthrough verified against the live stack (Parts A–G, glossary, troubleshooting).
-- [Free-Tier Hosting Architecture](docs/HOSTING.md): Production-ready free-tier cloud deployment guide (Render, Railway, Fly.io) and public demo mode specification.
-- [Video Presentation Script](docs/VIDEO_SCRIPT.md): Timed 3:00 master script and 90-second speed-cut with spoken lines, exact clicks, and pre-recording checklist.
-- [Submission Checklist](docs/SUBMISSION_CHECKLIST.md): Devpost fields, test totals, artifact verification, and 5 manual pre-submission steps.
-- [Flagsmith 101 Guide](docs/FLAGSMITH_101.md): One-page beginner primer with Flagsmith UI screenshots mapped to FlagAtlas concepts.
+- [Flagsmith 101 Guide](docs/FLAGSMITH_101.md): One-page beginner primer mapping Flagsmith concepts to FlagAtlas.
 - [Devpost Submission Document](docs/DEVPOST.md): Official hackathon writeup covering inspiration, architecture, and accomplishments.
 - [Feature Status Matrix](docs/FEATURE_STATUS.md): Exhaustive breakdown of features F1 through F16.
-- [Milestone Progress & Truth Tracker](docs/PROGRESS.md): Detailed verification log for Milestones M1, M2, M3, M4, V2, V3, V4, and V5.
+- [Milestone Progress & Truth Tracker](docs/PROGRESS.md): Detailed verification log across project milestones.
 - [Architecture Diagram Source](docs/architecture.mmd): Raw Mermaid source file ([SVG vector](docs/architecture.svg) | [PNG render](docs/architecture.png)).
 
 ---

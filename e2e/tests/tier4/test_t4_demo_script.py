@@ -1,4 +1,4 @@
-"""Tier 4 Real-World Scenario S4-1: Complete 3-minute docs/DEMO_SCRIPT.md live story."""
+"""Tier 4 Real-World Scenario S4-1: Complete 3-minute FlagAtlas live demo story."""
 
 from __future__ import annotations
 
@@ -32,9 +32,9 @@ def test_t4_s4_1_demo_script_three_minute_api_journey(
     demoshop_client,
     restore_flag_state,
 ) -> None:
-    """S4-1a (F8 Gate): Full 3-minute DEMO_SCRIPT.md scenario end-to-end across Flagsmith, FlagAtlas & demo-shop.
+    """S4-1a (F8 Gate): Full 3-minute demo scenario end-to-end across Flagsmith, FlagAtlas & demo-shop.
 
-    1. Verify docs/DEMO_SCRIPT.md exists & demo-shop is healthy.
+    1. Verify README.md exists & demo-shop is healthy.
     2. Simulate live incident: leak fake secret into a client-visible flag & turn payment protection off in Flagsmith.
     3. Collector sync detects both changes and appends hash-chained ledger entries.
     4. Leak Radar surfaces masked secret + client exposure; Policy Board surfaces violation;
@@ -45,8 +45,8 @@ def test_t4_s4_1_demo_script_three_minute_api_journey(
     """
     require_stack("flagsmith_api", "flagatlas_backend", "demo_shop")
     require_workspace_artifact(
-        WORKSPACE_ROOT / "docs" / "DEMO_SCRIPT.md",
-        description="docs/DEMO_SCRIPT.md",
+        WORKSPACE_ROOT / "README.md",
+        description="README.md",
         priority_tiers=("p0",),
     )
     assert demoshop_client.get("/health").status_code == 200

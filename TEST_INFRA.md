@@ -8,7 +8,7 @@ The FlagAtlas E2E suite in `e2e/` is **strictly opaque-box and requirement-drive
   - **Tier 1 — Category-Partition / Equivalence Partitioning (`@pytest.mark.tier1`, 100 tests):** Happy-path contract verification across every Feature Inventory item (`F0.1`–`F0.4`, `F1`–`F16`, 5 tests per feature).
   - **Tier 2 — Boundary Value Analysis & Negative / Security Edge Cases (`@pytest.mark.tier2`, 100 test functions / 102 parametrized items):** Auth enforcement (`401`), Flagsmith OSS limits (`C1`–`C11`), secret masking, `diff_hash` mismatch & out-of-band drift (`409`), `auto_revert` loop guard, AI prompt-injection & `"I don't know"`, non-localhost sandbox rejection, UI-hidden `/admin/stats` API-open flaw, and unapplied migration blocking.
   - **Tier 3 — Pairwise Cross-Feature Integration (`@pytest.mark.tier3`, 22 tests):** Multi-component interactions (`P3-1` through `P3-22`) linking Flagsmith, Collector, Hash-Chained Ledger, Scanners, Policy Engine, Action Service, Local AI, `demo-shop`, Incident View, Access & Key Graph, Sensitive Targeting, Sandbox/Flag Postman, and Migration Gatekeeper.
-  - **Tier 4 — Real-World Workload & User Journeys (`@pytest.mark.tier4`, 10 tests):** End-to-end operator workflows (`S4-1` through `S4-9`), explicitly including the 3-minute `docs/DEMO_SCRIPT.md` live story (`S4-1a` API + `S4-1b` UI).
+  - **Tier 4 — Real-World Workload & User Journeys (`@pytest.mark.tier4`, 10 tests):** End-to-end operator workflows (`S4-1` through `S4-9`), explicitly including the 3-minute live demo story (`S4-1a` API + `S4-1b` UI).
   - **Infra Self-Tests (`e2e/tests/test_e2e_infra_self.py`, 27 collected items):** Offline verification of the localhost allowlist, canonical HMAC-SHA256 webhook signer, AST zero-internal-import boundary, marker completeness, bytecode suppression, and tier count thresholds.
 
 ---
@@ -28,7 +28,7 @@ The FlagAtlas E2E suite in `e2e/` is **strictly opaque-box and requirement-drive
 | `F5` | Flag Inventory & Flag Dossier UI/API | `p0` | 5 | 5 | `P3-3`, `P3-12`, `P3-17` | `S4-1`, `S4-8`, `S4-9` |
 | `F6` | Animated Change Timeline & Leak Radar UI | `p0` | 5 | 5 | `P3-1`, `P3-2`, `P3-5` | `S4-1`, `S4-2`, `S4-4`, `S4-8` |
 | `F7` | Policy Board, Flow Routes & Attack Surface Graph | `p0` | 5 | 5 | `P3-3`, `P3-14`, `P3-15` | `S4-1`, `S4-6`, `S4-9` |
-| `F8` | Live P0 E2E & `docs/DEMO_SCRIPT.md` Gate | `p0` | 5 | 5 | `P3-1`..`P3-6`, `P3-12` | `S4-1a`, `S4-1b` |
+| `F8` | Live P0 E2E & Demo Walkthrough Gate | `p0` | 5 | 5 | `P3-1`..`P3-6`, `P3-12` | `S4-1a`, `S4-1b` |
 | `F9` | AI Agent Chat | `p1` | 5 | 5 | `P3-6`, `P3-21` | `S4-1`, `S4-3`, `S4-8` |
 | `F10` | Incident View | `p1` | 5 | 5 | `P3-7`, `P3-8`, `P3-21` | `S4-3` |
 | `F11` | 3D Constellation (with 2D Fallback) | `p1` | 5 | 5 | `P3-17` | `S4-4` |
@@ -122,7 +122,7 @@ Tests explicitly respect and verify Flagsmith OSS boundaries without assuming En
 
 ## 7. Real-World Application Scenarios (Tier 4)
 
-- **`S4-1a` & `S4-1b` (`docs/DEMO_SCRIPT.md` 3-Minute Story):** Leak fake secret into client-visible flag & switch off payment protection in Flagsmith -> Collector & Ledger capture SHA-256 chain -> Leak Radar (masked secret), Policy Board, Flow Simulate & Attack Surface light up -> AI explains risk citing code -> Diff-bound Action Service `preview -> approve -> apply` restores green state & verifies hash chain (plus Playwright UI walkthrough).
+- **`S4-1a` & `S4-1b` (3-Minute Live Demo Story):** Leak fake secret into client-visible flag & switch off payment protection in Flagsmith -> Collector & Ledger capture SHA-256 chain -> Leak Radar (masked secret), Policy Board, Flow Simulate & Attack Surface light up -> AI explains risk citing code -> Diff-bound Action Service `preview -> approve -> apply` restores green state & verifies hash chain (plus Playwright UI walkthrough).
 - **`S4-2` Out-of-Band Drift & Conflict Guard:** External Flagsmith edit between `preview` and `apply` triggers `409` drift block until fresh `diff_hash_2` is approved.
 - **`S4-3` Checkout Incident Triage & Correlated Rollback (P1):** Risky checkout flag flip + `demo-shop` `/checkout/new` 500 -> Incident View correlation ranking -> AI explanation -> Action rollback.
 - **`S4-4` Security & Privacy Audit Across P1 Views:** Constellation + Access & Key Graph (no fake `last_used`) + Sensitive Targeting (sample-data label & masked PII).

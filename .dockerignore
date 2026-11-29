@@ -12,10 +12,9 @@ __pycache__
 *.pyd
 .pytest_cache
 
-# Tests, E2E, and Documentation captures
+# Tests and E2E
 tests
 e2e
-docs/screenshots
 
 # Frontend build artifacts
 node_modules
@@ -31,6 +30,7 @@ models
 # Sibling checkouts and repos
 flagsmith
 demo_video
+docs/video
 
 # Secrets, keys, certificates, and environments
 .env

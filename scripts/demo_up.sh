@@ -36,5 +36,5 @@ cat <<'EOF'
   FlagAtlas Dashboard : http://127.0.0.1:5173
   FlagAtlas API Docs  : http://127.0.0.1:8100/docs
 
-Next step: Open http://127.0.0.1:5173, log in using credentials from .env, and follow Start Here -> Run Guided Tour (or docs/DEMO_FLOW.md).
+Next step: Open http://127.0.0.1:5173, log in using credentials from .env, and follow Start Here -> Run Guided Tour.
 EOF
