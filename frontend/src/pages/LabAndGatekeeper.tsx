@@ -105,8 +105,8 @@ export const LabAndGatekeeper: React.FC = () => {
           <div className="flex items-center gap-2">
             <MonoLabel text="EXPERIMENTAL LAB & INTEGRITY" coordinate="LAB-005 / GATEKEEPER" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
-            <FlaskConical className="w-7 h-7 text-[#CCFFFF] icon-3d-shadow" />
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
+            <FlaskConical className="w-7 h-7 text-[#2DD4BF] icon-3d-shadow" />
             <span>Security Sandbox Lab & Migration Gatekeeper</span>
           </h1>
           <p className="text-sm text-slate-300 font-sans mt-1">
@@ -120,13 +120,13 @@ export const LabAndGatekeeper: React.FC = () => {
       <GlassPanel className="p-6 space-y-5 border-t border-white/20">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-white/10 gap-3">
           <div className="flex items-center space-x-3">
-            <div className="p-2 rounded-xl bg-[#1F044D] border border-[#CCFFFF]/40 shadow-inner">
-              <Monitor className="w-5 h-5 text-[#CCFFFF]" />
+            <div className="p-2 rounded-xl bg-[#11141C] border border-[#2DD4BF]/40 shadow-inner">
+              <Monitor className="w-5 h-5 text-[#2DD4BF]" />
             </div>
             <div>
-              <h2 className="text-lg font-serif font-bold text-white flex items-center gap-2">
+              <h2 className="text-lg font-serif font-medium text-white flex items-center gap-2">
                 <span>Live Storefront Component Preview</span>
-                <span className="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
               </h2>
               <p className="text-xs text-slate-300 font-sans">
                 Interactive real-time DemoShop staging viewport with automated drift verification and auto-rollback.
@@ -149,7 +149,7 @@ export const LabAndGatekeeper: React.FC = () => {
             <select
               value={toggleFlag}
               onChange={(e) => setToggleFlag(e.target.value)}
-              className="px-3 py-2 bg-[#130031] border border-white/15 rounded-xl text-xs text-slate-100 font-mono focus:outline-none focus:border-[#CCFFFF] transition shadow-inner"
+              className="px-3 py-2 bg-[#0B0D14] border border-white/15 rounded-xl text-xs text-slate-100 font-mono focus:outline-none focus:border-[#2DD4BF] transition shadow-inner"
             >
               <option value="promo_discount_engine">Promotional Banner (promo_discount_engine)</option>
               <option value="new_checkout_flow">Modern 2-Step Checkout (new_checkout_flow)</option>
@@ -174,7 +174,7 @@ export const LabAndGatekeeper: React.FC = () => {
         {/* 3D Browser Window Frame */}
         <div className="rounded-2xl overflow-hidden border border-white/15 bg-[#030611] shadow-[0_24px_50px_rgba(0,0,0,0.65),0_0_0_1px_rgba(115,185,255,0.18)]">
           {/* Window Chroming Titlebar */}
-          <div className="px-4 py-2.5 bg-gradient-to-b from-[#111A30] to-[#130031] border-b border-white/10 flex flex-wrap items-center justify-between gap-3 select-none">
+          <div className="px-4 py-2.5 bg-[#0B0D14] border-b border-white/10 flex flex-wrap items-center justify-between gap-3 select-none">
             {/* Traffic light macOS dots */}
             <div className="flex items-center space-x-2">
               <span className="w-3 h-3 rounded-full bg-[#EF4444] border border-[#DC2626] shadow-[inset_0_1px_2px_rgba(255,255,255,0.4)]" />
@@ -190,7 +190,7 @@ export const LabAndGatekeeper: React.FC = () => {
                 type="text"
                 value={previewRoute}
                 onChange={(e) => setPreviewRoute(e.target.value)}
-                className="bg-transparent text-[11px] font-mono text-[#CCFFFF] font-semibold focus:outline-none w-full ml-0.5"
+                className="bg-transparent text-[11px] font-mono text-[#2DD4BF] font-semibold focus:outline-none w-full ml-0.5"
                 placeholder="/products"
               />
               <button
@@ -217,8 +217,8 @@ export const LabAndGatekeeper: React.FC = () => {
                     onClick={() => setPreviewRoute(r.route)}
                     className={`px-2 py-0.5 rounded transition ${
                       previewRoute === r.route
-                        ? 'bg-[#CCFFFF] text-[#0A001F] font-bold shadow-sm'
-                        : 'text-slate-400 hover:text-[#CCFFFF]'
+                        ? 'bg-[#2DD4BF] text-[#042F2E] font-bold shadow-sm'
+                        : 'text-slate-400 hover:text-[#2DD4BF]'
                     }`}
                   >
                     {r.label}
@@ -227,12 +227,12 @@ export const LabAndGatekeeper: React.FC = () => {
               </div>
 
               {/* Viewport switchers */}
-              <div className="flex items-center bg-[#1F044D] p-0.5 rounded-lg border border-[#CCFFFF]/20">
+              <div className="flex items-center bg-[#11141C] p-0.5 rounded-lg border border-[#2DD4BF]/20">
                 <button
                   onClick={() => setPreviewViewport('desktop')}
                   title="Desktop Viewport (Full Width)"
                   className={`p-1.5 rounded transition ${
-                    previewViewport === 'desktop' ? 'bg-[#CCFFFF] text-[#0A001F] font-bold' : 'text-slate-400 hover:text-white'
+                    previewViewport === 'desktop' ? 'bg-[#2DD4BF] text-[#042F2E] font-bold' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   <Monitor className="w-3.5 h-3.5" />
@@ -241,7 +241,7 @@ export const LabAndGatekeeper: React.FC = () => {
                   onClick={() => setPreviewViewport('tablet')}
                   title="Tablet Viewport (768px)"
                   className={`p-1.5 rounded transition ${
-                    previewViewport === 'tablet' ? 'bg-[#CCFFFF] text-[#0A001F] font-bold' : 'text-slate-400 hover:text-white'
+                    previewViewport === 'tablet' ? 'bg-[#2DD4BF] text-[#042F2E] font-bold' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   <Tablet className="w-3.5 h-3.5" />
@@ -250,7 +250,7 @@ export const LabAndGatekeeper: React.FC = () => {
                   onClick={() => setPreviewViewport('mobile')}
                   title="Mobile Viewport (390px)"
                   className={`p-1.5 rounded transition ${
-                    previewViewport === 'mobile' ? 'bg-[#CCFFFF] text-[#0A001F] font-bold' : 'text-slate-400 hover:text-white'
+                    previewViewport === 'mobile' ? 'bg-[#2DD4BF] text-[#042F2E] font-bold' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   <Smartphone className="w-3.5 h-3.5" />
@@ -263,7 +263,7 @@ export const LabAndGatekeeper: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Open in new window"
-                className="p-1.5 text-slate-400 hover:text-[#CCFFFF] hover:bg-white/5 rounded transition"
+                className="p-1.5 text-slate-400 hover:text-[#2DD4BF] hover:bg-white/5 rounded transition"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
@@ -271,9 +271,9 @@ export const LabAndGatekeeper: React.FC = () => {
           </div>
 
           {/* IFrame Viewport Stage */}
-          <div className="bg-[#130031] p-3 md:p-6 flex justify-center items-center overflow-auto min-h-[580px]">
+          <div className="bg-[#0B0D14] p-3 md:p-6 flex justify-center items-center overflow-auto min-h-[580px]">
             <div
-              className={`transition-all duration-300 rounded-lg overflow-hidden bg-white shadow-2xl border border-[#CCFFFF]/30 ${
+              className={`transition-colors duration-300 rounded-lg overflow-hidden bg-white shadow-2xl border border-[#2DD4BF]/30 ${
                 previewViewport === 'mobile'
                   ? 'w-[390px] h-[640px]'
                   : previewViewport === 'tablet'
@@ -312,8 +312,8 @@ export const LabAndGatekeeper: React.FC = () => {
         <GlassPanel className="p-5 space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center space-x-2 pb-2 border-b border-white/8">
-              <Layers className="w-5 h-5 text-[#CCFFFF]" />
-              <h2 className="text-base font-serif font-bold text-white">Database Migration Gatekeeper</h2>
+              <Layers className="w-5 h-5 text-[#2DD4BF]" />
+              <h2 className="text-base font-serif font-medium text-white">Database Migration Gatekeeper</h2>
             </div>
             <p className="text-xs text-slate-300 font-sans">
               Verifies that database schema migrations in demo-shop SQLite DB have executed before corresponding gated flags can be enabled.
@@ -338,7 +338,7 @@ export const LabAndGatekeeper: React.FC = () => {
                     : 'bg-[#1F070A] border-[#EF4444]/40 text-[#FCA5A5]'
                 }`}
               >
-                <div className="flex items-center space-x-2 font-bold uppercase tracking-wider text-xs mb-1">
+                <div className="flex items-center space-x-2 font-bold tracking-normal text-xs mb-1">
                   {gateResult.status === 'pass' ? (
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" />
                   ) : (
@@ -361,8 +361,8 @@ export const LabAndGatekeeper: React.FC = () => {
         <GlassPanel className="p-5 space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center space-x-2 pb-2 border-b border-white/8">
-              <FlaskConical className="w-5 h-5 text-[#CCFFFF]" />
-              <h2 className="text-base font-serif font-bold text-white">Sandbox Misuse Simulator</h2>
+              <FlaskConical className="w-5 h-5 text-[#2DD4BF]" />
+              <h2 className="text-base font-serif font-medium text-white">Sandbox Misuse Simulator</h2>
             </div>
             <p className="text-xs text-slate-300 font-sans">
               Dispatches automated probes against running demo-shop to simulate flag tampering and verify guard enforcement.
@@ -374,7 +374,7 @@ export const LabAndGatekeeper: React.FC = () => {
               <select
                 value={scenario}
                 onChange={(e) => setScenario(e.target.value)}
-                className="flex-1 px-3 py-2 bg-[#130031] border border-white/15 rounded-xl text-xs text-slate-100 font-mono focus:outline-none focus:border-[#CCFFFF] shadow-inner"
+                className="flex-1 px-3 py-2 bg-[#0B0D14] border border-white/15 rounded-xl text-xs text-slate-100 font-mono focus:outline-none focus:border-[#2DD4BF] shadow-inner"
               >
                 <option value="payment_bypass_probe">Probe: Bypass Payment Guard</option>
                 <option value="admin_api_probe">Probe: Unauthenticated Admin Stats</option>
@@ -391,11 +391,11 @@ export const LabAndGatekeeper: React.FC = () => {
             </div>
 
             {sandboxResult && (
-              <div className="p-3 bg-[#130031] rounded-xl border border-white/10 text-xs font-mono space-y-2 shadow-inner">
+              <div className="p-3 bg-[#0B0D14] rounded-xl border border-white/10 text-xs font-mono space-y-2 shadow-inner">
                 <div className="flex items-center justify-between text-slate-400">
                   <span>Status: <strong className="text-white">{sandboxResult.status}</strong></span>
                   {sandboxResult.probes_count !== undefined && (
-                    <span className="text-[#CCFFFF] font-bold">{sandboxResult.probes_count} Probes</span>
+                    <span className="text-[#2DD4BF] font-bold">{sandboxResult.probes_count} Probes</span>
                   )}
                 </div>
                 {sandboxResult.probes && sandboxResult.probes.length > 0 && (
@@ -403,10 +403,10 @@ export const LabAndGatekeeper: React.FC = () => {
                     {sandboxResult.probes.map((p: any, i: number) => (
                       <div
                         key={i}
-                        className="p-1.5 bg-[#1F044D] rounded-lg border border-white/5 flex items-center justify-between text-[11px]"
+                        className="p-1.5 bg-[#11141C] rounded-lg border border-white/5 flex items-center justify-between text-[11px]"
                       >
                         <span className="text-slate-200 truncate mr-2">
-                          <strong className="text-[#CCFFFF] mr-1">{p.method}</strong>
+                          <strong className="text-[#2DD4BF] mr-1">{p.method}</strong>
                           {p.path}
                         </span>
                         <span
@@ -435,7 +435,7 @@ export const LabAndGatekeeper: React.FC = () => {
           <div className="space-y-3">
             <div className="flex items-center space-x-2 pb-2 border-b border-white/8">
               <Sliders className="w-5 h-5 text-[#FFB686]" />
-              <h2 className="text-base font-serif font-bold text-white">Flag Postman Drift Verifier</h2>
+              <h2 className="text-base font-serif font-medium text-white">Flag Postman Drift Verifier</h2>
             </div>
             <p className="text-xs text-slate-300 font-sans">
               Compares live Flagsmith API response with FlagAtlas snapshot to detect unapproved dashboard edits.
@@ -449,7 +449,7 @@ export const LabAndGatekeeper: React.FC = () => {
                 value={diffFlag}
                 onChange={(e) => setDiffFlag(e.target.value)}
                 placeholder="e.g. payment_auth_required"
-                className="flex-1 px-3 py-2 bg-[#130031] border border-white/15 rounded-xl text-xs text-slate-100 font-mono focus:outline-none focus:border-[#FFB686] shadow-inner"
+                className="flex-1 px-3 py-2 bg-[#0B0D14] border border-white/15 rounded-xl text-xs text-slate-100 font-mono focus:outline-none focus:border-[#FFB686] shadow-inner"
               />
               <button
                 onClick={handleCheckDiff}
@@ -461,7 +461,7 @@ export const LabAndGatekeeper: React.FC = () => {
             </div>
 
             {diffResult && (
-              <div className="p-3 bg-[#130031] rounded-xl border border-white/10 text-xs font-mono shadow-inner">
+              <div className="p-3 bg-[#0B0D14] rounded-xl border border-white/10 text-xs font-mono shadow-inner">
                 <div className="flex items-center justify-between text-slate-400 mb-1">
                   <span className="text-[#FFB686] font-semibold">Diff Analysis:</span>
                   <span className="text-[10px] text-slate-500">Live API vs Snapshot</span>

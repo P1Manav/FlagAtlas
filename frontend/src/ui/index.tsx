@@ -1,6 +1,6 @@
 import React from "react";
 
-// --- GlassPanel / Card ---
+// --- Surface Panel / Card ---
 export interface GlassPanelProps extends React.HTMLAttributes<HTMLDivElement> {
   elevated?: boolean;
   glow?: "brass" | "cyan" | "magenta" | "azure" | "terracotta" | "peach" | "sky" | "none";
@@ -15,23 +15,23 @@ export const GlassPanel: React.FC<GlassPanelProps> = ({
   children,
   ...props
 }) => {
-  const glowStyles = {
-    azure: "shadow-[0_0_28px_rgba(204,255,255,0.22)] border-[#CCFFFF]/30",
-    cyan: "shadow-[0_0_28px_rgba(204,255,255,0.25)] border-[#CCFFFF]/40",
-    sky: "shadow-[0_0_28px_rgba(204,255,255,0.2)] border-[#CCFFFF]/30",
-    terracotta: "shadow-[0_0_28px_rgba(228,146,96,0.22)] border-[#E49260]/30",
-    peach: "shadow-[0_0_28px_rgba(255,182,134,0.22)] border-[#FFB686]/30",
-    brass: "shadow-[0_0_28px_rgba(255,182,134,0.22)] border-[#FFB686]/30",
-    magenta: "shadow-[0_0_28px_rgba(204,255,255,0.22)] border-[#CCFFFF]/30",
+  const accentBorders: Record<string, string> = {
+    azure: "border-[#2DD4BF]/25",
+    cyan: "border-[#2DD4BF]/30",
+    sky: "border-[#2DD4BF]/25",
+    terracotta: "border-[#E5A03D]/25",
+    peach: "border-[#E5A03D]/25",
+    brass: "border-[#E5A03D]/25",
+    magenta: "border-white/12",
     none: "",
-  }[glow];
+  };
 
   return (
     <div
-      className={`rounded-2xl transition-all duration-300 ${
+      className={`rounded-xl transition-[background-color,border-color] duration-150 ${
         elevated ? "glass-panel-elevated" : "glass-panel"
-      } ${glowStyles} ${
-        hoverEffect ? "hover:border-[#CCFFFF]/50 hover:shadow-2xl hover:-translate-y-0.5" : ""
+      } ${accentBorders[glow] || ""} ${
+        hoverEffect ? "hover:border-white/20 hover:bg-[#151923]" : ""
       } ${className}`}
       {...props}
     >
@@ -49,27 +49,23 @@ export const RiskBadge: React.FC<{ level: RiskLevel; score?: number; className?:
   className = "",
 }) => {
   const normalized = level.toLowerCase();
-  let color = "bg-slate-800/80 text-slate-300 border-slate-700";
-  let dotColor = "bg-slate-400";
+  let color = "bg-[#1A1E28] text-[#A3A9B8] border-white/10";
+  let dotColor = "bg-[#7A8296]";
 
-  // Strict 3-color status: Bad=Red, Warning/Middle=Yellow/Orangish, Good=Green
   if (normalized.includes("crit") || normalized.includes("vuln")) {
-    // Bad = Red
-    color = "bg-rose-500/15 text-rose-400 border-rose-500/40 shadow-[0_0_12px_rgba(244,63,94,0.25)]";
-    dotColor = "bg-rose-400";
+    color = "bg-[#E5484D]/10 text-[#F87171] border-[#E5484D]/25";
+    dotColor = "bg-[#E5484D]";
   } else if (normalized.includes("high") || normalized.includes("med")) {
-    // Middle / Warning = Yellow/Orangish
-    color = "bg-[#FFB686]/15 text-[#FFB686] border-[#FFB686]/40 shadow-[0_0_10px_rgba(255,182,134,0.2)]";
-    dotColor = "bg-[#FFB686]";
+    color = "bg-[#E5A03D]/10 text-[#FBBF24] border-[#E5A03D]/25";
+    dotColor = "bg-[#E5A03D]";
   } else if (normalized.includes("low") || normalized.includes("good")) {
-    // Good = Green
-    color = "bg-emerald-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)]";
-    dotColor = "bg-emerald-400";
+    color = "bg-[#4CC38A]/10 text-[#4CC38A] border-[#4CC38A]/25";
+    dotColor = "bg-[#4CC38A]";
   }
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border ${color} ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-mono font-normal border ${color} ${className}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
       <span className="capitalize">{level}</span>
@@ -85,17 +81,16 @@ export const StatusPill: React.FC<{
   className?: string;
 }> = ({ status, label, className = "" }) => {
   const norm = status.toLowerCase();
-  let styles = "bg-slate-800/80 text-slate-300 border-slate-700";
+  let styles = "bg-[#1A1E28] text-[#A3A9B8] border-white/10";
 
-  // Strict 3-color status: Good=Green, Warning/Middle=Yellow/Orangish, Bad=Red
   if (norm === "active" || norm === "verified" || norm === "healthy" || norm === "valid") {
-    styles = "bg-emerald-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)]";
+    styles = "bg-[#4CC38A]/10 text-[#4CC38A] border-[#4CC38A]/25";
   } else if (norm === "blocked" || norm === "drift" || norm === "warning" || norm === "stale") {
-    styles = "bg-[#FFB686]/15 text-[#FFB686] border-[#FFB686]/40 shadow-[0_0_10px_rgba(255,182,134,0.2)]";
+    styles = "bg-[#E5A03D]/10 text-[#FBBF24] border-[#E5A03D]/25";
   } else if (norm === "vulnerable" || norm === "critical" || norm === "error") {
-    styles = "bg-rose-500/15 text-rose-400 border-rose-500/40 animate-pulse shadow-[0_0_12px_rgba(244,63,94,0.25)]";
+    styles = "bg-[#E5484D]/12 text-[#F87171] border-[#E5484D]/30";
   } else if (norm === "unreachable") {
-    styles = "bg-slate-800/80 text-slate-400 border-slate-700";
+    styles = "bg-[#1A1E28] text-[#7A8296] border-white/8";
   }
 
   return (
@@ -112,40 +107,30 @@ export const Stat: React.FC<{
   title: string;
   value: string | number;
   subtitle?: string;
-  icon?: string; // name in /3d-icons/*.svg
+  icon?: string; // name in /3d-icons/*.svg (kept optional for compatibility)
   change?: string;
   trend?: "up" | "down" | "neutral";
   className?: string;
-}> = ({ title, value, subtitle, icon, change, trend, className = "" }) => {
+}> = ({ title, value, subtitle, icon: _icon, change, trend, className = "" }) => {
   return (
-    <GlassPanel className={`p-5 flex flex-col justify-between ${className}`} hoverEffect>
-      <div className="flex items-start justify-between">
-        <div>
-          <span className="text-xs font-mono uppercase tracking-wider text-[#8FA0C4]">{title}</span>
-          <div className="mt-2 text-2xl lg:text-3xl font-serif text-[#EAF0FF] font-semibold tracking-tight">
-            {value}
-          </div>
+    <GlassPanel className={`p-5 flex flex-col justify-between ${className}`}>
+      <div>
+        <span className="text-xs font-sans text-[#A3A9B8]">{title}</span>
+        <div className="mt-2 text-2xl lg:text-3xl font-mono text-[#EEF0F5] font-medium tracking-tight tabular-nums">
+          {value}
         </div>
-        {icon && (
-          <img
-            src={`/3d-icons/${icon}.svg`}
-            alt={title}
-            className="w-10 h-10 object-contain drop-shadow-md select-none pointer-events-none"
-            loading="lazy"
-          />
-        )}
       </div>
       {(subtitle || change) && (
-        <div className="mt-3 pt-2.5 border-t border-white/5 flex items-center justify-between text-xs">
-          {subtitle && <span className="text-slate-400">{subtitle}</span>}
+        <div className="mt-4 pt-3 border-t border-white/8 flex items-center justify-between text-xs gap-2">
+          {subtitle && <span className="text-[#7A8296] truncate">{subtitle}</span>}
           {change && (
             <span
-              className={`font-mono ${
+              className={`font-mono shrink-0 ${
                 trend === "up"
-                  ? "text-emerald-400"
+                  ? "text-[#4CC38A]"
                   : trend === "down"
-                  ? "text-red-400"
-                  : "text-slate-400"
+                  ? "text-[#E5484D]"
+                  : "text-[#A3A9B8]"
               }`}
             >
               {change}
@@ -157,7 +142,7 @@ export const Stat: React.FC<{
   );
 };
 
-// --- MonoLabel (Cartographer Coordinate Motif) ---
+// --- MonoLabel (Coordinate Section Label) ---
 export const MonoLabel: React.FC<{
   text: string;
   coordinate?: string;
@@ -165,10 +150,10 @@ export const MonoLabel: React.FC<{
   className?: string;
 }> = ({ text, coordinate, accent = false, className = "" }) => {
   return (
-    <div className={`inline-flex items-center gap-2 text-[11px] font-mono tracking-widest uppercase ${className}`}>
-      <span className={accent ? "text-[#FFB686]" : "text-[#CCFFFF]"}>{text}</span>
+    <div className={`inline-flex items-center gap-2 text-xs font-mono ${className}`}>
+      <span className={accent ? "text-[#2DD4BF]" : "text-[#A3A9B8]"}>{text}</span>
       {coordinate && (
-        <span className="px-1.5 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10 text-[10px]">
+        <span className="px-1.5 py-0.5 rounded bg-white/5 text-[#A3A9B8] border border-white/8 text-[11px]">
           {coordinate}
         </span>
       )}
@@ -187,11 +172,11 @@ export const CodeRef: React.FC<{
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#130031] hover:bg-[#2E0973] text-[#CCFFFF] border border-[#CCFFFF]/30 hover:border-[#CCFFFF]/60 text-xs font-mono transition-colors ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0B0D14] hover:bg-[#1A1E28] text-[#EEF0F5] border border-white/10 hover:border-[#2DD4BF]/40 text-xs font-mono transition-colors ${className}`}
     >
-      <span className="opacity-70 text-slate-400">code:</span>
+      <span className="text-[#7A8296]">code:</span>
       <span className="truncate max-w-[200px]">{file}</span>
-      {line !== undefined && <span className="text-[#FFC7A0]">:{line}</span>}
+      {line !== undefined && <span className="text-[#2DD4BF]">:{line}</span>}
     </button>
   );
 };
@@ -202,13 +187,13 @@ export const KeyValue: React.FC<{ label: string; value: React.ReactNode; mono?: 
   value,
   mono = false,
 }) => (
-  <div className="flex items-center justify-between py-1.5 text-xs border-b border-white/5">
-    <span className="text-[#9BB3D6]">{label}</span>
-    <span className={`text-[#F0F6FF] ${mono ? "font-mono" : ""}`}>{value}</span>
+  <div className="flex items-center justify-between py-2 text-xs border-b border-white/6">
+    <span className="text-[#A3A9B8]">{label}</span>
+    <span className={`text-[#EEF0F5] ${mono ? "font-mono" : ""}`}>{value}</span>
   </div>
 );
 
-// --- EmptyState with 3D Icon ---
+// --- EmptyState ---
 export const EmptyState: React.FC<{
   title: string;
   description: string;
@@ -217,22 +202,21 @@ export const EmptyState: React.FC<{
 }> = ({ title, description, icon = "compass", action }) => {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <div className="relative mb-5">
-        <div className="absolute inset-0 bg-[#CCFFFF]/15 blur-2xl rounded-full" />
+      <div className="mb-4 p-3 rounded-xl bg-[#181C26] border border-white/8">
         <img
           src={`/3d-icons/${icon}.svg`}
           alt={title}
-          className="relative w-20 h-20 object-contain mx-auto drop-shadow-xl select-none"
+          className="w-12 h-12 object-contain mx-auto opacity-85 select-none"
         />
       </div>
-      <h3 className="text-xl font-serif text-[#F0F6FF] font-medium">{title}</h3>
-      <p className="mt-2 text-sm text-[#9BB3D6] max-w-md">{description}</p>
+      <h3 className="text-lg font-medium text-[#EEF0F5]">{title}</h3>
+      <p className="mt-2 text-sm text-[#A3A9B8] max-w-md">{description}</p>
       {action && <div className="mt-6">{action}</div>}
     </div>
   );
 };
 
-// --- Skeleton Loader ---
+// --- Skeleton Loader (animation justified while fetching) ---
 export const Skeleton: React.FC<{ className?: string }> = ({ className = "" }) => {
   return <div className={`animate-pulse rounded-lg bg-white/5 ${className}`} />;
 };
@@ -257,7 +241,7 @@ export function Segmented<T extends string>({
 }) {
   return (
     <div
-      className={`inline-flex p-1 rounded-xl bg-[#1F044D] border border-[#CCFFFF]/20 ${className}`}
+      className={`inline-flex p-1 rounded-lg bg-[#0B0D14] border border-white/10 ${className}`}
       role="tablist"
     >
       {options.map((opt) => {
@@ -269,10 +253,10 @@ export function Segmented<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-mono transition-colors ${
               active
-                ? "bg-[#2E0973] text-[#CCFFFF] border border-[#CCFFFF]/40 shadow-[0_0_12px_rgba(204,255,255,0.25)] font-semibold"
-                : "text-slate-400 hover:text-[#CCFFFF]"
+                ? "bg-[#1A1E28] text-[#EEF0F5] border border-[#2DD4BF]/40 font-medium"
+                : "text-[#7A8296] hover:text-[#EEF0F5] border border-transparent"
             }`}
           >
             {opt.icon}
@@ -297,29 +281,27 @@ export const SidePanel: React.FC<{
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/70 transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
-      {/* Drawer */}
       <div
-        className={`relative z-10 w-full ${width} h-full bg-[#1F044D] border-l border-[#CCFFFF]/25 shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-300`}
+        className={`relative z-10 w-full ${width} h-full bg-[#11141C] border-l border-white/10 shadow-2xl flex flex-col overflow-hidden`}
       >
-        <div className="p-6 border-b border-white/10 flex items-start justify-between bg-[#130031]/80">
+        <div className="p-6 border-b border-white/8 flex items-start justify-between bg-[#0B0D14]">
           <div>
-            {eyebrow && <div className="text-[10px] font-mono uppercase text-[#CCFFFF] tracking-widest">{eyebrow}</div>}
-            <h2 className="text-2xl font-serif text-[#F8FAFC] mt-1 font-semibold">{title}</h2>
+            {eyebrow && <div className="text-xs font-mono text-[#2DD4BF]">{eyebrow}</div>}
+            <h2 className="text-xl font-medium text-[#EEF0F5] mt-1">{title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-[#CCFFFF] hover:bg-white/5 transition-colors"
+            className="p-1.5 rounded-lg text-[#7A8296] hover:text-[#EEF0F5] hover:bg-white/5 transition-colors"
             aria-label="Close panel"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>

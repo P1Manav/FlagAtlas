@@ -46,7 +46,7 @@ export const AccessGraph: React.FC = () => {
           <div className="flex items-center gap-2">
             <MonoLabel text="PERMISSIONS & IDENTITY" coordinate="AUTH-009 / MASTER-KEYS" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
             <Users2 className="w-7 h-7 text-cyan-400" />
             <span>Access, Roles & Master Key Governance</span>
           </h1>
@@ -59,7 +59,7 @@ export const AccessGraph: React.FC = () => {
           <PageHelpButton tabId="access" />
           <button
             onClick={loadAccess}
-            className="self-start md:self-auto px-3.5 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] text-[#EAF0FF] text-xs font-mono font-semibold rounded-xl border border-white/10 flex items-center space-x-2 transition"
+            className="self-start md:self-auto px-3.5 py-1.5 bg-[#11141C] hover:bg-[#181C26] text-[#EEF0F5] text-xs font-mono font-semibold rounded-xl border border-white/10 flex items-center space-x-2 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Audit Access API</span>
@@ -69,7 +69,7 @@ export const AccessGraph: React.FC = () => {
 
       {/* Honest OSS Flagsmith Limitations Notice */}
       <GlassPanel className="p-5 border-indigo-500/30 bg-indigo-950/20 space-y-2.5 text-xs">
-        <div className="flex items-center space-x-2 text-indigo-400 font-mono font-bold uppercase tracking-wider">
+        <div className="flex items-center space-x-2 text-indigo-400 font-mono font-bold tracking-normal">
           <Info className="w-4 h-4" />
           <span>OSS Flagsmith Architecture & Governance Reality</span>
         </div>
@@ -99,14 +99,14 @@ export const AccessGraph: React.FC = () => {
           </h2>
           <div className="space-y-2">
             {!data?.users || data.users.length === 0 ? (
-              <div className="p-3 bg-[#130031] rounded-lg border border-white/5 text-xs text-slate-500 italic font-mono">
+              <div className="p-3 bg-[#0B0D14] rounded-lg border border-white/5 text-xs text-slate-500 italic font-mono">
                 {data?.message || 'Flagsmith Admin API unavailable; no user accounts could be retrieved.'}
               </div>
             ) : (
               data.users.map((u: any, idx: number) => (
                 <div
                   key={idx}
-                  className="p-3 bg-[#130031] rounded-lg border border-white/5 text-xs space-y-1"
+                  className="p-3 bg-[#0B0D14] rounded-lg border border-white/5 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono font-bold text-white">{u.email || u.username}</span>
@@ -135,14 +135,14 @@ export const AccessGraph: React.FC = () => {
           </h2>
           <div className="space-y-2">
             {!data?.groups || data.groups.length === 0 ? (
-              <div className="p-3 bg-[#130031] rounded-lg border border-white/5 text-xs text-slate-500 italic font-mono">
+              <div className="p-3 bg-[#0B0D14] rounded-lg border border-white/5 text-xs text-slate-500 italic font-mono">
                 No custom RBAC groups configured in Flagsmith.
               </div>
             ) : (
               data.groups.map((g: any, idx: number) => (
                 <div
                   key={idx}
-                  className="p-3 bg-[#130031] rounded-lg border border-white/5 text-xs space-y-1"
+                  className="p-3 bg-[#0B0D14] rounded-lg border border-white/5 text-xs space-y-1"
                 >
                   <div className="font-bold text-white">{g.name}</div>
                   <div className="text-[11px] text-slate-400 font-mono">
@@ -162,14 +162,14 @@ export const AccessGraph: React.FC = () => {
           </h2>
           <div className="space-y-2">
             {!data?.keys || data.keys.length === 0 ? (
-              <div className="p-3 bg-[#130031] rounded-lg border border-white/5 text-xs text-slate-500 italic font-mono">
+              <div className="p-3 bg-[#0B0D14] rounded-lg border border-white/5 text-xs text-slate-500 italic font-mono">
                 No Master API keys audited.
               </div>
             ) : (
               data.keys.map((k: any, idx: number) => (
                 <div
                   key={idx}
-                  className="p-3 bg-[#130031] rounded-lg border border-white/5 text-xs space-y-1.5"
+                  className="p-3 bg-[#0B0D14] rounded-lg border border-white/5 text-xs space-y-1.5"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-mono font-bold text-white text-[11px]">{k.name || k.prefix}</span>

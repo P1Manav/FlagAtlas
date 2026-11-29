@@ -99,7 +99,7 @@ def test_command_palette_and_nav_layout(ui_page: Page, e2e_config):
     ensure_logged_in(ui_page, e2e_config)
 
     # Click the command palette trigger button in the navbar
-    palette_trigger = ui_page.locator("button[title*='Quick Finder'], button:has-text('Search...')").first
+    palette_trigger = ui_page.locator("button[title*='Search flags'], button[aria-label*='Search flags'], button[title*='Quick Finder']").first
     palette_trigger.click()
     ui_page.wait_for_selector("[cmdk-root], [cmdk-dialog]", timeout=8000)
 

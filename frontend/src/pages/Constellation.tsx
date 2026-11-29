@@ -150,7 +150,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
     }
     starGeo.setAttribute('position', new THREE.BufferAttribute(starCoords, 3))
     const starMat = new THREE.PointsMaterial({
-      color: 0xccffff,
+      color: 0x2dd4bf,
       size: 2.2,
       transparent: true,
       opacity: 0.55,
@@ -161,7 +161,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
     // Ambient and focal directional lights
     const ambient = new THREE.AmbientLight(0xffffff, 0.85)
     scene.add(ambient)
-    const p1 = new THREE.PointLight(0xccffff, 3.0, 1400)
+    const p1 = new THREE.PointLight(0x2dd4bf, 3.0, 1400)
     p1.position.set(200, 300, 200)
     scene.add(p1)
 
@@ -197,11 +197,11 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
     const sphere = new THREE.Mesh(sphereGeo, sphereMat)
     group.add(sphere)
 
-    // 2. Ownerless Planetary Torus Ring (using #CCFFFF)
+    // 2. Ownerless Planetary Torus Ring (using #2DD4BF)
     if (node.ownerless) {
       const ringGeo = new THREE.TorusGeometry(size * 1.7, 0.7, 8, 28)
       const ringMat = new THREE.MeshStandardMaterial({
-        color: 0xccffff,
+        color: 0x2dd4bf,
         emissive: 0x00e5ff,
         emissiveIntensity: 0.6,
       })
@@ -212,7 +212,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
 
     // 3. Text label sprite via three-spritetext
     const sprite = new SpriteText(node.name)
-    sprite.color = '#F8FAFC'
+    sprite.color = '#EEF0F5'
     sprite.textHeight = Math.max(3.5, size * 0.55)
     sprite.fontFace = 'monospace'
     sprite.backgroundColor = 'rgba(31, 4, 77, 0.9)'
@@ -309,11 +309,11 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
           <div className="flex items-center gap-2">
             <MonoLabel text="CELESTIAL MAP" coordinate="CONST-003 / 3D-GL" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#F0F6FF] flex items-center space-x-2.5 mt-1">
-            <Globe2 className="w-7 h-7 text-[#CCFFFF]" />
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
+            <Globe2 className="w-7 h-7 text-[#2DD4BF]" />
             <span>Constellation Map</span>
           </h1>
-          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+          <p className="text-xs font-mono text-[#A3A9B8] mt-1">
             Living force-directed constellation of feature flags, shared AST modules, and policy constraints in WebGL space.
           </p>
         </div>
@@ -322,8 +322,8 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
           {/* Mode Switcher */}
           <Segmented
             options={[
-              { id: '3d', label: '3D Constellation', icon: <Box className="w-3.5 h-3.5 text-[#CCFFFF]" /> },
-              { id: '2d', label: '2D Starfield', icon: <Square className="w-3.5 h-3.5 text-[#CCFFFF]" /> },
+              { id: '3d', label: '3D Constellation', icon: <Box className="w-3.5 h-3.5 text-[#2DD4BF]" /> },
+              { id: '2d', label: '2D Starfield', icon: <Square className="w-3.5 h-3.5 text-[#2DD4BF]" /> },
               { id: 'clusters', label: 'Cluster Overview', icon: <Layers className="w-3.5 h-3.5 text-[#FFB686]" /> },
             ]}
             value={mode}
@@ -339,7 +339,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
               type="button"
               onClick={handleResetNodePositions}
               title="Reset sticky dragged positions back to simulation equilibrium"
-              className="px-2.5 py-1.5 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-[#FFB686]/30 text-[#FFB686] text-xs font-mono flex items-center gap-1.5 transition-all shadow-sm"
+              className="px-2.5 py-1.5 rounded-xl bg-[#11141C] hover:bg-[#181C26] border border-[#FFB686]/30 text-[#FFB686] text-xs font-mono flex items-center gap-1.5 transition-colors shadow-sm"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Positions</span>
@@ -350,18 +350,18 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
             type="button"
             onClick={handleResetCamera}
             title="Reset Camera & Center Constellation"
-            className="p-2 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-[#CCFFFF]/20 text-slate-300 transition-colors"
+            className="p-2 rounded-xl bg-[#11141C] hover:bg-[#181C26] border border-[#2DD4BF]/20 text-slate-300 transition-colors"
           >
-            <Maximize2 className="w-4 h-4 text-[#CCFFFF]" />
+            <Maximize2 className="w-4 h-4 text-[#2DD4BF]" />
           </button>
 
           <PageHelpButton tabId="constellation" />
 
           <button
             onClick={loadGraph}
-            className="px-3 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] border border-[#CCFFFF]/20 text-slate-200 text-xs font-mono rounded-xl flex items-center space-x-1.5 transition"
+            className="px-3 py-1.5 bg-[#11141C] hover:bg-[#181C26] border border-[#2DD4BF]/20 text-slate-200 text-xs font-mono rounded-xl flex items-center space-x-1.5 transition"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#CCFFFF]' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#2DD4BF]' : ''}`} />
             <span>Sync</span>
           </button>
         </div>
@@ -375,37 +375,37 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
       )}
 
       {/* Legend Ribbon */}
-      <GlassPanel className="p-3 border-[#CCFFFF]/15 bg-[#130031]/90 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+      <GlassPanel className="p-3 border-[#2DD4BF]/15 bg-[#0B0D14]/90 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="text-slate-400 uppercase text-[10px] tracking-wider font-semibold">
-            Risk & Hierarchy Legend:
+          <span className="text-[#A3A9B8] text-xs font-medium">
+            Risk &amp; Hierarchy Legend
           </span>
           <span className="flex items-center space-x-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(34,197,94,0.6)]" />
-            <span className="text-emerald-300">Low Risk</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#4CC38A]" />
+            <span className="text-[#4CC38A]">Low Risk</span>
           </span>
           <span className="flex items-center space-x-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#FFB686] shadow-[0_0_8px_rgba(255,182,134,0.6)]" />
-            <span className="text-[#FFB686]">Medium Risk</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#E5A03D]" />
+            <span className="text-[#FBBF24]">Medium Risk</span>
           </span>
           <span className="flex items-center space-x-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#E49260] shadow-[0_0_8px_rgba(228,146,96,0.6)]" />
-            <span className="text-[#E49260]">High Risk</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#F97316]" />
+            <span className="text-[#FB923C]">High Risk</span>
           </span>
           <span className="flex items-center space-x-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-400 shadow-[0_0_8px_rgba(239,68,68,0.6)]" />
-            <span className="text-red-300">Critical Risk</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#E5484D]" />
+            <span className="text-[#F87171]">Critical Risk</span>
           </span>
           <span className="flex items-center space-x-1.5">
-            <span className="w-3.5 h-3.5 rounded-full border-2 border-[#FFB686] bg-transparent flex items-center justify-center">
-              <span className="w-1 h-1 rounded-full bg-[#FFB686]" />
+            <span className="w-3.5 h-3.5 rounded-full border-2 border-[#E5A03D] bg-transparent flex items-center justify-center">
+              <span className="w-1 h-1 rounded-full bg-[#E5A03D]" />
             </span>
-            <span className="text-[#FFB686]">Ownerless Flag Ring</span>
+            <span className="text-[#FBBF24]">Ownerless Flag Ring</span>
           </span>
         </div>
 
         <div className="text-[10px] text-slate-400 flex items-center gap-2">
-          <Pin className="w-3 h-3 text-[#CCFFFF]" />
+          <Pin className="w-3 h-3 text-[#2DD4BF]" />
           <span>Nodes are sticky when dragged</span>
           <span>•</span>
           <span>Click node for dossier</span>
@@ -417,13 +417,13 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
         {mode === 'clusters' ? (
           <div className="flex-1 min-h-[680px] flex flex-col space-y-2">
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-mono text-[#CCFFFF] font-semibold flex items-center gap-2">
+              <span className="text-xs font-mono text-[#2DD4BF] font-semibold flex items-center gap-2">
                 <Layers className="w-4 h-4 text-[#FFB686]" />
                 <span>Cluster Domain Grouping (Tags & Boundaries)</span>
               </span>
               <Segmented
                 options={[
-                  { id: 'map', label: 'Cluster Map (Sticky Drag)', icon: <Network className="w-3.5 h-3.5 text-[#CCFFFF]" /> },
+                  { id: 'map', label: 'Cluster Map (Sticky Drag)', icon: <Network className="w-3.5 h-3.5 text-[#2DD4BF]" /> },
                   { id: 'mermaid', label: 'Mermaid Diagram (Editor)', icon: <Layers className="w-3.5 h-3.5 text-[#FFB686]" /> },
                 ]}
                 value={clusterSubMode}
@@ -442,7 +442,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
                 className="flex-1 min-h-[680px]"
               />
             ) : (
-              <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#CCFFFF]/25 bg-[#130031] shadow-2xl">
+              <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#2DD4BF]/25 bg-[#0B0D14] shadow-2xl">
                 <ForceGraph2D
                   ref={fg2dRef}
                   graphData={data}
@@ -469,7 +469,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
                     if (node.ownerless) {
                       ctx.beginPath()
                       ctx.arc(node.x, node.y, r + 7, 0, 2 * Math.PI, false)
-                      ctx.strokeStyle = '#CCFFFF'
+                      ctx.strokeStyle = '#2DD4BF'
                       ctx.lineWidth = 2 / globalScale
                       ctx.stroke()
                     }
@@ -479,7 +479,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
                     ctx.font = `${tagFontSize}px monospace`
                     ctx.textAlign = 'center'
                     ctx.textBaseline = 'bottom'
-                    ctx.fillStyle = '#CCFFFF'
+                    ctx.fillStyle = '#2DD4BF'
                     ctx.fillText(`[${cluster}]`, node.x, node.y - r - 2)
 
                     // Crisp flag name label below node
@@ -487,7 +487,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
                     ctx.font = `${fontSize}px monospace`
                     ctx.textAlign = 'center'
                     ctx.textBaseline = 'top'
-                    ctx.fillStyle = '#F0F6FF'
+                    ctx.fillStyle = '#EEF0F5'
                     ctx.fillText(label, node.x, node.y + r + 4)
                   }}
                   onNodeClick={(node: any) => {
@@ -495,11 +495,11 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
                   }}
                   linkColor={() => 'rgba(204, 255, 255, 0.45)'}
                   linkWidth={1.4}
-                  backgroundColor="#130031"
+                  backgroundColor="#0B0D14"
                 />
 
                 <div className="absolute top-4 left-4 z-10 pointer-events-none">
-                  <span className="px-2.5 py-1 rounded-lg bg-[#1F044D]/90 border border-[#CCFFFF]/30 text-xs font-mono text-[#F0F6FF] shadow-md backdrop-blur-md">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#11141C]/90 border border-[#2DD4BF]/30 text-xs font-mono text-[#EEF0F5] shadow-md backdrop-blur-md">
                     Renderer: <strong>Clustered Domain Starfield (Sticky Drag)</strong>
                   </span>
                 </div>
@@ -507,7 +507,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
             )}
           </div>
         ) : mode === '3d' && webglAvailable ? (
-          <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#CCFFFF]/25 bg-[#130031] shadow-2xl">
+          <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#2DD4BF]/25 bg-[#0B0D14] shadow-2xl">
             <Suspense
               fallback={
                 <div className="h-full flex items-center justify-center text-xs text-slate-400 font-mono">
@@ -528,20 +528,20 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
                 linkColor={(l: any) => l.color || 'rgba(204, 255, 255, 0.45)'}
                 linkWidth={1.2}
                 linkOpacity={0.4}
-                backgroundColor="#130031"
+                backgroundColor="#0B0D14"
                 showNavInfo={false}
               />
             </Suspense>
 
             {/* Overlay Badges */}
             <div className="absolute top-4 left-4 z-10 flex items-center gap-2 pointer-events-none">
-              <span className="px-2.5 py-1 rounded-lg bg-[#1F044D]/90 border border-[#CCFFFF]/30 text-xs font-mono text-[#F8FAFC] shadow-md backdrop-blur-md">
+              <span className="px-2.5 py-1 rounded-lg bg-[#11141C]/90 border border-[#2DD4BF]/30 text-xs font-mono text-[#EEF0F5] shadow-md backdrop-blur-md">
                 Renderer: <strong>WebGL 3D (Emissive Materials + Sticky Drag)</strong>
               </span>
             </div>
           </GlassPanel>
         ) : (
-          <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#CCFFFF]/25 bg-[#130031] shadow-2xl">
+          <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#2DD4BF]/25 bg-[#0B0D14] shadow-2xl">
             <ForceGraph2D
               ref={fg2dRef}
               graphData={data}
@@ -577,7 +577,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
                 ctx.font = `${fontSize}px monospace`
                 ctx.textAlign = 'center'
                 ctx.textBaseline = 'top'
-                ctx.fillStyle = '#F0F6FF'
+                ctx.fillStyle = '#EEF0F5'
                 ctx.fillText(label, node.x, node.y + r + 4)
               }}
               onNodeClick={(node: any) => {
@@ -585,11 +585,11 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
               }}
               linkColor={() => 'rgba(64, 153, 255, 0.35)'}
               linkWidth={1.2}
-              backgroundColor="#130031"
+              backgroundColor="#0B0D14"
             />
 
             <div className="absolute top-4 left-4 z-10 pointer-events-none">
-              <span className="px-2.5 py-1 rounded-lg bg-[#1F044D]/90 border border-[#CCFFFF]/30 text-xs font-mono text-[#F0F6FF] shadow-md backdrop-blur-md">
+              <span className="px-2.5 py-1 rounded-lg bg-[#11141C]/90 border border-[#2DD4BF]/30 text-xs font-mono text-[#EEF0F5] shadow-md backdrop-blur-md">
                 Renderer: <strong>2D Canvas Constellation (Sticky Drag)</strong>
               </span>
             </div>
@@ -608,7 +608,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
           <div className="space-y-6">
             <div>
               <span className="text-xs font-mono text-slate-400 uppercase">Feature Flag</span>
-              <div className="text-xl font-mono text-[#CCFFFF] mt-1 p-3 rounded-xl bg-[#130031] border border-[#CCFFFF]/30 font-bold">
+              <div className="text-xl font-mono text-[#2DD4BF] mt-1 p-3 rounded-xl bg-[#0B0D14] border border-[#2DD4BF]/30 font-bold">
                 {selectedNode.name}
               </div>
             </div>
@@ -645,7 +645,7 @@ export const Constellation: React.FC<ConstellationProps> = ({ onSelectFlag }) =>
                 onSelectFlag(selectedNode.name)
                 setSelectedNode(null)
               }}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#CCFFFF] to-[#CCFFFF] hover:from-[#99FFFF] hover:to-[#CCFFFF] text-white font-medium text-xs font-mono transition-all shadow-lg shadow-[#CCFFFF]/30"
+              className="btn-3d-action w-full py-2.5 rounded-lg text-xs font-mono cursor-pointer"
             >
               Open Full Dossier Evidence →
             </button>

@@ -56,7 +56,7 @@ export const Targeting: React.FC = () => {
           <div className="flex items-center gap-2">
             <MonoLabel text="AUDIENCE & TRAIT PRIVACY" coordinate="SEG-004 / PII-RADAR" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
             <Target className="w-7 h-7 text-cyan-400" />
             <span>Targeting, Segments & Trait Privacy</span>
           </h1>
@@ -69,7 +69,7 @@ export const Targeting: React.FC = () => {
           <PageHelpButton tabId="targeting" />
           <button
             onClick={loadTargeting}
-            className="self-start md:self-auto px-3.5 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] text-[#EAF0FF] text-xs font-mono font-semibold rounded-xl border border-white/10 flex items-center space-x-2 transition"
+            className="self-start md:self-auto px-3.5 py-1.5 bg-[#11141C] hover:bg-[#181C26] text-[#EEF0F5] text-xs font-mono font-semibold rounded-xl border border-white/10 flex items-center space-x-2 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Re-evaluate Segments</span>
@@ -79,7 +79,7 @@ export const Targeting: React.FC = () => {
 
       {/* Sensitive Trait Scanner Hero Alert */}
       <div className="space-y-3">
-        <h2 className="text-xs font-mono font-bold text-rose-400 uppercase tracking-wider flex items-center space-x-1.5">
+        <h2 className="text-xs font-mono font-bold text-rose-400 tracking-normal flex items-center space-x-1.5">
           <ShieldAlert className="w-4 h-4" />
           <span>Sensitive PII Trait Radar Findings</span>
         </h2>
@@ -121,7 +121,7 @@ export const Targeting: React.FC = () => {
       {/* Audience Breakdown Grid */}
       <GlassPanel className="p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-white/5 pb-3">
-          <h2 className="text-xs font-mono font-bold text-slate-300 uppercase tracking-wider flex items-center space-x-1.5">
+          <h2 className="text-xs font-mono font-bold text-slate-300 tracking-normal flex items-center space-x-1.5">
             <PieChart className="w-4 h-4 text-cyan-400" />
             <span>
               Audience Reach Breakdown (
@@ -141,7 +141,7 @@ export const Targeting: React.FC = () => {
 
         <div className="space-y-3">
           {!data?.audience_breakdown || data.audience_breakdown.length === 0 ? (
-            <div className="p-3 bg-[#130031] rounded-xl border border-white/5 text-xs text-slate-500 italic font-mono">
+            <div className="p-3 bg-[#0B0D14] rounded-xl border border-white/5 text-xs text-slate-500 italic font-mono">
               No identities available from Flagsmith environment. Connect live identities or run seed to evaluate audience reach.
             </div>
           ) : (
@@ -156,9 +156,9 @@ export const Targeting: React.FC = () => {
                     </span>
                   </div>
                   {/* Visual Progress Bar */}
-                  <div className="w-full bg-[#130031] h-2.5 rounded-full overflow-hidden border border-white/5">
+                  <div className="w-full bg-[#0B0D14] h-2.5 rounded-full overflow-hidden border border-white/5">
                     <div
-                      className="bg-gradient-to-r from-cyan-500 to-indigo-500 h-full rounded-full transition-all duration-500"
+                      className="bg-[#2DD4BF] h-full rounded-full transition-colors duration-500"
                       style={{ width: `${Math.min(100, Math.max(5, pct))}%` }}
                     />
                   </div>

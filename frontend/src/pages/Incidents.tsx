@@ -170,7 +170,7 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
       <div className="p-3.5 bg-slate-900/90 border border-amber-600/50 rounded-xl flex items-start space-x-3 text-xs shadow-lg">
         <Info className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
         <div className="space-y-0.5">
-          <span className="font-bold text-amber-300 uppercase tracking-wider text-[10px]">
+          <span className="font-bold text-amber-300 tracking-normal text-[10px]">
             Correlation, Not Causation Notice
           </span>
           <p className="text-slate-300 leading-relaxed">
@@ -558,7 +558,7 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
 
                   {/* Correlated Suspect Flags Ranking for this Incident */}
                   <div className="space-y-2">
-                    <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center space-x-1.5">
+                    <h3 className="text-xs font-semibold text-slate-300 tracking-normal flex items-center space-x-1.5">
                       <Activity className="w-4 h-4 text-amber-400" />
                       <span>Correlated Suspect Flags (AST Callgraph + Temporal Proximity)</span>
                     </h3>
@@ -609,7 +609,7 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
                                   `Emergency incident rollback for ${currentEvent.id}`
                                 )
                               }
-                              className="self-start sm:self-center px-3 py-1.5 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white font-semibold rounded text-xs transition flex items-center space-x-1.5 shadow"
+                              className="self-start sm:self-center px-3 py-1.5 bg-[#E5484D] hover:bg-[#F87171] text-white font-semibold rounded text-xs transition flex items-center space-x-1.5 shadow"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                               <span>Propose Rollback in Action Service</span>
@@ -675,7 +675,7 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
                           `Revert change ${currentEvent.id} from Incident Replay`
                         )
                       }
-                      className="px-3.5 py-1.5 bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white font-semibold rounded text-xs transition flex items-center space-x-1.5 shadow"
+                      className="px-3.5 py-1.5 bg-[#2DD4BF] hover:bg-[#5EEAD4] text-[#042F2E] font-semibold rounded text-xs transition flex items-center space-x-1.5 shadow"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Revert via Action Service</span>
@@ -787,7 +787,7 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
 
                 {/* Suspect Flags Ranking */}
                 <div className="space-y-2">
-                  <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center space-x-1.5">
+                  <h3 className="text-xs font-semibold text-slate-400 tracking-normal flex items-center space-x-1.5">
                     <Activity className="w-3.5 h-3.5 text-amber-400" />
                     <span>Correlated Suspect Flags (Temporal Proximity + AST Callgraph)</span>
                   </h3>
@@ -829,7 +829,7 @@ export const Incidents: React.FC<IncidentsProps> = ({ onProposeRollback }) => {
                               `Emergency incident rollback for ${inc.id}`
                             )
                           }
-                          className="self-start sm:self-center px-3 py-1.5 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white font-semibold rounded text-xs transition flex items-center space-x-1.5 shadow"
+                          className="self-start sm:self-center px-3 py-1.5 bg-[#E5484D] hover:bg-[#F87171] text-white font-semibold rounded text-xs transition flex items-center space-x-1.5 shadow"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>Propose Rollback in Action Service</span>

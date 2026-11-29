@@ -4,26 +4,32 @@
 @import "@fontsource/fraunces";
 
 @theme {
-  --color-ink: #130031;
-  --color-panel: #1F044D;
-  --color-raised: #2E0973;
-  --color-hairline: rgba(204, 255, 255, 0.28);
+  /* FlagAtlas Ink Neutral Ramp + Brand Shield Teal Accent */
+  --color-ink: #0B0D14;
+  --color-surface-deep: #07080D;
+  --color-panel: #11141C;
+  --color-raised: #181C26;
+  --color-hairline: rgba(238, 240, 245, 0.08);
 
-  /* User Specified Midnight Plum (#130031) & Electric Ice Cyan (#CCFFFF) Theme */
-  --color-cyan-ice: #CCFFFF;
-  --color-cyan-bright: #99FFFF;
-  --color-cyan-electric: #00E5FF;
-  --color-cyan-deep: #0088A3;
+  --color-text-primary: #EEF0F5;
+  --color-text-secondary: #A3A9B8;
+  --color-text-muted: #7A8296;
 
-  --color-purple-deep: #130031;
-  --color-purple-panel: #1F044D;
-  --color-purple-raised: #2E0973;
-  --color-purple-glow: #3E0C9E;
+  /* Brand Accent derived from FlagAtlas Globe & Shield Logo */
+  --color-cyan-ice: #2DD4BF;
+  --color-cyan-bright: #5EEAD4;
+  --color-cyan-electric: #14B8A6;
+  --color-cyan-deep: #0F766E;
 
-  /* Strict Semantic Status (3 fixed states: Good=Green, Warning=Yellow/Orange, Bad=Red) */
-  --color-status-good: #22C55E;
-  --color-status-warning: #F59E0B;
-  --color-status-bad: #EF4444;
+  --color-purple-deep: #0B0D14;
+  --color-purple-panel: #11141C;
+  --color-purple-raised: #1A1F2B;
+  --color-purple-glow: #232938;
+
+  /* Strict Semantic Status (Green / Amber / Red) */
+  --color-status-good: #4CC38A;
+  --color-status-warning: #E5A03D;
+  --color-status-bad: #E5484D;
 
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -32,6 +38,7 @@
 
 :root {
   color-scheme: dark;
+  --ease-craft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -41,7 +48,7 @@ html {
 
 body {
   background-color: var(--color-ink);
-  color: #F8FAFC;
+  color: var(--color-text-primary);
   min-height: 100vh;
   max-width: 100%;
   font-family: var(--font-sans);
@@ -50,139 +57,118 @@ body {
   overflow-x: hidden;
 }
 
-/* Atmospheric Cosmic Graticule Grid */
-.bg-graticule {
-  background-color: var(--color-ink);
-  background-image: 
-    radial-gradient(ellipse 90% 60% at 50% -10%, rgba(204, 255, 255, 0.12) 0%, rgba(62, 12, 158, 0.25) 50%, transparent 80%),
-    radial-gradient(circle 800px at 90% 90%, rgba(204, 255, 255, 0.08) 0%, transparent 60%),
-    linear-gradient(to right, rgba(204, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(204, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
-/* 3D Glass Slab Panel */
+/* Quiet Cartographic Coordinate Grid (zero radial blobs) */
+.bg-graticule {
+  background-color: var(--color-ink);
+  background-image:
+    linear-gradient(to right, rgba(238, 240, 245, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(238, 240, 245, 0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Surface Steps & Hairline Depth */
 .glass-panel {
-  background: linear-gradient(180deg, rgba(31, 4, 77, 0.88) 0%, rgba(19, 0, 49, 0.96) 100%);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(204, 255, 255, 0.22);
-  box-shadow: 
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.5),
-    0 18px 42px -8px rgba(0, 0, 0, 0.8),
-    0 4px 14px rgba(204, 255, 255, 0.08);
+  background-color: #11141C;
+  border: 1px solid rgba(238, 240, 245, 0.08);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
 }
 
 .glass-panel-elevated {
-  background: linear-gradient(180deg, rgba(46, 9, 115, 0.94) 0%, rgba(26, 3, 70, 0.98) 100%);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(204, 255, 255, 0.35);
-  box-shadow: 
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.30),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.6),
-    0 24px 50px -10px rgba(0, 0, 0, 0.9),
-    0 8px 24px rgba(204, 255, 255, 0.15);
+  background-color: #151923;
+  border: 1px solid rgba(238, 240, 245, 0.12);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 12px 32px rgba(0, 0, 0, 0.38);
 }
 
-/* Tactile 3D Buttons */
+/* Secondary Instrument Button */
 .btn-3d-primary {
-  background: linear-gradient(180deg, #3E0C9E 0%, #22055D 100%);
-  border: 1px solid rgba(204, 255, 255, 0.45);
-  border-bottom: 3px solid #140139;
-  box-shadow: 
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 14px rgba(0, 0, 0, 0.5);
-  color: #ffffff;
-  font-weight: 600;
-  transition: all 0.12s ease;
+  background-color: #1A1E28;
+  border: 1px solid rgba(238, 240, 245, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #EEF0F5;
+  font-weight: 500;
+  transition: background-color 150ms var(--ease-craft), border-color 150ms var(--ease-craft), transform 120ms var(--ease-craft);
 }
 .btn-3d-primary:hover {
-  background: linear-gradient(180deg, #5312CF 0%, #2F087F 100%);
-  border-color: #CCFFFF;
-  box-shadow: 
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 6px 18px rgba(204, 255, 255, 0.25);
+  background-color: #222836;
+  border-color: rgba(238, 240, 245, 0.22);
 }
 .btn-3d-primary:active {
-  transform: translateY(2px);
-  border-bottom-width: 1px;
-  box-shadow: 
-    inset 0 1px 0 rgba(0, 0, 0, 0.3),
-    0 2px 6px rgba(0, 0, 0, 0.4);
+  transform: scale(0.98);
 }
 
-/* Tactile 3D Action Service Button (Electric Ice Cyan #CCFFFF with High Contrast Deep Plum Text) */
+/* Primary Brand Action Service CTA (Crisp Off-White / High-Contrast Teal Ink) */
 .btn-3d-action {
-  background: linear-gradient(180deg, #CCFFFF 0%, #80FFFF 50%, #00B4D8 100%);
-  border: 1px solid #FFFFFF;
-  border-bottom: 3px solid #007799;
-  box-shadow: 
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    0 4px 16px rgba(204, 255, 255, 0.45);
-  color: #0A001F;
-  font-weight: 700;
-  transition: all 0.12s ease;
+  background-color: #2DD4BF;
+  border: 1px solid #5EEAD4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #042F2E;
+  font-weight: 600;
+  transition: background-color 150ms var(--ease-craft), border-color 150ms var(--ease-craft), transform 120ms var(--ease-craft);
 }
 .btn-3d-action:hover {
-  filter: brightness(1.08);
-  box-shadow: 
-    inset 0 1px 0 #FFFFFF,
-    0 6px 22px rgba(204, 255, 255, 0.65);
+  background-color: #5EEAD4;
+  border-color: #99F6E4;
 }
 .btn-3d-action:active {
-  transform: translateY(2px);
-  border-bottom-width: 1px;
-  box-shadow: 
-    inset 0 1px 0 rgba(0, 0, 0, 0.25),
-    0 2px 8px rgba(204, 255, 255, 0.3);
+  transform: scale(0.98);
 }
 
-/* 3D Raised Active Tab */
+/* Active Navigation Tab (Neutral surface step + hairline highlight) */
 .tab-3d-active {
-  background: linear-gradient(180deg, #2E0973 0%, #1A0342 100%);
-  border: 1px solid #CCFFFF;
-  border-bottom: 2px solid #CCFFFF;
-  box-shadow: 
-    inset 0 1px 0 0 rgba(204, 255, 255, 0.45),
-    0 4px 14px rgba(204, 255, 255, 0.25);
-  color: #CCFFFF;
+  background-color: #1A1E28;
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  color: #EEF0F5;
 }
 
-/* 3D Floating Icon Drop Shadow */
 .icon-3d-shadow {
-  filter: drop-shadow(0 6px 12px rgba(204, 255, 255, 0.35));
+  filter: none;
 }
 
-/* Custom subtle scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #130031;
+  background: #07080D;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2E0973;
+  background: #232938;
   border-radius: 9999px;
-  border: 1px solid rgba(204, 255, 255, 0.2);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #CCFFFF;
+  background: #3A4256;
 }
 
 /* Accessible focus ring */
 *:focus-visible {
-  outline: 2px solid #CCFFFF;
+  outline: 2px solid #2DD4BF;
   outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  *, *::before, *::after {
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
   }
+}
+
+/* Crisp React Flow overrides */
+.react-flow__controls {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+}
+.react-flow__controls-button {
+  background-color: #11141C !important;
+  border-color: rgba(238, 240, 245, 0.1) !important;
+  color: #EEF0F5 !important;
+}
+.react-flow__controls-button:hover {
+  background-color: #1A1E28 !important;
 }

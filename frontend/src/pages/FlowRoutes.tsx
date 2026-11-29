@@ -124,14 +124,14 @@ export const FlowRoutes: React.FC = () => {
       let borderClass = 'border-slate-700'
       let dotColor = 'bg-slate-400'
       if (isActive) {
-        borderClass = 'border-emerald-500/50 shadow-[0_0_16px_rgba(34,197,94,0.3)]'
+        borderClass = 'border-emerald-500/50'
         dotColor = 'bg-emerald-400'
       } else if (isBlocked) {
-        borderClass = 'border-[#FFB686]/50 shadow-[0_0_16px_rgba(255,182,134,0.3)]'
+        borderClass = 'border-[#FFB686]/50'
         dotColor = 'bg-[#FFB686]'
       } else if (isVuln) {
-        borderClass = 'border-rose-500/60 shadow-[0_0_24px_rgba(239,68,68,0.4)] animate-pulse'
-        dotColor = 'bg-rose-400 animate-ping'
+        borderClass = 'border-rose-500/60'
+        dotColor = 'bg-rose-400'
       }
 
       return {
@@ -140,11 +140,11 @@ export const FlowRoutes: React.FC = () => {
           label: (
             <div className="p-3 text-left font-sans select-none">
               <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-semibold text-[#F8FAFC] truncate">
+                <span className="flex items-center gap-1.5 text-xs font-semibold text-[#EEF0F5] truncate">
                   <span className={`w-2 h-2 rounded-full ${dotColor}`} />
                   {n.label}
                 </span>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-[#CCFFFF] border border-[#CCFFFF]/20">
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-[#2DD4BF] border border-[#2DD4BF]/20">
                   {n.endpoint || '/'}
                 </span>
               </div>
@@ -158,7 +158,7 @@ export const FlowRoutes: React.FC = () => {
 
               <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-mono">
                 <StatusPill status={n.status} />
-                <span className="text-slate-400 hover:text-[#CCFFFF] transition-colors">
+                <span className="text-slate-400 hover:text-[#2DD4BF] transition-colors">
                   Inspect & Sim →
                 </span>
               </div>
@@ -167,14 +167,14 @@ export const FlowRoutes: React.FC = () => {
           rawNode: n,
         },
         style: {
-          backgroundColor: '#1F044D',
+          backgroundColor: '#11141C',
           borderRadius: 14,
           border: '1px solid rgba(204, 255, 255, 0.25)',
           boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0,0,0,0.6)',
           width: 280,
-          color: '#F8FAFC',
+          color: '#EEF0F5',
         },
-        className: `hover:border-[#CCFFFF]/80 transition-all ${borderClass}`,
+        className: `hover:border-[#2DD4BF]/80 transition-colors ${borderClass}`,
       }
     })
 
@@ -189,15 +189,15 @@ export const FlowRoutes: React.FC = () => {
         type: 'smoothstep',
         animated: Boolean(isVulnEdge),
         style: {
-          stroke: isVulnEdge ? '#EF4444' : '#CCFFFF',
+          stroke: isVulnEdge ? '#EF4444' : '#2DD4BF',
           strokeWidth: isVulnEdge ? 2.5 : 1.8,
           opacity: isVulnEdge ? 1 : 0.75,
         },
-        labelStyle: { fill: '#CCFFFF', fontSize: 10, fontFamily: 'monospace' },
-        labelBgStyle: { fill: '#130031', fillOpacity: 0.9 },
+        labelStyle: { fill: '#2DD4BF', fontSize: 10, fontFamily: 'monospace' },
+        labelBgStyle: { fill: '#0B0D14', fillOpacity: 0.9 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: isVulnEdge ? '#EF4444' : '#CCFFFF',
+          color: isVulnEdge ? '#EF4444' : '#2DD4BF',
         },
       }
     })
@@ -289,11 +289,11 @@ export const FlowRoutes: React.FC = () => {
           <div className="flex items-center gap-2">
             <MonoLabel text="TOPOLOGY" coordinate="FLOW-001 / DAG-LR" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#F8FAFC] flex items-center space-x-2.5 mt-1">
-            <GitBranch className="w-7 h-7 text-[#CCFFFF]" />
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
+            <GitBranch className="w-7 h-7 text-[#2DD4BF]" />
             <span>Interactive Flow Routes</span>
           </h1>
-          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+          <p className="text-xs font-mono text-[#A3A9B8] mt-1">
             Hierarchical routing DAG connecting storefront entry points, gated business logic, and payment checkout flows.
           </p>
         </div>
@@ -302,8 +302,8 @@ export const FlowRoutes: React.FC = () => {
           {/* View Mode Toggle */}
           <Segmented
             options={[
-              { id: 'diagram', label: 'Diagram View', icon: <Layers className="w-3.5 h-3.5 text-[#CCFFFF]" /> },
-              { id: 'interactive', label: 'Interactive Canvas', icon: <Network className="w-3.5 h-3.5 text-[#99FFFF]" /> },
+              { id: 'diagram', label: 'Diagram View', icon: <Layers className="w-3.5 h-3.5 text-[#2DD4BF]" /> },
+              { id: 'interactive', label: 'Interactive Canvas', icon: <Network className="w-3.5 h-3.5 text-[#5EEAD4]" /> },
             ]}
             value={viewMode}
             onChange={(val) => setViewMode(val)}
@@ -314,9 +314,9 @@ export const FlowRoutes: React.FC = () => {
               type="button"
               onClick={loadFlow}
               title="Reset node positions to default architectural layout"
-              className="px-3 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] border border-[#CCFFFF]/30 text-xs font-mono text-slate-200 hover:text-[#CCFFFF] rounded-xl transition flex items-center space-x-1.5 shadow"
+              className="px-3 py-1.5 bg-[#11141C] hover:bg-[#181C26] border border-[#2DD4BF]/30 text-xs font-mono text-slate-200 hover:text-[#2DD4BF] rounded-xl transition flex items-center space-x-1.5 shadow"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#CCFFFF]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#2DD4BF]" />
               <span>Reset Layout</span>
             </button>
           )}
@@ -351,10 +351,10 @@ export const FlowRoutes: React.FC = () => {
             className="flex-1 min-h-[660px]"
           />
         ) : (
-          <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#CCFFFF]/25 bg-[#130031] shadow-2xl">
+          <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#2DD4BF]/25 bg-[#0B0D14] shadow-2xl">
             {loading ? (
               <div className="w-full h-full flex flex-col items-center justify-center text-xs font-mono text-slate-400 gap-3">
-                <RotateCcw className="w-6 h-6 animate-spin text-[#CCFFFF]" />
+                <RotateCcw className="w-6 h-6 animate-spin text-[#2DD4BF]" />
                 <span>Loading Interactive Flow Topology...</span>
               </div>
             ) : nodes.length === 0 ? (
@@ -385,8 +385,8 @@ export const FlowRoutes: React.FC = () => {
                     style={{ width: '100%', height: '100%' }}
                     className="bg-graticule w-full h-full"
                   >
-                    <Background color="#CCFFFF" gap={28} size={0.7} className="opacity-15" />
-                    <Controls className="bg-[#1F044D] border-[#CCFFFF]/30 fill-slate-200 [&_button]:border-[#CCFFFF]/20 [&_button]:bg-[#1F044D] [&_button:hover]:bg-[#2E0973]" />
+                    <Background color="#2DD4BF" gap={28} size={0.7} className="opacity-15" />
+                    <Controls className="bg-[#11141C] border-[#2DD4BF]/30 fill-slate-200 [&_button]:border-[#2DD4BF]/20 [&_button]:bg-[#11141C] [&_button:hover]:bg-[#181C26]" />
                     <MiniMap
                       nodeColor={(node: any) => {
                         const status = node.data?.rawNode?.status
@@ -395,16 +395,16 @@ export const FlowRoutes: React.FC = () => {
                         if (status === 'vulnerable') return '#EF4444'
                         return '#64748B'
                       }}
-                      className="bg-[#1F044D]/90 border border-[#CCFFFF]/25 rounded-xl overflow-hidden shadow-xl"
+                      className="bg-[#11141C]/90 border border-[#2DD4BF]/25 rounded-xl overflow-hidden shadow-xl"
                     />
                   </ReactFlow>
                 </ReactFlowProvider>
 
                 <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 pointer-events-none">
-                  <span className="px-2.5 py-1 rounded-lg bg-[#1F044D]/90 border border-[#CCFFFF]/30 text-xs font-mono text-[#F8FAFC] shadow-md backdrop-blur-md">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#11141C]/90 border border-[#2DD4BF]/30 text-xs font-mono text-[#EEF0F5] shadow-md backdrop-blur-md">
                     Layout: <strong>Multi-Tier DAG</strong>
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-[#1F044D]/90 border border-[#CCFFFF]/30 text-xs font-mono text-[#CCFFFF] shadow-md backdrop-blur-md">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#11141C]/90 border border-[#2DD4BF]/30 text-xs font-mono text-[#2DD4BF] shadow-md backdrop-blur-md">
                     Direction: <strong>LR (Left to Right)</strong>
                   </span>
                 </div>
@@ -425,7 +425,7 @@ export const FlowRoutes: React.FC = () => {
           <div className="space-y-6">
             <div>
               <span className="text-xs font-mono text-slate-400 uppercase">Endpoint Path</span>
-              <div className="text-lg font-mono text-[#CCFFFF] mt-1 p-2.5 rounded-xl bg-[#130031] border border-[#CCFFFF]/30">
+              <div className="text-lg font-mono text-[#2DD4BF] mt-1 p-2.5 rounded-xl bg-[#0B0D14] border border-[#2DD4BF]/30">
                 {selectedNodeData.endpoint || selectedNodeData.id}
               </div>
             </div>
@@ -450,9 +450,9 @@ export const FlowRoutes: React.FC = () => {
             {selectedNodeData.file && (
               <div>
                 <span className="text-xs font-mono text-slate-400 uppercase">Source Reference</span>
-                <div className="mt-1 text-xs font-mono text-slate-300 p-2.5 rounded-xl bg-[#130031] border border-white/10 flex items-center justify-between">
+                <div className="mt-1 text-xs font-mono text-slate-300 p-2.5 rounded-xl bg-[#0B0D14] border border-white/10 flex items-center justify-between">
                   <span>{selectedNodeData.file}</span>
-                  <FileCode className="w-4 h-4 text-[#CCFFFF]" />
+                  <FileCode className="w-4 h-4 text-[#2DD4BF]" />
                 </div>
               </div>
             )}
@@ -462,7 +462,7 @@ export const FlowRoutes: React.FC = () => {
               <GlassPanel className="p-4 border border-[#FFB686]/30 bg-[#FFB686]/5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-sm font-semibold text-[#F0F6FF]">Simulate Runtime Toggle</h4>
+                    <h4 className="text-sm font-semibold text-[#EEF0F5]">Simulate Runtime Toggle</h4>
                     <p className="text-xs text-slate-400 mt-0.5">
                       Toggle flag &apos;{selectedNodeData.guard_flag}&apos; in memory to observe downstream routing effects.
                     </p>

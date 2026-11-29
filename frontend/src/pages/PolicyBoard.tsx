@@ -69,11 +69,11 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           <div className="flex items-center gap-2">
             <MonoLabel text="GOVERNANCE & REMEDIATION" coordinate="POL-006 / DETECT-REVERT" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
             <FileCheck2 className="w-7 h-7 text-sky-400" />
             <span>Policy Violation Board</span>
           </h1>
-          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+          <p className="text-xs font-mono text-[#A3A9B8] mt-1">
             Declarative YAML governance rules evaluated across environments. Direct Flagsmith changes are detected and reverted afterwards via Action Service.
           </p>
         </div>
@@ -82,7 +82,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           <PageHelpButton tabId="policies" />
           <button
             onClick={loadPolicies}
-            className="px-3.5 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
+            className="px-3.5 py-1.5 bg-[#11141C] hover:bg-[#181C26] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Re-evaluate</span>
@@ -114,7 +114,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           </div>
 
           {kanban.open.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#130031]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
+            <div className="p-6 rounded-2xl bg-[#0B0D14]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
               No open breaches.
             </div>
           ) : (
@@ -131,7 +131,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
                 <button
                   type="button"
                   onClick={() => onRemediate(v.flag_name, v.environment, false, `Remediate ${v.rule_id}`)}
-                  className="w-full py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white text-xs font-mono font-medium transition shadow"
+                  className="w-full py-1.5 rounded-lg bg-[#E5A03D] hover:bg-[#F59E0B] text-[#140E02] text-xs font-mono font-medium transition shadow"
                 >
                   Fix with Action Service →
                 </button>
@@ -153,7 +153,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           </div>
 
           {kanban.autoReverted.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#130031]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
+            <div className="p-6 rounded-2xl bg-[#0B0D14]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
               No auto-reverted flags.
             </div>
           ) : (
@@ -187,7 +187,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           </div>
 
           {kanban.loopGuarded.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-[#130031]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
+            <div className="p-6 rounded-2xl bg-[#0B0D14]/40 border border-white/5 text-center text-xs font-mono text-slate-500">
               Flapping loop guard idle.
             </div>
           ) : (
@@ -215,7 +215,7 @@ export const PolicyBoard: React.FC<PolicyBoardProps> = ({ onRemediate }) => {
           {activeRules.map((r) => (
             <GlassPanel key={r.id} className="p-3.5 border-white/8 space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-semibold text-[#EAF0FF]">{r.name || r.id}</span>
+                <span className="text-xs font-mono font-semibold text-[#EEF0F5]">{r.name || r.id}</span>
                 <span className="text-[10px] font-mono text-emerald-400">ACTIVE</span>
               </div>
               <p className="text-[11px] text-slate-400 line-clamp-2">{r.description}</p>

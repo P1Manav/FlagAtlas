@@ -308,7 +308,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-ink/95 backdrop-blur-xl border-b border-hairline/30 transition-all w-full select-none" role="banner">
+    <header className="sticky top-0 z-40 bg-[#0B0D14]/95 border-b border-white/8 w-full select-none" role="banner">
       {/* Top Main Navigation Bar */}
       <div className="w-full max-w-[1920px] mx-auto px-3 sm:px-4 lg:px-6 h-16 flex items-center justify-between gap-3 min-w-0">
         {/* Brand Block */}
@@ -323,32 +323,32 @@ export const Navbar: React.FC<NavbarProps> = ({
           tabIndex={0}
           role="button"
           aria-label="FlagAtlas Home"
-          className="flex items-center gap-2.5 cursor-pointer group shrink-0 min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none py-1"
+          className="flex items-center gap-2.5 cursor-pointer group shrink-0 min-w-0 rounded-lg focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:outline-none py-1"
         >
-          <div className="relative w-9 h-9 rounded-xl bg-white/95 border border-[#CCFFFF]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_6px_16px_rgba(204,255,255,0.18)] group-hover:border-[#CCFFFF] transition-all shrink-0 flex items-center justify-center p-0.5 overflow-hidden">
+          <div className="relative w-9 h-9 rounded-lg bg-white/95 border border-white/15 group-hover:border-[#2DD4BF]/60 transition-colors shrink-0 flex items-center justify-center p-0.5 overflow-hidden">
             <img
               src="/flagatlas-icon.png"
               alt=""
               aria-hidden="true"
-              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+              className="w-full h-full object-contain"
             />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 whitespace-nowrap">
-              <span className="text-base font-serif font-bold tracking-tight text-[#F8FAFC]">
+              <span className="text-base font-serif font-medium tracking-tight text-[#EEF0F5]">
                 FlagAtlas
               </span>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#CCFFFF]/15 text-[#CCFFFF] border border-[#CCFFFF]/40 font-semibold shrink-0 shadow-sm">
-                V6
+              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white/6 text-[#A3A9B8] border border-white/10 shrink-0">
+                v6
               </span>
             </div>
-            <p className="text-[10px] font-mono text-[#8FA0C4] whitespace-nowrap hidden sm:block truncate">
-              Cartographer&apos;s Control Plane
+            <p className="text-[11px] font-mono text-[#7A8296] whitespace-nowrap hidden sm:block truncate">
+              Control plane
             </p>
           </div>
         </div>
 
-        {/* Center Search Field Trigger (Spacious, perfectly centered, never overlaps) */}
+        {/* Center Search Field Trigger */}
         {onOpenCommandPalette && (
           <div className="flex-1 max-w-[420px] hidden md:flex items-center min-w-[200px] mx-4">
             <button
@@ -356,13 +356,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onOpenCommandPalette}
               title="Search flags, routes, policies (Ctrl+K)"
               aria-label="Search flags and routes (Ctrl+K)"
-              className="w-full flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-[#1F044D]/80 border border-[#CCFFFF]/25 hover:border-[#CCFFFF]/60 text-slate-300 hover:text-[#CCFFFF] text-xs font-mono transition-all focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none group shadow-inner"
+              className="w-full flex items-center justify-between gap-3 px-3.5 py-2 rounded-lg bg-[#11141C] border border-white/10 hover:border-white/20 text-[#A3A9B8] hover:text-[#EEF0F5] text-xs font-mono transition-colors focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:outline-none group"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <Search className="w-4 h-4 text-[#CCFFFF] shrink-0 group-hover:scale-110 transition-transform" />
-                <span className="truncate">Search atlas (flags, routes, policies)...</span>
+                <Search className="w-4 h-4 text-[#7A8296] group-hover:text-[#2DD4BF] transition-colors shrink-0" />
+                <span className="truncate">Search flags, routes, policies</span>
               </div>
-              <kbd className="px-2 py-0.5 rounded bg-white/10 text-[10px] text-[#CCFFFF] border border-[#CCFFFF]/20 shrink-0 font-mono shadow-sm">
+              <kbd className="px-1.5 py-0.5 rounded bg-[#181C26] text-[11px] text-[#A3A9B8] border border-white/10 shrink-0 font-mono">
                 Ctrl+K
               </kbd>
             </button>
@@ -371,16 +371,15 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Status Cluster + Actions + Profile */}
         <div className="flex items-center gap-2 shrink-0">
-          {/* Mobile/Compact Search Button */}
           {onOpenCommandPalette && (
             <button
               type="button"
               onClick={onOpenCommandPalette}
               title="Search atlas (Ctrl+K)"
               aria-label="Search atlas (Ctrl+K)"
-              className="flex md:hidden p-2 rounded-xl bg-[#1F044D] border border-white/10 hover:border-[#CCFFFF]/40 text-slate-300 hover:text-[#CCFFFF] shrink-0 transition-colors focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none"
+              className="flex md:hidden p-2 rounded-lg bg-[#11141C] border border-white/10 hover:border-white/20 text-[#A3A9B8] hover:text-[#EEF0F5] shrink-0 transition-colors focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:outline-none"
             >
-              <Search className="w-4 h-4 text-[#CCFFFF]" />
+              <Search className="w-4 h-4" />
             </button>
           )}
 
@@ -388,36 +387,36 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono shrink-0">
             <span
               title="Connected to Flagsmith OSS Backend"
-              className="px-2.5 py-1 rounded-lg bg-[#1F044D] border border-[#CCFFFF]/20 text-slate-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="px-2.5 py-1 rounded-md bg-[#11141C] border border-white/8 text-[#A3A9B8] flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4CC38A] shrink-0" />
               <span>Flagsmith</span>
             </span>
 
             <span
               title="Cryptographic SHA-256 Ledger Chain Valid"
-              className="px-2.5 py-1 rounded-lg bg-[#1F044D] border border-[#CCFFFF]/20 text-slate-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="px-2.5 py-1 rounded-md bg-[#11141C] border border-white/8 text-[#A3A9B8] flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#CCFFFF] shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2DD4BF] shrink-0" />
               <span>Ledger Valid</span>
             </span>
 
             {selfFlagsMeta.stale ? (
               <span
                 title={selfFlagsMeta.last_error || "Self-flag sync is stale"}
-                className="px-2.5 py-1 rounded-lg bg-amber-950/60 border border-amber-800 text-amber-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="px-2.5 py-1 rounded-md bg-[#1A150B] border border-[#E5A03D]/30 text-[#FBBF24] flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <AlertTriangle className="w-3.5 h-3.5 text-[#E5A03D] shrink-0" />
                 <span>Self-Flags Stale</span>
               </span>
             ) : (
               <span
                 title={`Flagsmith Self-Flags Active (Last Sync: ${formattedTime})`}
-                className="px-2.5 py-1 rounded-lg bg-[#1F044D] border border-[#CCFFFF]/20 text-slate-300 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="px-2.5 py-1 rounded-md bg-[#11141C] border border-white/8 text-[#A3A9B8] flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4CC38A] shrink-0" />
                 <span>Self-Flags:</span>
-                <strong className="text-emerald-400 font-semibold">{formattedTime}</strong>
+                <span className="text-[#4CC38A] font-medium">{formattedTime}</span>
               </span>
             )}
           </div>
@@ -427,10 +426,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             id="btn-action-service"
             onClick={onOpenActionDrawer}
-            className="btn-3d-action px-3.5 py-1.5 text-[#0A001F] text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none"
+            className="btn-3d-action px-3.5 py-1.5 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:outline-none"
           >
-            <Shield className="w-3.5 h-3.5 shrink-0 text-[#0A001F]" />
-            <span className="font-sans font-bold">Action Service</span>
+            <Shield className="w-3.5 h-3.5 shrink-0" />
+            <span>Action Service</span>
           </button>
 
           {/* Sync Trigger Button */}
@@ -440,9 +439,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             disabled={syncing}
             title="Poll Flagsmith API for latest flag snapshots"
             aria-label="Poll Flagsmith API for latest flag snapshots"
-            className="p-2 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 hover:border-[#CCFFFF]/40 text-slate-300 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none"
+            className="p-2 rounded-lg bg-[#11141C] hover:bg-[#181C26] border border-white/10 hover:border-white/20 text-[#A3A9B8] hover:text-[#EEF0F5] transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:outline-none"
           >
-            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${syncing ? "animate-spin text-[#CCFFFF]" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${syncing ? "animate-spin text-[#2DD4BF]" : ""}`} />
           </button>
 
           {/* Glossary / Docs Button */}
@@ -451,15 +450,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={onOpenGlossary}
             title="Open Flagsmith & FlagAtlas Glossary"
             aria-label="Open Flagsmith & FlagAtlas Glossary"
-            className="p-2 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 hover:border-[#CCFFFF]/40 text-slate-300 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none hidden sm:block"
+            className="p-2 rounded-lg bg-[#11141C] hover:bg-[#181C26] border border-white/10 hover:border-white/20 text-[#A3A9B8] hover:text-[#EEF0F5] transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:outline-none hidden sm:block"
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#CCFFFF] shrink-0" />
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
           </button>
 
           {/* User Profile & Logout */}
           {user && (
             <div className="flex items-center gap-1.5 pl-2 border-l border-white/10 shrink-0">
-              <span className="text-xs font-mono text-slate-300 px-2 py-1 rounded-lg bg-[#1F044D] border border-white/10 whitespace-nowrap truncate max-w-[80px] sm:max-w-[120px]">
+              <span className="text-xs font-mono text-[#A3A9B8] px-2 py-1 rounded-md bg-[#11141C] border border-white/8 whitespace-nowrap truncate max-w-[80px] sm:max-w-[120px]">
                 {user.username}
               </span>
               <button
@@ -467,7 +466,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={onLogout}
                 title="Logout"
                 aria-label="Logout"
-                className="p-1.5 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:outline-none"
+                className="p-1.5 rounded-lg hover:bg-[#E5484D]/10 text-[#7A8296] hover:text-[#F87171] transition-colors shrink-0 focus-visible:ring-2 focus-visible:ring-[#E5484D] focus-visible:outline-none"
               >
                 <LogOut className="w-4 h-4 shrink-0" />
               </button>
@@ -478,7 +477,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl bg-[#1F044D] 2xl:hidden text-slate-300 border border-white/10 shrink-0 focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none"
+            className="p-2 rounded-lg bg-[#11141C] 2xl:hidden text-[#A3A9B8] border border-white/10 shrink-0 focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:outline-none"
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
           >
@@ -487,8 +486,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Static 2-Row Navigation Strip (Never scrollable, perfectly visible) */}
-      <div className="border-t border-hairline/30 bg-panel/90 backdrop-blur-md w-full py-1.5 px-3 sm:px-4 lg:px-6">
+      {/* Static 2-Row Navigation Strip */}
+      <div className="border-t border-white/8 bg-[#0B0D14] w-full py-1.5 px-3 sm:px-4 lg:px-6">
         <div className="w-full max-w-[1920px] mx-auto space-y-1">
           {/* Row 1: Observability & Topology (7 Items) */}
           <div
@@ -508,15 +507,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   id={`nav-tab-${item.id}`}
                   onClick={() => onSelectTab(item.id)}
                   title={item.desc}
-                  className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap transition-all focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none ${
+                  className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:outline-none ${
                     isActive
-                      ? "tab-3d-active text-[#CCFFFF] font-semibold"
-                      : "bg-[#130031]/70 text-slate-300 hover:text-[#CCFFFF] hover:bg-[#2E0973]/90 border border-white/8 hover:border-[#CCFFFF]/40"
+                      ? "tab-3d-active text-[#EEF0F5] font-medium"
+                      : "bg-[#11141C] text-[#A3A9B8] hover:text-[#EEF0F5] hover:bg-[#181C26] border border-white/6 hover:border-white/15"
                   }`}
                 >
                   <ItemIcon
                     className={`w-3.5 h-3.5 shrink-0 ${
-                      isActive ? "text-[#CCFFFF]" : "text-slate-400"
+                      isActive ? "text-[#2DD4BF]" : "text-[#7A8296]"
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
@@ -543,15 +542,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                   id={`nav-tab-${item.id}`}
                   onClick={() => onSelectTab(item.id)}
                   title={item.desc}
-                  className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap transition-all focus-visible:ring-2 focus-visible:ring-[#CCFFFF] focus-visible:outline-none ${
+                  className={`flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-mono whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[#2DD4BF] focus-visible:outline-none ${
                     isActive
-                      ? "tab-3d-active text-[#CCFFFF] font-semibold"
-                      : "bg-[#130031]/70 text-slate-300 hover:text-[#CCFFFF] hover:bg-[#2E0973]/90 border border-white/8 hover:border-[#CCFFFF]/40"
+                      ? "tab-3d-active text-[#EEF0F5] font-medium"
+                      : "bg-[#11141C] text-[#A3A9B8] hover:text-[#EEF0F5] hover:bg-[#181C26] border border-white/6 hover:border-white/15"
                   }`}
                 >
                   <ItemIcon
                     className={`w-3.5 h-3.5 shrink-0 ${
-                      isActive ? "text-[#CCFFFF]" : "text-slate-400"
+                      isActive ? "text-[#2DD4BF]" : "text-[#7A8296]"
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
@@ -568,19 +567,19 @@ export const Navbar: React.FC<NavbarProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Mobile Navigation Drawer"
-          className="fixed inset-0 top-16 bg-[#130031]/98 backdrop-blur-2xl z-50 p-4 sm:p-6 overflow-y-auto 2xl:hidden animate-in fade-in-0 duration-200"
+          className="fixed inset-0 top-16 bg-[#0B0D14]/98 z-50 p-4 sm:p-6 overflow-y-auto 2xl:hidden"
         >
           {/* Mobile Quick Status Header */}
-          <div className="mb-6 p-3 rounded-2xl bg-[#1F044D] border border-[#CCFFFF]/20 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+          <div className="mb-6 p-3 rounded-xl bg-[#11141C] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-slate-300">Flagsmith Connected</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4CC38A]" />
+              <span className="text-[#A3A9B8]">Flagsmith Connected</span>
             </div>
-            <div className="flex items-center gap-2 text-slate-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#CCFFFF]" />
+            <div className="flex items-center gap-2 text-[#A3A9B8]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2DD4BF]" />
               <span>Ledger Valid</span>
             </div>
-            <div className="text-emerald-400 font-semibold">
+            <div className="text-[#4CC38A] font-medium">
               Self-Flags: {formattedTime}
             </div>
           </div>
@@ -588,7 +587,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="space-y-6">
             {groups.map((group) => (
               <div key={group.id} className="space-y-2">
-                <div className="text-xs font-mono uppercase text-[#FFB686] tracking-wider font-semibold">
+                <div className="text-xs font-mono text-[#A3A9B8] font-medium">
                   {group.label}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -603,18 +602,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                           onSelectTab(item.id);
                           setMobileMenuOpen(false);
                         }}
-                        className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                        className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-colors ${
                           isCurrent
-                            ? "bg-[#2E0973] text-[#F0F6FF] border-[#CCFFFF]/50 shadow-md"
-                            : "bg-[#1F044D] text-slate-300 border-white/5 hover:border-[#CCFFFF]/20 hover:bg-white/5"
+                            ? "bg-[#181C26] text-[#EEF0F5] border-[#2DD4BF]/40"
+                            : "bg-[#11141C] text-[#A3A9B8] border-white/8 hover:border-white/15 hover:bg-[#151923]"
                         }`}
                       >
-                        <div className={`p-2 rounded-lg shrink-0 ${isCurrent ? "bg-[#CCFFFF]/20 text-[#CCFFFF]" : "bg-white/5 text-slate-400"}`}>
+                        <div className={`p-2 rounded-lg shrink-0 ${isCurrent ? "bg-[#2DD4BF]/15 text-[#2DD4BF]" : "bg-white/5 text-[#7A8296]"}`}>
                           <ItemIcon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-medium truncate">{item.label}</div>
-                          <div className="text-xs text-slate-400 truncate mt-0.5">{item.desc}</div>
+                          <div className="text-sm font-medium text-[#EEF0F5] truncate">{item.label}</div>
+                          <div className="text-xs text-[#7A8296] truncate mt-0.5">{item.desc}</div>
                         </div>
                       </button>
                     );

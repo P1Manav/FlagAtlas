@@ -92,7 +92,7 @@ export const FlagDossier: React.FC<FlagDossierProps> = ({
             {/* Environment States & Action triggers */}
             <div className="bg-slate-950 p-4 rounded-lg border border-slate-800">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <span className="text-xs font-bold text-slate-400 tracking-normal">
                   Live Environment States
                 </span>
                 <span

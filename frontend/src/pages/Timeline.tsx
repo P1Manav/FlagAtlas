@@ -104,11 +104,11 @@ export const Timeline: React.FC = () => {
           <div className="flex items-center gap-2">
             <MonoLabel text="IMMUTABLE LEDGER" coordinate="LEDGER-004 / SHA-256" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
             <Layers className="w-7 h-7 text-amber-400" />
             <span>Cryptographic Change Timeline</span>
           </h1>
-          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+          <p className="text-xs font-mono text-[#A3A9B8] mt-1">
             Tamper-evident SHA-256 hash-chained ledger capturing every Flagsmith webhook, collector poll, and Action Service write.
           </p>
         </div>
@@ -119,7 +119,7 @@ export const Timeline: React.FC = () => {
           <button
             onClick={() => handleVerifyLedger('live')}
             disabled={verifying}
-            className="px-4 py-2 bg-gradient-to-r from-cyan-600 via-indigo-600 to-amber-500 hover:from-cyan-500 hover:to-amber-400 text-white font-mono font-medium text-xs rounded-xl shadow-lg shadow-cyan-950/50 flex items-center space-x-2 transition-all cursor-pointer"
+            className="px-4 py-2 btn-3d-action hover:from-cyan-500 hover:to-amber-400 text-white font-mono font-medium text-xs rounded-xl shadow-lg shadow-cyan-950/50 flex items-center space-x-2 transition-colors cursor-pointer"
           >
             <ShieldCheck className={`w-4 h-4 ${verifying ? 'animate-spin' : ''}`} />
             <span>{verifying ? 'Auditing Digests...' : 'Verify Ledger Chain'}</span>
@@ -130,7 +130,7 @@ export const Timeline: React.FC = () => {
       {/* Verification Result Banner */}
       {verifyResult && (
         <GlassPanel
-          className={`p-4 border transition-all ${
+          className={`p-4 border transition-colors ${
             verifyResult.valid
               ? 'border-emerald-500/30 bg-emerald-500/5'
               : 'border-rose-500/40 bg-rose-500/10'
@@ -144,11 +144,11 @@ export const Timeline: React.FC = () => {
                 </div>
               ) : (
                 <div className="p-2 rounded-xl bg-rose-500/20 text-rose-400">
-                  <ShieldAlert className="w-5 h-5 animate-pulse" />
+                  <ShieldAlert className="w-5 h-5" />
                 </div>
               )}
               <div>
-                <h4 className="text-sm font-serif font-bold text-[#EAF0FF]">
+                <h4 className="text-sm font-serif font-medium text-[#EEF0F5]">
                   {verifyResult.valid
                     ? 'Cryptographic Chain Verified Intact'
                     : 'Cryptographic Chain Tamper Detected!'}
@@ -177,7 +177,7 @@ export const Timeline: React.FC = () => {
           <div className="flex items-center space-x-3">
             <button
               onClick={() => setIsPlaying(!isPlaying)}
-              className="p-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white shadow-lg shadow-amber-950/40 transition-all cursor-pointer"
+              className="p-3 rounded-xl bg-[#E5A03D] hover:bg-[#F59E0B] text-[#140E02] shadow-lg shadow-amber-950/40 transition-colors cursor-pointer"
               title={isPlaying ? 'Pause Playback' : 'Play Timeline'}
             >
               {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -185,20 +185,20 @@ export const Timeline: React.FC = () => {
             <button
               onClick={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
               disabled={currentIndex <= 0}
-              className="p-2.5 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
+              className="p-2.5 rounded-xl bg-[#11141C] hover:bg-[#181C26] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
             >
               <SkipBack className="w-4 h-4" />
             </button>
             <button
               onClick={() => setCurrentIndex((prev) => Math.min(entries.length - 1, prev + 1))}
               disabled={currentIndex >= entries.length - 1}
-              className="p-2.5 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
+              className="p-2.5 rounded-xl bg-[#11141C] hover:bg-[#181C26] border border-white/10 text-slate-300 disabled:opacity-40 transition-colors"
             >
               <SkipForward className="w-4 h-4" />
             </button>
             <button
               onClick={() => setCurrentIndex(0)}
-              className="p-2.5 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 text-slate-300 transition-colors"
+              className="p-2.5 rounded-xl bg-[#11141C] hover:bg-[#181C26] border border-white/10 text-slate-300 transition-colors"
               title="Reset to Genesis Block"
             >
               <RotateCcw className="w-4 h-4" />
@@ -210,14 +210,14 @@ export const Timeline: React.FC = () => {
           </div>
 
           {/* Environment Filter */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#130031] border border-white/10 text-xs font-mono">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0B0D14] border border-white/10 text-xs font-mono">
             {['all', 'development', 'staging', 'production'].map((env) => (
               <button
                 key={env}
                 onClick={() => setEnvFilter(env)}
                 className={`px-2.5 py-1 rounded-lg capitalize transition-colors ${
                   envFilter === env
-                    ? 'bg-[#2E0973] text-[#E8B04B] border border-amber-500/30'
+                    ? 'bg-[#181C26] text-[#E8B04B] border border-amber-500/30'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -245,14 +245,14 @@ export const Timeline: React.FC = () => {
 
         {/* Selected Block Inspection Card */}
         {currentEntry && (
-          <div className="p-4 rounded-xl bg-[#130031]/90 border border-white/10 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
+          <div className="p-4 rounded-xl bg-[#0B0D14]/90 border border-white/10 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
             <div>
               <span className="text-slate-500 text-[10px] uppercase block">Event Type & Flag</span>
               <div className="flex items-center gap-2 mt-1">
                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getEventBadge(currentEntry.event_type)}`}>
                   {currentEntry.event_type}
                 </span>
-                <span className="text-[#EAF0FF] font-semibold truncate">{currentEntry.flag_name}</span>
+                <span className="text-[#EEF0F5] font-semibold truncate">{currentEntry.flag_name}</span>
               </div>
             </div>
             <div>
@@ -273,7 +273,7 @@ export const Timeline: React.FC = () => {
 
       {/* Vertical Cryptochain Event List */}
       <GlassPanel className="p-6 border-white/8 space-y-4">
-        <h3 className="text-sm font-mono text-[#8FA0C4] uppercase tracking-wider font-semibold">
+        <h3 className="text-sm font-mono text-[#A3A9B8] tracking-normal font-semibold">
           Sequential Ledger Stream
         </h3>
 
@@ -291,10 +291,10 @@ export const Timeline: React.FC = () => {
                 <div
                   key={entry.entry_hash || entry.seq}
                   onClick={() => setCurrentIndex(entries.findIndex((e) => e.seq === entry.seq))}
-                  className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                  className={`p-4 rounded-xl border transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#2E0973] border-amber-500/40 shadow-lg shadow-amber-950/20'
-                      : 'bg-[#130031]/60 border-white/5 hover:border-white/15'
+                      ? 'bg-[#181C26] border-amber-500/40 shadow-lg shadow-amber-950/20'
+                      : 'bg-[#0B0D14]/60 border-white/5 hover:border-white/15'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
@@ -305,7 +305,7 @@ export const Timeline: React.FC = () => {
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getEventBadge(entry.event_type)}`}>
                         {entry.event_type}
                       </span>
-                      <span className="text-[#EAF0FF] font-semibold">{entry.flag_name}</span>
+                      <span className="text-[#EEF0F5] font-semibold">{entry.flag_name}</span>
                     </div>
 
                     <div className="flex items-center space-x-3 text-slate-400 text-[11px]">

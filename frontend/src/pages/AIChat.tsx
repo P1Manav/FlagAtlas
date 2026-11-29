@@ -7,7 +7,7 @@ import {
   Send,
   FileCode,
   ShieldAlert,
-  Sparkles,
+  Terminal,
   Bot,
   User as UserIcon,
 } from 'lucide-react'
@@ -98,11 +98,11 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
           <div className="flex items-center gap-2">
             <MonoLabel text="LOCAL LLM INTELLIGENCE" coordinate="COPILOT-007 / OLLAMA" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
             <Bot className="w-7 h-7 text-purple-400" />
             <span>AI Copilot & Code Intelligence</span>
           </h1>
-          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+          <p className="text-xs font-mono text-[#A3A9B8] mt-1">
             Local Ollama with BM25 retrieval and deterministic AST citations. Strictly read-only; cannot mutate production states.
           </p>
         </div>
@@ -115,12 +115,12 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
                 className={`px-3 py-1 rounded-xl border flex items-center space-x-2 ${
                   aiHealth.mode === 'ollama'
                     ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                    : 'bg-[#2E0973] text-indigo-300 border-white/10'
+                    : 'bg-[#181C26] text-indigo-300 border-white/10'
                 }`}
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    aiHealth.mode === 'ollama' ? 'bg-emerald-400 animate-pulse' : 'bg-indigo-400'
+                    aiHealth.mode === 'ollama' ? 'bg-emerald-400' : 'bg-indigo-400'
                   }`}
                 />
                 <span>
@@ -144,7 +144,7 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
       </GlassPanel>
 
       {/* Main Chat Container */}
-      <GlassPanel className="flex-1 flex flex-col overflow-hidden border-white/8 bg-[#130031]/90 shadow-2xl">
+      <GlassPanel className="flex-1 flex flex-col overflow-hidden border-white/8 bg-[#0B0D14]/90 shadow-2xl">
         {/* Messages Stream */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {messages.map((msg) => (
@@ -157,8 +157,8 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
               <div
                 className={`max-w-2xl rounded-2xl p-4 text-xs leading-relaxed space-y-2.5 font-sans ${
                   msg.sender === 'user'
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-lg'
-                    : 'bg-[#1F044D] border border-white/10 text-slate-200 shadow-md'
+                    ? 'bg-[#E5A03D] text-[#140E02] shadow-lg'
+                    : 'bg-[#11141C] border border-white/10 text-slate-200 shadow-md'
                 }`}
               >
                 {/* Header with icon */}
@@ -215,7 +215,7 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
 
           {loading && (
             <div className="flex items-center space-x-2 text-xs font-mono text-cyan-400 p-2">
-              <div className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+              <div className="w-2 h-2 rounded-full bg-cyan-400" />
               <span>Analyzing code and flag state with local AI...</span>
             </div>
           )}
@@ -223,9 +223,9 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
 
         {/* Suggestion Quick Chips */}
         {suggestions.length > 0 && (
-          <div className="px-4 py-2.5 bg-[#1F044D]/90 border-t border-white/8 flex items-center space-x-2 overflow-x-auto scrollbar-none text-xs font-mono">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="text-slate-500 font-semibold shrink-0">Try asking:</span>
+          <div className="px-4 py-2.5 bg-[#11141C]/90 border-t border-white/8 flex items-center space-x-2 overflow-x-auto scrollbar-none text-xs font-mono">
+            <Terminal className="w-3.5 h-3.5 text-[#A3A9B8] shrink-0" />
+            <span className="text-[#7A8296] font-medium shrink-0">Try asking:</span>
             {suggestions.slice(0, 4).map((sug) => (
               <button
                 key={sug.id}
@@ -239,19 +239,19 @@ export const AIChat: React.FC<AIChatProps> = ({ onCitationClick }) => {
         )}
 
         {/* Input Bar */}
-        <div className="p-3.5 bg-[#130031] border-t border-white/8 flex items-center space-x-2">
+        <div className="p-3.5 bg-[#0B0D14] border-t border-white/8 flex items-center space-x-2">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             placeholder="Ask about any feature flag, code reference, or policy..."
-            className="flex-1 bg-[#1F044D] border border-white/10 rounded-xl px-4 py-2.5 text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
+            className="flex-1 bg-[#11141C] border border-white/10 rounded-xl px-4 py-2.5 text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
           />
           <button
             onClick={() => handleSend()}
             disabled={loading || !input.trim()}
-            className="px-4 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 disabled:opacity-40 text-white rounded-xl text-xs font-mono font-semibold flex items-center space-x-1.5 transition-all shadow-lg shadow-orange-950/40 cursor-pointer"
+            className="btn-3d-action px-4 py-2.5 disabled:opacity-40 rounded-lg text-xs font-mono flex items-center space-x-1.5 cursor-pointer"
           >
             <Send className="w-3.5 h-3.5" />
             <span>Send</span>

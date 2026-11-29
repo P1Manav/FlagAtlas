@@ -56,7 +56,7 @@ const HeroGlobeCanvas: React.FC<{ reducedMotion?: boolean }> = ({ reducedMotion 
     // 1. Inner Wireframe Graticule Globe
     const sphereGeo = new THREE.SphereGeometry(75, 28, 28)
     const sphereMat = new THREE.MeshBasicMaterial({
-      color: 0xccffff,
+      color: 0x2dd4bf,
       wireframe: true,
       transparent: true,
       opacity: 0.22,
@@ -65,7 +65,7 @@ const HeroGlobeCanvas: React.FC<{ reducedMotion?: boolean }> = ({ reducedMotion 
     globeGroup.add(wireSphere)
 
     // 2. Latitude / Longitude Equator & Meridian Rings
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x99ffff, transparent: true, opacity: 0.50 })
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.45 })
     const equatorGeo = new THREE.TorusGeometry(75.5, 0.6, 8, 64)
     const equator = new THREE.Mesh(equatorGeo, ringMat)
     equator.rotation.x = Math.PI / 2
@@ -75,14 +75,14 @@ const HeroGlobeCanvas: React.FC<{ reducedMotion?: boolean }> = ({ reducedMotion 
     const meridian = new THREE.Mesh(meridianGeo, ringMat)
     globeGroup.add(meridian)
 
-    // 3. Orbiting Cartographic Constellation Points (Palette-aligned)
+    // 3. Orbiting Cartographic Constellation Points (Logo Teal + Semantic Status)
     const nodeCount = 42
     const nodeGeo = new THREE.SphereGeometry(1.6, 12, 12)
     const nodeMats = [
-      new THREE.MeshBasicMaterial({ color: 0x22c55e }), // Emerald Good
-      new THREE.MeshBasicMaterial({ color: 0xccffff }), // Radiant Ice Cyan
-      new THREE.MeshBasicMaterial({ color: 0xf59e0b }), // Amber Warning
-      new THREE.MeshBasicMaterial({ color: 0x80ffff }), // Electric Aqua
+      new THREE.MeshBasicMaterial({ color: 0x4cc38a }),
+      new THREE.MeshBasicMaterial({ color: 0x2dd4bf }),
+      new THREE.MeshBasicMaterial({ color: 0xe5a03d }),
+      new THREE.MeshBasicMaterial({ color: 0x5eead4 }),
     ]
 
     for (let i = 0; i < nodeCount; i++) {
@@ -232,80 +232,76 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
       {/* =========================================================================
           HERO SECTION: Cinematic 3D Globe + Editorial Typography + Clear CTAs
          ========================================================================= */}
-      <section className="relative min-h-[540px] lg:min-h-[620px] rounded-3xl glass-panel-elevated border border-[#CCFFFF]/30 overflow-hidden p-6 sm:p-10 lg:p-16 flex flex-col justify-between">
-        {/* Background Ambient Glows & Graticule */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#CCFFFF]/12 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#3E0C9E]/30 rounded-full blur-3xl pointer-events-none" />
-
+      <section className="relative min-h-[520px] lg:min-h-[580px] rounded-2xl glass-panel-elevated overflow-hidden p-6 sm:p-10 lg:p-14 flex flex-col justify-between">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10">
           {/* Left Column: Editorial Headline & Actions */}
           <div className="lg:col-span-7 space-y-6">
             <div className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#CCFFFF] animate-pulse" />
-              <MonoLabel text="FLAGATLAS V6" coordinate="CARTOGRAPHER'S CONTROL PLANE" accent />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#2DD4BF]" />
+              <MonoLabel text="FlagAtlas v6" coordinate="Control plane" accent />
             </div>
 
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif text-[#F8FAFC] font-medium tracking-tight leading-[1.08]">
+            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-serif text-[#EEF0F5] font-normal tracking-tight leading-[1.06]">
               Every flag, <br />
-              <span className="italic text-transparent bg-clip-text bg-gradient-to-r from-[#FFFFFF] via-[#CCFFFF] to-[#80FFFF]">charted.</span>
+              <span className="text-[#2DD4BF]">charted</span>
             </h1>
 
-            <p className="text-sm sm:text-base text-[#8FA0C4] max-w-xl leading-relaxed">
-              The cryptographic control plane and spatial map for self-hosted Flagsmith.
+            <p className="text-sm sm:text-base text-[#A3A9B8] max-w-xl leading-relaxed">
+              The security, analysis, and cryptographic audit control plane for self-hosted Flagsmith.
               Audit runtime blast radii, verify tamper-evident SHA-256 ledger chains, and guard live releases
               without breaking production.
             </p>
 
-            {/* Two-Tiered CTAs */}
+            {/* Primary & Secondary CTAs */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => onSelectTab('flow')}
-                className="btn-3d-action px-6 py-3.5 text-[#0A001F] font-bold text-xs font-mono rounded-xl shadow-xl flex items-center gap-2 transition-all cursor-pointer group"
+                className="btn-3d-action px-6 py-3 font-mono text-xs rounded-lg flex items-center gap-2 cursor-pointer group"
               >
                 <span>Open the Map</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
               </button>
 
               <button
                 type="button"
                 onClick={() => onSelectTab('lab')}
-                className="btn-3d-primary px-6 py-3.5 text-white font-medium text-xs font-mono rounded-xl flex items-center gap-2 cursor-pointer"
+                className="btn-3d-primary px-6 py-3 text-xs font-mono rounded-lg flex items-center gap-2 cursor-pointer"
               >
-                <FlaskConical className="w-4 h-4 text-[#CCFFFF]" />
+                <FlaskConical className="w-4 h-4 text-[#A3A9B8]" />
                 <span>Run a Scenario</span>
               </button>
 
               <button
                 type="button"
                 onClick={onStartTour}
-                className="px-4 py-3.5 text-slate-300 hover:text-[#CCFFFF] text-xs font-mono flex items-center gap-1.5 transition-colors"
+                className="px-4 py-3 text-[#A3A9B8] hover:text-[#EEF0F5] text-xs font-mono flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Play className="w-3.5 h-3.5 text-[#CCFFFF]" />
+                <Play className="w-3.5 h-3.5 text-[#2DD4BF]" />
                 <span>Guided Tour</span>
               </button>
             </div>
 
             {/* Operational Proof Strip */}
-            <div className="pt-6 border-t border-white/8 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono text-slate-400">
+            <div className="pt-6 border-t border-white/8 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono text-[#A3A9B8]">
               <div className="space-y-1">
-                <span className="text-[10px] text-slate-500 uppercase block">Ledger Integrity</span>
-                <span className="text-cyan-400 font-semibold flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="text-[11px] text-[#7A8296] block">Ledger integrity</span>
+                <span className="text-[#EEF0F5] font-medium flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5 text-[#4CC38A]" />
                   SHA-256 Chain
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] text-slate-500 uppercase block">Local Copilot</span>
-                <span className="text-[#EAF0FF] font-semibold">100% Offline AI</span>
+                <span className="text-[11px] text-[#7A8296] block">Local copilot</span>
+                <span className="text-[#EEF0F5] font-medium">100% Offline AI</span>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] text-slate-500 uppercase block">Enforcement Mode</span>
-                <span className="text-[#FFB686] font-semibold">Detect & Revert</span>
+                <span className="text-[11px] text-[#7A8296] block">Enforcement</span>
+                <span className="text-[#E5A03D] font-medium">Detect &amp; Revert</span>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] text-slate-500 uppercase block">AST Code Scanner</span>
-                <span className="text-emerald-400 font-semibold">Live Route Map</span>
+                <span className="text-[11px] text-[#7A8296] block">Code scanner</span>
+                <span className="text-[#4CC38A] font-medium">Live Route Map</span>
               </div>
             </div>
           </div>
@@ -322,42 +318,42 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
          ========================================================================= */}
       <section className="space-y-6">
         <div>
-          <MonoLabel text="01 / RUNTIME VULNERABILITY" coordinate="THE DRIFT PROBLEM" accent />
-          <h2 className="text-2xl sm:text-3xl font-serif text-[#EAF0FF] font-semibold mt-1">
-            A flag flips in the dark. Nothing records it.
+          <MonoLabel text="01 / Runtime vulnerability" coordinate="The drift problem" accent />
+          <h2 className="text-2xl sm:text-3xl font-serif text-[#EEF0F5] font-medium mt-1">
+            A flag flips in the dark, with no compiler check
           </h2>
-          <p className="text-xs sm:text-sm font-mono text-[#8FA0C4] mt-1 max-w-2xl">
-            In standard OSS feature toggles, state changes occur outside git, leaving zero tamper-evident audit trails.
+          <p className="text-xs sm:text-sm font-mono text-[#A3A9B8] mt-1 max-w-2xl">
+            In standard OSS feature toggles, state changes occur outside git, leaving no tamper-evident audit trail.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <GlassPanel className="p-6 space-y-3" hoverEffect>
-            <div className="w-10 h-10 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/30 flex items-center justify-center text-[#EF4444]">
-              <ShieldAlert className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-lg bg-[#E5484D]/10 border border-[#E5484D]/25 flex items-center justify-center text-[#E5484D]">
+              <ShieldAlert className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-semibold text-[#EAF0FF]">UI-Hidden / API-Open Flaws</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <h3 className="text-base font-medium text-[#EEF0F5]">UI-Hidden / API-Open flaws</h3>
+            <p className="text-xs text-[#A3A9B8] leading-relaxed">
               Frontend tabs are toggled off in the browser, yet the backing HTTP endpoint continues responding to unauthenticated requests. FlagAtlas maps this disconnect.
             </p>
           </GlassPanel>
 
           <GlassPanel className="p-6 space-y-3" hoverEffect>
-            <div className="w-10 h-10 rounded-xl bg-[#FFB686]/15 border border-[#FFB686]/30 flex items-center justify-center text-[#FFB686]">
-              <Radio className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-lg bg-[#E5A03D]/10 border border-[#E5A03D]/25 flex items-center justify-center text-[#E5A03D]">
+              <Radio className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-semibold text-[#EAF0FF]">Client SDK Secret Leaks</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <h3 className="text-base font-medium text-[#EEF0F5]">Client SDK secret leaks</h3>
+            <p className="text-xs text-[#A3A9B8] leading-relaxed">
               Private API credentials and sensitive customer traits accidentally assigned to client-accessible environment keys are detected and masked before exposure.
             </p>
           </GlassPanel>
 
           <GlassPanel className="p-6 space-y-3" hoverEffect>
-            <div className="w-10 h-10 rounded-xl bg-[#CCFFFF]/15 border border-[#CCFFFF]/30 flex items-center justify-center text-[#CCFFFF]">
-              <Layers className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-lg bg-[#2DD4BF]/10 border border-[#2DD4BF]/25 flex items-center justify-center text-[#2DD4BF]">
+              <Layers className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-semibold text-[#EAF0FF]">Unchecked Schema Drifts</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <h3 className="text-base font-medium text-[#EEF0F5]">Unchecked schema drifts</h3>
+            <p className="text-xs text-[#A3A9B8] leading-relaxed">
               Activating feature flags that depend on unapplied SQLite or Postgres database migrations results in immediate 500 crashes. The Gatekeeper intercepts these.
             </p>
           </GlassPanel>
@@ -365,13 +361,13 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
       </section>
 
       {/* =========================================================================
-          CHAPTER 2: The 5 Cartographic Pillars (Bento Cards with 3D Icons)
+          CHAPTER 2: The 5 Control Pillars
          ========================================================================= */}
       <section className="space-y-6">
         <div>
-          <MonoLabel text="02 / ARCHITECTURE & PILLARS" coordinate="THE CONTROL SUITE" accent />
-          <h2 className="text-2xl sm:text-3xl font-serif text-[#EAF0FF] font-semibold mt-1">
-            What FlagAtlas Watches, Records, Shows & Fixes
+          <MonoLabel text="02 / Architecture & pillars" coordinate="Control suite" accent />
+          <h2 className="text-2xl sm:text-3xl font-serif text-[#EEF0F5] font-medium mt-1">
+            What FlagAtlas watches, records, maps, and fixes
           </h2>
         </div>
 
@@ -382,13 +378,13 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             hoverEffect
           >
             <div className="flex items-center justify-between">
-              <img src="/3d-icons/magnifier.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-[#CCFFFF] group-hover:translate-x-1 transition-transform">
+              <img src="/3d-icons/magnifier.svg" alt="" className="w-10 h-10 object-contain" />
+              <span className="text-xs font-mono text-[#2DD4BF]">
                 Explore →
               </span>
             </div>
-            <h3 className="text-lg font-serif text-[#EAF0FF] font-medium">1. Observe: Inventory & Dossiers</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <h3 className="text-lg font-serif text-[#EEF0F5] font-medium">1. Observe: Inventory &amp; Dossiers</h3>
+            <p className="text-xs text-[#A3A9B8] leading-relaxed">
               Every flag mapped to its exact AST source lines, failure modes, blast radius, and unreleased dependency chains.
             </p>
           </GlassPanel>
@@ -399,13 +395,13 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             hoverEffect
           >
             <div className="flex items-center justify-between">
-              <img src="/3d-icons/target.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-[#CCFFFF] group-hover:translate-x-1 transition-transform">
+              <img src="/3d-icons/target.svg" alt="" className="w-10 h-10 object-contain" />
+              <span className="text-xs font-mono text-[#2DD4BF]">
                 Explore →
               </span>
             </div>
-            <h3 className="text-lg font-serif text-[#EAF0FF] font-medium">2. Analyze: Flow & Attack Surface</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <h3 className="text-lg font-serif text-[#EEF0F5] font-medium">2. Analyze: Flow &amp; Attack Surface</h3>
+            <p className="text-xs text-[#A3A9B8] leading-relaxed">
               Interactive route graphs with live simulation, Dagre hierarchical layouts, and 3-tier perimeter graphs.
             </p>
           </GlassPanel>
@@ -416,13 +412,13 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             hoverEffect
           >
             <div className="flex items-center justify-between">
-              <img src="/3d-icons/shield.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-[#CCFFFF] group-hover:translate-x-1 transition-transform">
+              <img src="/3d-icons/shield.svg" alt="" className="w-10 h-10 object-contain" />
+              <span className="text-xs font-mono text-[#2DD4BF]">
                 Explore →
               </span>
             </div>
-            <h3 className="text-lg font-serif text-[#EAF0FF] font-medium">3. Defend: Policy & Auto-Revert</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <h3 className="text-lg font-serif text-[#EEF0F5] font-medium">3. Defend: Policy &amp; Auto-Revert</h3>
+            <p className="text-xs text-[#A3A9B8] leading-relaxed">
               Declarative YAML rules with automated detect-and-revert enforcement, loop guards, and incident correlations.
             </p>
           </GlassPanel>
@@ -433,14 +429,14 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             hoverEffect
           >
             <div className="flex items-center justify-between">
-              <img src="/3d-icons/compass.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-[#CCFFFF] group-hover:translate-x-1 transition-transform">
+              <img src="/flagatlas-icon.png" alt="" className="w-10 h-10 object-contain rounded-lg bg-white/95 p-0.5" />
+              <span className="text-xs font-mono text-[#2DD4BF]">
                 Explore →
               </span>
             </div>
-            <h3 className="text-lg font-serif text-[#EAF0FF] font-medium">4. Intelligence: Local Ollama Copilot</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Read-only LLM agent with clickable <code className="text-[#CCFFFF]">file:line</code> citations and deterministic template fallbacks.
+            <h3 className="text-lg font-serif text-[#EEF0F5] font-medium">4. Intelligence: Local Ollama Copilot</h3>
+            <p className="text-xs text-[#A3A9B8] leading-relaxed">
+              Read-only LLM agent with clickable <code className="text-[#2DD4BF]">file:line</code> citations and deterministic template fallbacks.
             </p>
           </GlassPanel>
 
@@ -450,13 +446,13 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             hoverEffect
           >
             <div className="flex items-center justify-between">
-              <img src="/3d-icons/gear.svg" alt="" className="w-12 h-12 object-contain" />
-              <span className="text-[10px] font-mono text-[#FFB686] group-hover:translate-x-1 transition-transform">
+              <img src="/3d-icons/gear.svg" alt="" className="w-10 h-10 object-contain" />
+              <span className="text-xs font-mono text-[#E5A03D]">
                 Action Drawer →
               </span>
             </div>
-            <h3 className="text-lg font-serif text-[#EAF0FF] font-medium">5. Guarded Fix: The 4-Step Action Service</h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <h3 className="text-lg font-serif text-[#EEF0F5] font-medium">5. Guarded Fix: The 4-Step Action Service</h3>
+            <p className="text-xs text-[#A3A9B8] leading-relaxed">
               The only component authorized to write back to Flagsmith from FlagAtlas: Preview Diff → Approve diff-hash → Apply with live drift check → Verify Flagsmith state.
             </p>
           </GlassPanel>
@@ -468,9 +464,9 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
          ========================================================================= */}
       <section className="space-y-4">
         <div>
-          <MonoLabel text="03 / TELEMETRY" coordinate="LIVE RUNTIME POSTURE" accent />
-          <h2 className="text-xl sm:text-2xl font-serif text-[#EAF0FF] font-semibold mt-1">
-            Active System Posture
+          <MonoLabel text="03 / Telemetry" coordinate="Runtime posture" accent />
+          <h2 className="text-xl sm:text-2xl font-serif text-[#EEF0F5] font-medium mt-1">
+            Active system posture
           </h2>
         </div>
 
@@ -479,7 +475,6 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             title="Flags Tracked"
             value="15 Flags"
             subtitle="DemoShop + Self-Flags"
-            icon="target"
             change="100% Synced"
             trend="up"
           />
@@ -487,7 +482,6 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             title="Policy Violations"
             value="0 Open"
             subtitle="Auto-revert active"
-            icon="shield"
             change="Loop-Guarded"
             trend="up"
           />
@@ -495,7 +489,6 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             title="Ledger Chain"
             value="SHA-256"
             subtitle="Cryptochain verified"
-            icon="clock"
             change="Valid"
             trend="up"
           />
@@ -503,7 +496,6 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             title="Leaks Masked"
             value="0 Raw Keys"
             subtitle="Client radar active"
-            icon="bell"
             change="Secured"
             trend="up"
           />
@@ -516,52 +508,53 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
       <section className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <MonoLabel text="04 / ENVIRONMENT INTEGRITY" coordinate="SERVICE DAEMONS" accent />
-            <h2 className="text-xl sm:text-2xl font-serif text-[#EAF0FF] font-semibold mt-1">
-              Live Setup Health & Daemon Verification
+            <MonoLabel text="04 / Environment integrity" coordinate="Service daemons" accent />
+            <h2 className="text-xl sm:text-2xl font-serif text-[#EEF0F5] font-medium mt-1">
+              Setup health &amp; daemon verification
             </h2>
           </div>
           <button
             onClick={loadData}
             disabled={loading}
-            className="p-2 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] border border-white/10 text-slate-300 transition-colors"
+            className="p-2 rounded-lg bg-[#11141C] hover:bg-[#181C26] border border-white/10 text-[#A3A9B8] transition-colors"
+            aria-label="Refresh health checks"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-[#2DD4BF]' : ''}`} />
           </button>
         </div>
 
         {/* 3-Tab Workspace External Links */}
-        <div className="p-4 rounded-2xl bg-[#1F044D]/90 border border-white/8 flex flex-wrap items-center justify-between gap-4">
-          <div className="text-xs font-mono text-slate-300">
-            <strong className="text-[#E8B04B]">Recommended 3-Tab Layout:</strong> Keep Flagsmith UI, DemoShop, and FlagAtlas open together for live evaluation.
+        <div className="p-4 rounded-xl bg-[#11141C] border border-white/8 flex flex-wrap items-center justify-between gap-4">
+          <div className="text-xs font-mono text-[#A3A9B8]">
+            <span className="text-[#E5A03D] font-medium">3-Tab Workspace:</span> Keep Flagsmith UI, DemoShop, and FlagAtlas open together for live verification.
           </div>
           <div className="flex flex-wrap gap-2">
             <a
               href={urls.flagsmith_ui}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-mono flex items-center gap-1.5 border border-white/10 transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-[#181C26] hover:bg-[#222836] text-[#EEF0F5] text-xs font-mono flex items-center gap-1.5 border border-white/10 transition-colors"
             >
               <span>Flagsmith UI (:8080)</span>
-              <ExternalLink className="w-3 h-3 text-cyan-400" />
+              <ExternalLink className="w-3 h-3 text-[#2DD4BF]" />
             </a>
             <a
               href={urls.demo_shop}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-mono flex items-center gap-1.5 border border-white/10 transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-[#181C26] hover:bg-[#222836] text-[#EEF0F5] text-xs font-mono flex items-center gap-1.5 border border-white/10 transition-colors"
             >
               <span>DemoShop (:8200)</span>
-              <ExternalLink className="w-3 h-3 text-emerald-400" />
+              <ExternalLink className="w-3 h-3 text-[#4CC38A]" />
             </a>
             <a
               href={urls.scenario_lab}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 text-xs font-mono flex items-center gap-1.5 border border-white/10 transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-[#181C26] hover:bg-[#222836] text-[#EEF0F5] text-xs font-mono flex items-center gap-1.5 border border-white/10 transition-colors"
             >
               <span>Scenario Lab</span>
-              <ExternalLink className="w-3 h-3 text-[#E8B04B]" />
+              <ExternalLink className="w-3 h-3 text-[#E5A03D]" />
             </a>
           </div>
         </div>
@@ -570,24 +563,24 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
         {health?.checks && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {health.checks.map((chk) => (
-              <GlassPanel key={chk.id} className="p-4 space-y-2 border-white/8">
+              <GlassPanel key={chk.id} className="p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-medium text-[#EAF0FF]">{chk.label}</span>
+                  <span className="text-xs font-mono font-medium text-[#EEF0F5]">{chk.label}</span>
                   {chk.ok ? (
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded bg-[#4CC38A]/10 text-[#4CC38A] border border-[#4CC38A]/20 text-[11px] font-mono flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" />
-                      GREEN
+                      Healthy
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[10px] font-mono flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded bg-[#E5484D]/10 text-[#F87171] border border-[#E5484D]/25 text-[11px] font-mono flex items-center gap-1">
                       <XCircle className="w-3 h-3" />
-                      OFFLINE
+                      Offline
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400">{chk.status_text}</p>
+                <p className="text-xs text-[#A3A9B8]">{chk.status_text}</p>
                 {chk.fix_hint && !chk.ok && (
-                  <p className="text-[10px] font-mono text-amber-400 pt-1 border-t border-white/5">
+                  <p className="text-[11px] font-mono text-[#E5A03D] pt-1 border-t border-white/6">
                     Fix: {chk.fix_hint}
                   </p>
                 )}
@@ -602,12 +595,12 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
          ========================================================================= */}
       <section className="space-y-4">
         <div>
-          <MonoLabel text="05 / REPOSITORIES & COMPONENTS" coordinate="ARCHITECTURE MAP" accent />
-          <h2 className="text-xl sm:text-2xl font-serif text-[#EAF0FF] font-semibold mt-1">
-            FlagAtlas System Architecture
+          <MonoLabel text="05 / Components" coordinate="Architecture map" accent />
+          <h2 className="text-xl sm:text-2xl font-serif text-[#EEF0F5] font-medium mt-1">
+            FlagAtlas system architecture
           </h2>
-          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
-            Rendered client-side from <code className="text-cyan-300">docs/architecture.mmd</code>. Notice the Action Service is the strictly isolated write gateway.
+          <p className="text-xs font-mono text-[#A3A9B8] mt-1">
+            Rendered client-side from <code className="text-[#2DD4BF]">docs/architecture.mmd</code>. Action Service is the isolated write gateway.
           </p>
         </div>
 
@@ -619,16 +612,15 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
       </section>
 
       {/* =========================================================================
-          CHAPTER 6: Closing CTA Band (CTA Gallery Pattern)
+          CHAPTER 6: Closing CTA Band
          ========================================================================= */}
-      <section className="relative rounded-3xl glass-panel-elevated p-8 sm:p-12 border border-amber-500/20 bg-gradient-to-b from-[#1F044D] to-[#2E0973] text-center space-y-6 overflow-hidden">
-        <div className="absolute inset-0 bg-graticule opacity-50 pointer-events-none" />
-        <div className="relative z-10 max-w-2xl mx-auto space-y-4">
-          <MonoLabel text="READY FOR EVALUATION" coordinate="SUBMISSION TRACK 03" accent />
-          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#EAF0FF]">
-            Chart your feature perimeter today.
+      <section className="rounded-2xl glass-panel-elevated p-8 sm:p-12 text-center space-y-6">
+        <div className="max-w-2xl mx-auto space-y-4">
+          <MonoLabel text="Evaluation cockpit" coordinate="Detect, fix, prove" accent />
+          <h2 className="text-3xl sm:text-4xl font-serif font-medium text-[#EEF0F5]">
+            Chart your feature perimeter
           </h2>
-          <p className="text-xs sm:text-sm font-mono text-[#8FA0C4]">
+          <p className="text-xs sm:text-sm font-mono text-[#A3A9B8]">
             Explore the live inventory, test an auto-reverting policy breach in the lab, or inspect the SHA-256 ledger proof.
           </p>
 
@@ -636,14 +628,14 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
             <button
               type="button"
               onClick={() => onSelectTab('inventory')}
-              className="px-6 py-3.5 bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-medium text-xs font-mono rounded-xl shadow-xl shadow-cyan-950/50 transition-all"
+              className="btn-3d-action px-6 py-3 font-mono text-xs rounded-lg cursor-pointer"
             >
               Explore Flag Inventory
             </button>
             <button
               type="button"
               onClick={onStartTour}
-              className="px-6 py-3.5 bg-[#1F044D] hover:bg-[#1E293B] text-slate-200 border border-white/10 text-xs font-mono rounded-xl transition-all"
+              className="btn-3d-primary px-6 py-3 text-xs font-mono rounded-lg cursor-pointer"
             >
               Launch Interactive Tour
             </button>

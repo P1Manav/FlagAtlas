@@ -88,11 +88,11 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
           <div className="flex items-center gap-2">
             <MonoLabel text="AUDIT & CATALOG" coordinate="INV-001 / REGISTRY" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
             <Sliders className="w-7 h-7 text-cyan-400" />
             <span>Feature Flag Inventory</span>
           </h1>
-          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+          <p className="text-xs font-mono text-[#A3A9B8] mt-1">
             Complete inventory synchronized from Flagsmith OSS. Governed with hash-chained Action Service.
           </p>
         </div>
@@ -101,7 +101,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
           <PageHelpButton tabId="inventory" />
           <button
             onClick={loadFlags}
-            className="px-3.5 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
+            className="px-3.5 py-1.5 bg-[#11141C] hover:bg-[#181C26] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Sync Flags</span>
@@ -152,7 +152,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
       </div>
 
       {/* Filter and Search Bar */}
-      <GlassPanel className="p-4 border-white/8 bg-[#130031]/80 flex flex-wrap items-center justify-between gap-4">
+      <GlassPanel className="p-4 border-white/8 bg-[#0B0D14]/80 flex flex-wrap items-center justify-between gap-4">
         {/* Search */}
         <div className="relative flex-1 min-w-[240px] max-w-md">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -161,14 +161,14 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter flags by name, owner, tag, or description..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs font-mono bg-[#1F044D] border border-white/10 rounded-xl text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-500/50"
+            className="w-full pl-9 pr-3 py-1.5 text-xs font-mono bg-[#11141C] border border-white/10 rounded-xl text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-500/50"
           />
         </div>
 
         {/* Quick Filter Pills */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Risk Pill Selectors */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#1F044D] border border-white/10 text-xs font-mono">
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#11141C] border border-white/10 text-xs font-mono">
             {['all', 'critical', 'high', 'medium', 'low'].map((r) => (
               <button
                 key={r}
@@ -176,7 +176,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
                 onClick={() => setRiskFilter(r)}
                 className={`px-2.5 py-1 rounded-lg capitalize transition-colors ${
                   riskFilter === r
-                    ? 'bg-[#2E0973] text-[#E8B04B] border border-amber-500/30 font-semibold'
+                    ? 'bg-[#181C26] text-[#E8B04B] border border-amber-500/30 font-semibold'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -192,7 +192,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
             className={`px-3 py-1.5 rounded-xl text-xs font-mono border transition-colors flex items-center gap-1.5 ${
               onlyOwnerless
                 ? 'bg-amber-500/20 text-[#E8B04B] border-amber-500/40 font-semibold'
-                : 'bg-[#1F044D] text-slate-400 border-white/10 hover:text-white'
+                : 'bg-[#11141C] text-slate-400 border-white/10 hover:text-white'
             }`}
           >
             <UserX className="w-3.5 h-3.5" />
@@ -203,7 +203,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
           <button
             type="button"
             onClick={() => setIsCompact(!isCompact)}
-            className="px-2.5 py-1.5 rounded-xl bg-[#1F044D] hover:bg-[#2E0973] text-slate-400 hover:text-white text-xs font-mono border border-white/10"
+            className="px-2.5 py-1.5 rounded-xl bg-[#11141C] hover:bg-[#181C26] text-slate-400 hover:text-white text-xs font-mono border border-white/10"
           >
             {isCompact ? 'Comfortable' : 'Compact'}
           </button>
@@ -214,7 +214,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
       <GlassPanel className="overflow-hidden border-white/8 shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm border-collapse">
-            <thead className="bg-[#130031]/90 text-[11px] font-mono font-semibold text-[#8FA0C4] uppercase tracking-wider border-b border-white/8 sticky top-0 z-10 backdrop-blur-md">
+            <thead className="bg-[#0B0D14]/90 text-[11px] font-mono font-semibold text-[#A3A9B8] tracking-normal border-b border-white/8 sticky top-0 z-10 backdrop-blur-md">
               <tr>
                 <th className="py-3 px-4">Feature Flag Name</th>
                 <th className="py-3 px-4">Risk & Governance</th>
@@ -256,7 +256,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
                     >
                       {/* Name & Description */}
                       <td className={py}>
-                        <div className="font-mono font-semibold text-[#EAF0FF] group-hover:text-cyan-300 transition-colors flex items-center space-x-1.5">
+                        <div className="font-mono font-semibold text-[#EEF0F5] group-hover:text-cyan-300 transition-colors flex items-center space-x-1.5">
                           <span>{flag.name}</span>
                         </div>
                         {flag.description && (
@@ -285,7 +285,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
                           {(flag.tags || []).map((t) => (
                             <span
                               key={t}
-                              className="px-2 py-0.5 rounded text-[10px] bg-[#130031] text-slate-300 border border-white/10 font-mono"
+                              className="px-2 py-0.5 rounded text-[10px] bg-[#0B0D14] text-slate-300 border border-white/10 font-mono"
                             >
                               {t}
                             </span>
@@ -310,7 +310,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
                               !flag.states?.['development']?.enabled
                             )
                           }
-                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition-all ${
+                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition-colors ${
                             flag.states?.['development']?.enabled
                               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
                               : 'bg-white/5 text-slate-500 border-white/5 hover:bg-white/10 hover:text-slate-300'
@@ -330,7 +330,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
                               !flag.states?.['staging']?.enabled
                             )
                           }
-                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition-all ${
+                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition-colors ${
                             flag.states?.['staging']?.enabled
                               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
                               : 'bg-white/5 text-slate-500 border-white/5 hover:bg-white/10 hover:text-slate-300'
@@ -350,7 +350,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
                               !flag.states?.['production']?.enabled
                             )
                           }
-                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition-all ${
+                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold border transition-colors ${
                             flag.states?.['production']?.enabled
                               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20'
                               : 'bg-white/5 text-slate-500 border-white/5 hover:bg-white/10 hover:text-slate-300'

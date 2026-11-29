@@ -154,8 +154,8 @@ export const AttackSurface: React.FC = () => {
           borderColor = 'border-indigo-500/30'
         } else if (isVuln) {
           typeBadge = 'VULNERABLE'
-          badgeColor = 'bg-pink-500/20 text-pink-400 border-pink-500/40 animate-pulse'
-          borderColor = 'border-pink-500/60 shadow-[0_0_20px_rgba(236,72,153,0.3)]'
+          badgeColor = 'bg-pink-500/20 text-pink-400 border-pink-500/40'
+          borderColor = 'border-pink-500/60'
         } else if (isCrit) {
           typeBadge = 'CRITICAL'
           badgeColor = 'bg-red-500/10 text-red-400 border-red-500/20'
@@ -178,7 +178,7 @@ export const AttackSurface: React.FC = () => {
                   )}
                 </div>
 
-                <div className="font-semibold text-xs text-[#EAF0FF] truncate" title={n.name || n.label}>
+                <div className="font-semibold text-xs text-[#EEF0F5] truncate" title={n.name || n.label}>
                   {n.name || n.label}
                 </div>
 
@@ -191,7 +191,7 @@ export const AttackSurface: React.FC = () => {
             rawNode: n,
           },
           style: {
-            backgroundColor: '#1F044D',
+            backgroundColor: '#11141C',
             borderRadius: 14,
             border: `1px solid rgba(255,255,255,${isSelected ? '0.4' : '0.1'})`,
             boxShadow: isSelected ? '0 0 20px rgba(56, 189, 248, 0.4)' : 'none',
@@ -231,7 +231,7 @@ export const AttackSurface: React.FC = () => {
             opacity: inActive ? 1 : 0.15,
           },
           labelStyle: { fill: '#94A3B8', fontSize: 10, fontFamily: 'monospace' },
-          labelBgStyle: { fill: '#130031', fillOpacity: 0.8 },
+          labelBgStyle: { fill: '#0B0D14', fillOpacity: 0.8 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: isVulnEdge ? '#EC4899' : '#475569',
@@ -270,18 +270,18 @@ export const AttackSurface: React.FC = () => {
           <div className="flex items-center gap-2">
             <MonoLabel text="PERIMETER MAPPING" coordinate="ATK-002 / TIER-3" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
             <ShieldAlert className="w-7 h-7 text-pink-400" />
             <span>Attack Surface Topology</span>
           </h1>
-          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+          <p className="text-xs font-mono text-[#A3A9B8] mt-1">
             Three-tier dependency graph linking Feature Flags → Source Files → HTTP Endpoints. Identifies UI-hidden / API-open routes.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           {/* Category Filter */}
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#130031] border border-white/10 text-xs font-mono">
+          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#0B0D14] border border-white/10 text-xs font-mono">
             <Filter className="w-3.5 h-3.5 text-slate-400 ml-2" />
             {['all', 'auth', 'payment', 'admin'].map((cat) => (
               <button
@@ -290,7 +290,7 @@ export const AttackSurface: React.FC = () => {
                 onClick={() => setCategoryFilter(cat)}
                 className={`px-2.5 py-1 rounded-lg capitalize transition-colors ${
                   categoryFilter === cat
-                    ? 'bg-[#2E0973] text-[#E8B04B] border border-amber-500/30'
+                    ? 'bg-[#181C26] text-[#E8B04B] border border-amber-500/30'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -315,21 +315,21 @@ export const AttackSurface: React.FC = () => {
 
       {/* Flaws Banner if Flaws Detected */}
       {data?.flaws && data.flaws.length > 0 && (
-        <GlassPanel className="p-4 border-pink-500/30 bg-pink-500/5 flex items-center justify-between gap-4">
+        <GlassPanel className="p-4 border-[#E5484D]/30 bg-[#E5484D]/5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-pink-500/20 text-pink-400">
-              <ShieldAlert className="w-5 h-5 animate-pulse" />
+            <div className="p-2 rounded-lg bg-[#E5484D]/15 text-[#F87171]">
+              <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="text-xs font-mono uppercase text-pink-400 font-semibold tracking-wider">
+              <h4 className="text-xs font-mono text-[#F87171] font-medium">
                 Live Attack Surface Probe Finding
               </h4>
-              <p className="text-xs text-slate-300 mt-0.5">
-                Route <code className="text-cyan-300 font-mono">/admin/stats</code> responds with HTTP 200 while UI flag <code className="text-[#E8B04B] font-mono">admin_panel_ui</code> is disabled!
+              <p className="text-xs text-[#A3A9B8] mt-0.5">
+                Route <code className="text-[#2DD4BF] font-mono">/admin/stats</code> responds with HTTP 200 while UI flag <code className="text-[#E5A03D] font-mono">admin_panel_ui</code> is disabled
               </p>
             </div>
           </div>
-          <span className="px-2.5 py-1 rounded-lg bg-pink-500/20 text-pink-300 border border-pink-500/40 text-[10px] font-mono shrink-0">
+          <span className="px-2.5 py-1 rounded-md bg-[#E5484D]/15 text-[#F87171] border border-[#E5484D]/30 text-[11px] font-mono shrink-0">
             UI-HIDDEN / API-OPEN
           </span>
         </GlassPanel>
@@ -350,7 +350,7 @@ export const AttackSurface: React.FC = () => {
             className="flex-1 min-h-[580px]"
           />
         ) : (
-          <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#CCFFFF]/25 bg-[#130031] shadow-2xl">
+          <GlassPanel className="relative w-full h-[680px] min-h-[600px] overflow-hidden rounded-2xl border border-[#2DD4BF]/25 bg-[#0B0D14] shadow-2xl">
             <div className="w-full h-full relative" style={{ width: '100%', height: '100%' }}>
               <ReactFlowProvider>
                 <ReactFlow
@@ -367,21 +367,21 @@ export const AttackSurface: React.FC = () => {
                   style={{ width: '100%', height: '100%' }}
                   className="bg-graticule w-full h-full"
                 >
-                  <Background color="#CCFFFF" gap={24} size={0.7} className="opacity-15" />
-                  <Controls className="bg-[#1F044D] border-[#CCFFFF]/30 fill-slate-200 [&_button]:border-[#CCFFFF]/20 [&_button]:bg-[#1F044D] [&_button:hover]:bg-[#2E0973]" />
+                  <Background color="#2DD4BF" gap={24} size={0.7} className="opacity-15" />
+                  <Controls className="bg-[#11141C] border-[#2DD4BF]/30 fill-slate-200 [&_button]:border-[#2DD4BF]/20 [&_button]:bg-[#11141C] [&_button:hover]:bg-[#181C26]" />
                   <MiniMap
                     nodeColor={(node: any) => {
-                      if (node.data?.rawNode?.type === 'flag') return '#CCFFFF'
-                      if (node.data?.rawNode?.type === 'file') return '#99FFFF'
+                      if (node.data?.rawNode?.type === 'flag') return '#2DD4BF'
+                      if (node.data?.rawNode?.type === 'file') return '#5EEAD4'
                       return '#EF4444'
                     }}
-                    className="bg-[#1F044D]/90 border border-[#CCFFFF]/25 rounded-xl overflow-hidden shadow-xl"
+                    className="bg-[#11141C]/90 border border-[#2DD4BF]/25 rounded-xl overflow-hidden shadow-xl"
                   />
                 </ReactFlow>
               </ReactFlowProvider>
 
               <div className="absolute top-4 left-4 z-10 flex items-center gap-2 pointer-events-none">
-                <span className="px-2.5 py-1 rounded-lg bg-[#1F044D]/90 border border-[#CCFFFF]/30 text-xs font-mono text-[#F8FAFC] shadow-md backdrop-blur-md">
+                <span className="px-2.5 py-1 rounded-lg bg-[#11141C]/90 border border-[#2DD4BF]/30 text-xs font-mono text-[#EEF0F5] shadow-md backdrop-blur-md">
                   Tiers: <strong>Flags (Left) → Files (Center) → Endpoints (Right)</strong>
                 </span>
                 {selectedNodeId && (
@@ -413,7 +413,7 @@ export const AttackSurface: React.FC = () => {
           <div className="space-y-6">
             <div>
               <span className="text-xs font-mono text-slate-400 uppercase">Node Identifier</span>
-              <div className="text-lg font-mono text-cyan-300 mt-1 p-2.5 rounded-xl bg-[#130031] border border-white/10">
+              <div className="text-lg font-mono text-cyan-300 mt-1 p-2.5 rounded-xl bg-[#0B0D14] border border-white/10">
                 {selectedNodeData.name || selectedNodeData.id}
               </div>
             </div>
@@ -421,7 +421,7 @@ export const AttackSurface: React.FC = () => {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <span className="text-xs font-mono text-slate-400 uppercase">Tier / Type</span>
-                <div className="mt-1 text-xs font-mono uppercase text-[#EAF0FF]">
+                <div className="mt-1 text-xs font-mono uppercase text-[#EEF0F5]">
                   {selectedNodeData.type}
                 </div>
               </div>
@@ -438,7 +438,7 @@ export const AttackSurface: React.FC = () => {
             {selectedNodeData.file && (
               <div>
                 <span className="text-xs font-mono text-slate-400 uppercase">Source File</span>
-                <div className="mt-1 text-xs font-mono text-slate-300 p-2.5 rounded-xl bg-[#130031] border border-white/10 flex items-center justify-between">
+                <div className="mt-1 text-xs font-mono text-slate-300 p-2.5 rounded-xl bg-[#0B0D14] border border-white/10 flex items-center justify-between">
                   <span>{selectedNodeData.file}</span>
                   <FileCode className="w-4 h-4 text-slate-400" />
                 </div>

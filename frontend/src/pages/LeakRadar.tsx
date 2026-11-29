@@ -15,19 +15,19 @@ const RadarDisplay: React.FC<{ findings: LeakFinding[] }> = ({ findings }) => {
   return (
     <div className="relative w-full max-w-md mx-auto aspect-square flex items-center justify-center p-4">
       {/* Outer Glow */}
-      <div className="absolute inset-0 rounded-full bg-cyan-500/5 blur-2xl" />
+      
 
       {/* Concentric Rings */}
       <div className="absolute inset-4 rounded-full border border-cyan-500/20 flex items-center justify-center">
-        <span className="absolute top-2 text-[9px] font-mono text-cyan-400 uppercase tracking-widest">
+        <span className="absolute top-2 text-[9px] font-mono text-cyan-400 tracking-normal">
           Public Client Zone
         </span>
         <div className="w-3/4 h-3/4 rounded-full border border-amber-500/25 flex items-center justify-center">
-          <span className="absolute top-1/4 text-[9px] font-mono text-amber-400 uppercase tracking-widest">
+          <span className="absolute top-1/4 text-[9px] font-mono text-amber-400 tracking-normal">
             Internal API Zone
           </span>
           <div className="w-1/2 h-1/2 rounded-full border border-emerald-500/30 flex items-center justify-center bg-emerald-500/5">
-            <span className="text-[9px] font-mono text-emerald-400 uppercase tracking-widest">
+            <span className="text-[9px] font-mono text-emerald-400 tracking-normal">
               Server Isolated
             </span>
           </div>
@@ -38,9 +38,9 @@ const RadarDisplay: React.FC<{ findings: LeakFinding[] }> = ({ findings }) => {
       <div className="absolute inset-4 border-t border-cyan-500/10 pointer-events-none" />
       <div className="absolute inset-4 border-l border-cyan-500/10 pointer-events-none" />
 
-      {/* Rotating Radar Sweep Line */}
+      {/* Static Sector Quadrant Line (radar motif) */}
       <div className="absolute inset-4 rounded-full overflow-hidden pointer-events-none">
-        <div className="w-1/2 h-1/2 origin-bottom-right bg-gradient-to-br from-cyan-500/20 to-transparent animate-spin [animation-duration:6s]" />
+        <div className="w-1/2 h-1/2 origin-bottom-right border-r border-b border-[#2DD4BF]/25 bg-[#2DD4BF]/5" />
       </div>
 
       {/* Radar Blips for Findings */}
@@ -58,11 +58,10 @@ const RadarDisplay: React.FC<{ findings: LeakFinding[] }> = ({ findings }) => {
             className="absolute -translate-x-1/2 -translate-y-1/2 group cursor-pointer"
             title={`${f.flag_name}: ${f.leak_type}`}
           >
-            <span className="relative flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border border-white/50" />
+            <span className="relative flex h-3 w-3 items-center justify-center">
+              <span className="inline-flex rounded-full h-2.5 w-2.5 bg-[#E5484D] border border-white/50" />
             </span>
-            <div className="hidden group-hover:block absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-1 bg-[#130031] border border-white/20 rounded text-[10px] font-mono text-white whitespace-nowrap z-20 shadow-xl">
+            <div className="hidden group-hover:block absolute bottom-full left-1/2 -translate-x-1/2 mb-1 px-2 py-1 bg-[#0B0D14] border border-white/20 rounded text-[10px] font-mono text-white whitespace-nowrap z-20 shadow-xl">
               {f.flag_name} ({f.leak_type})
             </div>
           </div>
@@ -110,11 +109,11 @@ export const LeakRadar: React.FC = () => {
           <div className="flex items-center gap-2">
             <MonoLabel text="PERIMETER SURVEILLANCE" coordinate="RADAR-005 / SECRET-MASK" accent />
           </div>
-          <h1 className="text-3xl font-serif font-bold tracking-tight text-[#EAF0FF] flex items-center space-x-2.5 mt-1">
+          <h1 className="text-3xl font-serif font-medium tracking-tight text-[#EEF0F5] flex items-center space-x-2.5 mt-1">
             <Radio className="w-7 h-7 text-amber-400" />
             <span>Leak Radar & Exposure Map</span>
           </h1>
-          <p className="text-xs font-mono text-[#8FA0C4] mt-1">
+          <p className="text-xs font-mono text-[#A3A9B8] mt-1">
             Real-time surveillance detecting secret flags accidentally bundled into public Flagsmith client keys. All credentials strictly masked.
           </p>
         </div>
@@ -123,7 +122,7 @@ export const LeakRadar: React.FC = () => {
           <PageHelpButton tabId="leaks" />
           <button
             onClick={loadLeaks}
-            className="px-3.5 py-1.5 bg-[#1F044D] hover:bg-[#2E0973] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
+            className="px-3.5 py-1.5 bg-[#11141C] hover:bg-[#181C26] text-slate-200 text-xs font-mono rounded-xl border border-white/10 flex items-center space-x-1.5 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-cyan-400' : ''}`} />
             <span>Rescan Radar</span>
@@ -160,12 +159,12 @@ export const LeakRadar: React.FC = () => {
       {/* Radar Visual & Grouped Findings Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Radial Radar Display */}
-        <GlassPanel className="lg:col-span-5 p-6 flex flex-col items-center justify-center border-white/8 bg-[#130031]/90">
+        <GlassPanel className="lg:col-span-5 p-6 flex flex-col items-center justify-center border-white/8 bg-[#0B0D14]/90">
           <div className="w-full flex items-center justify-between mb-4">
-            <span className="text-xs font-mono uppercase text-[#8FA0C4] tracking-wider font-semibold">
-              Live Radial Exposure Radar
+            <span className="text-xs font-mono text-[#A3A9B8] font-medium">
+              Radial Exposure Radar
             </span>
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-cyan-400" />
           </div>
 
           <RadarDisplay findings={findings} />
@@ -179,7 +178,7 @@ export const LeakRadar: React.FC = () => {
         <div className="lg:col-span-7 space-y-4">
           <GlassPanel className="p-6 border-white/8 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-serif font-semibold text-[#EAF0FF] flex items-center gap-2">
+              <h3 className="text-base font-serif font-semibold text-[#EEF0F5] flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-rose-400" />
                 <span>Client SDK Leaks (High Severity)</span>
               </h3>
@@ -221,7 +220,7 @@ export const LeakRadar: React.FC = () => {
 
           <GlassPanel className="p-6 border-white/8 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-serif font-semibold text-[#EAF0FF] flex items-center gap-2">
+              <h3 className="text-base font-serif font-semibold text-[#EEF0F5] flex items-center gap-2">
                 <Lock className="w-4 h-4 text-emerald-400" />
                 <span>Isolated Server-Side Features</span>
               </h3>
@@ -239,7 +238,7 @@ export const LeakRadar: React.FC = () => {
                 {serverExposures.slice(0, 5).map((exp, idx) => (
                   <div
                     key={`${exp.flag_name}-${idx}`}
-                    className="p-3 rounded-xl bg-[#130031]/60 border border-white/5 flex items-center justify-between text-xs font-mono"
+                    className="p-3 rounded-xl bg-[#0B0D14]/60 border border-white/5 flex items-center justify-between text-xs font-mono"
                   >
                     <span className="text-slate-300 font-medium">{exp.flag_name}</span>
                     <span className="text-emerald-400 text-[10px]">SERVER ONLY</span>

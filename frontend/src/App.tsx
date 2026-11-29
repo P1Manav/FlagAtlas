@@ -130,10 +130,10 @@ export function App() {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-ink flex items-center justify-center text-[#8FA0C4] font-mono text-sm bg-graticule">
+      <div className="min-h-screen bg-ink flex items-center justify-center text-[#A3A9B8] font-mono text-sm bg-graticule">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 rounded-full border-2 border-[#CCFFFF] border-t-transparent animate-spin" />
-          <span>INITIALIZING ATLAS CONTROL PLANE...</span>
+          <div className="w-7 h-7 rounded-full border-2 border-[#2DD4BF] border-t-transparent animate-spin" />
+          <span>Initializing control plane</span>
         </div>
       </div>
     )
@@ -151,12 +151,12 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-ink text-[#EAF0FF] flex flex-col font-sans bg-graticule selection:bg-[#CCFFFF]/30 selection:text-[#CCFFFF]">
+    <div className="min-h-screen bg-ink text-[#EEF0F5] flex flex-col font-sans bg-graticule selection:bg-[#2DD4BF]/25 selection:text-[#EEF0F5]">
       {/* Public Demo Read-Only Banner */}
       {isPublicDemo && (
-        <div className="bg-amber-950/90 border-b border-amber-800/80 text-amber-200 text-xs py-1.5 px-4 text-center font-mono font-medium flex items-center justify-center space-x-2 shadow-inner">
-          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          <span>PUBLIC DEMO MODE - READ ONLY: State mutations, sandbox execution, and toggle actions are disabled. Data is loaded from seeded snapshot.</span>
+        <div className="bg-[#1A150B] border-b border-[#E5A03D]/30 text-[#FBBF24] text-xs py-2 px-4 text-center font-mono flex items-center justify-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-[#E5A03D]" />
+          <span>Public demo mode (read only): state mutations, sandbox runs, and toggles are disabled</span>
         </div>
       )}
 
