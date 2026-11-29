@@ -61,7 +61,7 @@ export const Targeting: React.FC = () => {
             <span>Targeting, Segments & Trait Privacy</span>
           </h1>
           <p className="text-sm text-slate-400 font-sans mt-1">
-            Evaluates audience distribution across sample synthetic identities and flags sensitive PII traits in targeting rules.
+            Evaluates audience distribution across {data?.audience_source_label || (data?.data_source === 'flagsmith' ? 'live Flagsmith identities' : 'sample identities')} and flags sensitive PII traits in targeting rules.
           </p>
         </div>
 

@@ -2,6 +2,8 @@
 
 > **Track 03 Submission: "Toggle Wars" — WeMakeDevs Hackathon (Nov 2026)**
 > **Tagline:** Turning self-hosted Flagsmith into a verifiable security, analysis, and visualization control plane with live attack surface discovery, a cryptographic SHA-256 audit ledger, policy auto-revert, code tracing, and a local AI copilot.
+> **Repository:** `https://github.com/<owner>/FlagAtlas` *(Owner adds before submitting)*
+> **Demo Video:** `https://youtu.be/...` *(Owner adds uploaded video link; rendered MP4s in demo_video/out/)*
 
 ---
 
@@ -102,7 +104,7 @@ FlagAtlas is architected as a modular, high-performance security platform:
   - A realistic e-commerce application built with FastAPI and the official `flagsmith` Python SDK (`flagsmith==6.7.0`), featuring remote/local evaluation, Flagsmith Inspector with `"Show me the code"`, 2s live polling + change toasts, identity/segment switcher, remote config, A/B banners, and a dedicated Scenario Lab (`/lab`) to safely trigger and reset 9 rogue-edit scenarios.
 - **Infrastructure & Testing**:
   - One-command native launcher (`scripts/demo_up.ps1` / `scripts/demo_up.sh`) serving Flagsmith Dashboard UI at `:8080` from `.runtime/flagsmith-fe/` without touching read-only `flagsmith/`, plus prepared Docker Compose recipes.
-  - Automated test suite verified: **128/128 unit tests passed** (clean unseeded DB reproducible in 72s; 101 backend + 27 demo-shop), **256/261 live E2E tests passed** (5 expected multi-tenant master key skips, 0 failures in 10m 39s; last measured on the author's workstation on 2026-11-28), **21/21 Playwright UI & visual check tests passed** (last measured on the author's workstation on 2026-11-28), **15/15 local AI benchmark evals passed** on consumer NVIDIA RTX 3060 Ti GPU (2.6s avg warm latency, 100% genuine AST citations; last measured on the author's workstation on 2026-11-28), and **332 tracked files scanned with zero secrets found**. High-res architecture diagram rendered offline at **2996 x 4344 px** with 4 native Mermaid diagram specs in `docs/diagrams/`.
+  - Automated test suite verified: **130/130 unit tests passed** (clean unseeded DB reproducible in 49.6s; 103 backend + 27 demo-shop), **256/261 live E2E tests passed** (5 expected multi-tenant master key skips, 0 failures in 10m 39s; last measured on the author's workstation on 2026-11-28), **21/21 Playwright UI & visual check tests passed** (last measured on the author's workstation on 2026-11-28), **15/15 local AI benchmark evals passed** on consumer NVIDIA RTX 3060 Ti GPU (2.6s avg warm latency, 100% genuine AST citations; last measured on the author's workstation on 2026-11-28), and **338 tracked files scanned with zero secrets found**. High-res architecture diagram rendered offline at **2996 x 4344 px** with 4 native Mermaid diagram specs in `docs/diagrams/`.
 
 ---
 

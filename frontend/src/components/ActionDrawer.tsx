@@ -1,18 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { api } from '../api/client'
 import type { ActionPreviewRequest, ActionPreviewResponse } from '../types'
-import { GlassPanel, RiskBadge, MonoLabel, CodeRef } from '../ui'
+import { GlassPanel, MonoLabel } from '../ui'
 import {
   X,
   AlertTriangle,
   CheckCircle2,
-  ShieldAlert,
   ArrowRight,
   RotateCcw,
   Key,
   Layers,
   Terminal,
-  Clock,
   Compass,
 } from 'lucide-react'
 
@@ -64,6 +62,16 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
       setLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown)
+      return () => window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isOpen, onClose])
 
   useEffect(() => {
     if (initialRequest) {
@@ -155,6 +163,8 @@ export const ActionDrawer: React.FC<ActionDrawerProps> = ({
             </div>
           </div>
           <button
+            id="btn-close-action-drawer"
+            aria-label="Close Action Drawer"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 transition"
           >

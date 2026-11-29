@@ -67,55 +67,47 @@ def main() -> int:
 
         # 4-7s: Hover Observe mega-menu, click Flow Routes
         print("  [4-7s] Hovering Observe mega-menu & navigating to Flow Routes...")
-        observe_menu = page.locator("nav button:has-text('Observe')").first
-        if observe_menu.count() > 0:
-            observe_menu.hover()
-            capture_frame(page, repeat=5)
-            time.sleep(0.3)
+        # Helper to switch tab smoothly
+        def switch_tab(tab_id: str, label: str):
+            page.keyboard.press("Escape")
+            time.sleep(0.2)
+            page.mouse.move(0, 0)
+            btn = page.locator(f"#nav-tab-{tab_id}, header button:has-text('{label}')").first
+            if btn.count() > 0:
+                btn.click(force=True)
+            time.sleep(1.0)
 
-        flow_item = page.locator("#nav-tab-flow, #mega-tab-flow, button:has-text('Flow Routes')").first
-        flow_item.click()
-        page.wait_for_selector("svg, .mermaid", timeout=10000)
-        capture_frame(page, repeat=4)
-
-        # 7-11s: Flow Routes: pan Mermaid diagram, toggle to Interactive Canvas, click a route
-        print("  [7-11s] Flow Routes: Pan diagram & toggle Interactive Canvas...")
-        for _ in range(4):
+        # 4-7s: Hover observe menu, click Flow Routes
+        print("  [4-7s] Navigating to Flow Routes...")
+        switch_tab("flow", "Flow Routes")
+        for _ in range(6):
             capture_frame(page, repeat=2)
             time.sleep(0.1)
 
+        # 7-11s: Flow Routes: pan Mermaid diagram, toggle to Interactive Canvas, click a route
+        print("  [7-11s] Flow Routes: Pan diagram & toggle Interactive Canvas...")
         interactive_btn = page.locator("button:has-text('Interactive Canvas')").first
         if interactive_btn.count() > 0:
             interactive_btn.click()
             time.sleep(1.0)
             capture_frame(page, repeat=6)
-
-        # Click a node in React Flow
-        rf_node = page.locator(".react-flow__node").first
-        if rf_node.count() > 0:
-            try:
-                rf_node.click(force=True, timeout=3000)
-            except Exception:
-                pass
-            time.sleep(0.5)
-            capture_frame(page, repeat=4)
+            # Switch back to diagram view to avoid overlay traps
+            diag_toggle = page.locator("button:has-text('Diagram View')").first
+            if diag_toggle.count() > 0:
+                diag_toggle.click()
+                time.sleep(0.5)
 
         # 11-14s: Attack Surface: show 3 columns, click flaw card
         print("  [11-14s] Attack Surface: 3-tier perimeter & flaw inspector...")
-        attack_tab = page.locator("#nav-tab-attack").first
-        attack_tab.click()
-        page.wait_for_selector("h1:has-text('Attack Surface')", timeout=10000)
-        time.sleep(1.0)
+        switch_tab("attack", "Attack Surface")
         for _ in range(6):
             capture_frame(page, repeat=2)
             time.sleep(0.1)
 
         # 14-17s: Constellation 3D: rotate starfield, click star
         print("  [14-17s] Constellation 3D: WebGL starfield...")
-        const_tab = page.locator("#nav-tab-constellation").first
-        const_tab.click()
-        page.wait_for_selector("canvas", timeout=15000)
-        time.sleep(1.2)
+        switch_tab("constellation", "Constellation")
+        time.sleep(0.5)
         for i in range(8):
             page.mouse.move(500 + i * 25, 350 + (i % 2) * 20)
             capture_frame(page, repeat=2)

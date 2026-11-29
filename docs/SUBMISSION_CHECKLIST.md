@@ -26,12 +26,13 @@ Every number below was executed and verified on this workstation (NVIDIA RTX 306
 
 | Suite | Command | Result | Pass Rate |
 |---|---|---|---|
-| **Unit & App Tests** | `pytest backend/tests demo-shop/tests` | **128 passed, 0 failed** in 72s | **100%** (Clean DB reproducible; 101 backend + 27 demo-shop) |
+| **Unit & App Tests** | `pytest backend/tests demo-shop/tests` | **130 passed, 0 failed** in 49.6s | **100%** (Clean DB reproducible; 103 backend + 27 demo-shop) |
 | **Live Stack E2E** | `E2E_REQUIRE_LIVE=1 E2E_REQUIRE_UI=1 pytest -c e2e/pytest.ini e2e` | **256 passed, 5 skipped, 0 failed** in 639.53s | **100% of runnable** (last measured on author's workstation on 2026-11-28) |
 | **Offline Invariant E2E** | `pytest -c e2e/pytest.ini e2e` | **54 passed, 207 skipped, 0 failed** in 4.5s | **100% of offline** (last measured on author's workstation on 2026-11-28) |
 | **Playwright UI & Visual Tests** | `pytest -c e2e/pytest.ini -m ui` | **21 passed, 0 failed** in 93.01s | **100%** (last measured on author's workstation on 2026-11-28) |
 | **Local AI Benchmark** | `RUN_OLLAMA_EVAL=1 python backend/tests/ai_eval.py` | **15/15 passed** (RTX 3060 Ti, `qwen2.5:7b-instruct-q4_K_M`) | **100%** (last measured on author's workstation on 2026-11-28) |
-| **Secrets Security Scan** | `python scripts/check_secrets.py` | **332 tracked files scanned, 0 secrets found** | **100% Clean** |
+| **Docker Compose Stack** | `docker compose up -d` | **7/7 services operational & healthy** (postgres, migrate-db, flagsmith, task-processor, backend, frontend, demoshop) | **100% verified live** |
+| **Secrets Security Scan** | `python scripts/check_secrets.py` | **338 tracked files scanned, 0 secrets found** | **100% Clean** |
 
 ---
 
@@ -43,7 +44,7 @@ Every number below was executed and verified on this workstation (NVIDIA RTX 306
   - High-res image PNG: `docs/architecture.png` (2996 x 4344 px, offline rendered)
   - 4 native Mermaid diagram specs in `docs/diagrams/`: `incident_to_fix.mmd`, `action_service_states.mmd`, `ledger_hash_chain.mmd`, `self_flags_flow.mmd`
 - [x] **Hero Animation**:
-  - 20-second animated loop: `docs/hero.gif` (2.18 MB, 89 frames, well under 8 MB limit)
+  - 20-second animated loop: `docs/hero.gif` (1.92 MB, 76 frames, well under 8 MB limit)
 - [x] **Screenshot Gallery**:
   - Baseline screens (all 14 tabs + Start Here): `docs/screenshots/baseline_*.png`
   - After-scenarios screens: `docs/screenshots/after_*.png`
@@ -62,6 +63,7 @@ Every number below was executed and verified on this workstation (NVIDIA RTX 306
 - [x] **Beginner & Reviewer Guides**:
   - Complete walkthrough: `docs/DEMO_FLOW.md`
   - Conceptual primer: `docs/FLAGSMITH_101.md`
+  - Free-tier hosting architecture: `docs/HOSTING.md`
   - Incident ingestion guide: `docs/INCIDENT_INGEST.md`
   - Milestone progress & truth: `docs/PROGRESS.md`
   - Devpost writeup: `docs/DEVPOST.md`

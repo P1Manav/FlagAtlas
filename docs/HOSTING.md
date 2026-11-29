@@ -95,7 +95,7 @@ Configure the following variables in your hosting provider's dashboard:
 | `FLAGSMITH_PROD_ENV_KEY` | Client environment key for production | Key from Flagsmith project |
 | `FLAGSMITH_PROD_SERVER_KEY` | Server-side environment key for production | Key from Flagsmith project |
 | `OLLAMA_BASE_URL` | Local AI endpoint | `http://127.0.0.1:11434` |
-| `OLLAMA_MODEL` | Local LLM model identifier | `llama3.2:3b` |
+| `OLLAMA_MODEL` | Local LLM model identifier | `qwen2.5:7b-instruct-q4_K_M` (fallback: `llama3.2:3b`) |
 
 ---
 

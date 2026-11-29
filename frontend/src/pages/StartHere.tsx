@@ -1,31 +1,19 @@
-import React, { useEffect, useState, useRef, Suspense } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import * as THREE from 'three'
 import { api, type SetupHealthResponse } from '../api/client'
 import type { TabId } from '../components/Navbar'
-import { PageHelpButton } from '../components/HelpAndGlossary'
 import { MermaidViewer } from '../ui/MermaidViewer'
-import { GlassPanel, Stat, MonoLabel, StatusPill, EmptyState } from '../ui'
+import { GlassPanel, Stat, MonoLabel } from '../ui'
 import {
-  Compass,
   CheckCircle2,
   XCircle,
   RefreshCw,
   ExternalLink,
   Play,
-  BookOpen,
   FlaskConical,
-  ShieldCheck,
-  Store,
-  ToggleRight,
   ArrowRight,
   ShieldAlert,
-  Sliders,
-  GitBranch,
   Radio,
-  FileCheck2,
-  Bot,
-  Activity,
-  Maximize2,
   Check,
   Layers,
 } from 'lucide-react'
@@ -199,7 +187,7 @@ const HeroGlobeCanvas: React.FC<{ reducedMotion?: boolean }> = ({ reducedMotion 
   )
 }
 
-export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, onOpenGlossary }) => {
+export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, onOpenGlossary: _onOpenGlossary }) => {
   const [health, setHealth] = useState<SetupHealthResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -236,6 +224,11 @@ export const StartHere: React.FC<StartHereProps> = ({ onSelectTab, onStartTour, 
 
   return (
     <div className="space-y-16 pb-12">
+      {error && (
+        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono">
+          Setup status warning: {error}
+        </div>
+      )}
       {/* =========================================================================
           HERO SECTION: Cinematic 3D Globe + Editorial Typography + Clear CTAs
          ========================================================================= */}

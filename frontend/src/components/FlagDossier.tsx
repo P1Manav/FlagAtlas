@@ -29,6 +29,16 @@ export const FlagDossier: React.FC<FlagDossierProps> = ({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    if (flagName) {
+      window.addEventListener('keydown', handleKeyDown)
+      return () => window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [flagName, onClose])
+
+  useEffect(() => {
     if (!flagName) return
     setLoading(true)
     setError(null)
@@ -54,6 +64,8 @@ export const FlagDossier: React.FC<FlagDossierProps> = ({
             </div>
           </div>
           <button
+            id="btn-close-flag-dossier"
+            aria-label="Close Flag Dossier"
             onClick={onClose}
             className="p-1 rounded-md text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition"
           >

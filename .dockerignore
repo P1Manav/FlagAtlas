@@ -30,6 +30,7 @@ models
 
 # Sibling checkouts and repos
 flagsmith
+demo_video
 
 # Secrets, keys, certificates, and environments
 .env

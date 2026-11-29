@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import { api } from "../api/client";
 import {
   Shield,
@@ -18,7 +18,6 @@ import {
   Compass,
   BookOpen,
   AlertTriangle,
-  ChevronDown,
   Search,
   Menu,
   X,
@@ -84,9 +83,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     last_error: string | null;
   }>({ last_sync_at: null, stale: false, last_error: null });
 
-  const [activeGroupMenu, setActiveGroupMenu] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const menuTimeoutRef = useRef<any>(null);
 
   const loadSelfFlags = () => {
     api
@@ -271,26 +268,10 @@ export const Navbar: React.FC<NavbarProps> = ({
     return selfFlags[item.flagKey] !== false;
   };
 
-  const currentGroup = groups.find((g) =>
-    g.items.some((i) => i.id === activeTab && isItemEnabled(i))
-  );
-
-  const handleMouseEnter = (groupId: string) => {
-    if (menuTimeoutRef.current) clearTimeout(menuTimeoutRef.current);
-    setActiveGroupMenu(groupId);
-  };
-
-  const handleMouseLeave = () => {
-    menuTimeoutRef.current = setTimeout(() => {
-      setActiveGroupMenu(null);
-    }, 200);
-  };
-
-  // Close menus on Escape
+  // Close mobile menu on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setActiveGroupMenu(null);
         setMobileMenuOpen(false);
       }
     };

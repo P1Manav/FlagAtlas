@@ -2,20 +2,15 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { api } from '../api/client'
 import type { PolicyViolation } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
-import { GlassPanel, Stat, MonoLabel, RiskBadge, EmptyState } from '../ui'
+import { GlassPanel, MonoLabel, RiskBadge } from '../ui'
 import {
   FileCheck2,
-  AlertTriangle,
   RotateCcw,
-  ShieldCheck,
   ShieldAlert,
-  ArrowRight,
   Info,
   CheckCircle2,
   RefreshCw,
   Zap,
-  Sliders,
-  Clock,
 } from 'lucide-react'
 
 interface PolicyBoardProps {

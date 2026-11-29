@@ -10,7 +10,6 @@ import {
   ReactFlowProvider,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import dagre from 'dagre'
 import { api } from '../api/client'
 import type { FlowNode, FlowEdge } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
@@ -22,11 +21,10 @@ import {
   Layers,
   Network,
   FileCode,
-  ShieldAlert,
 } from 'lucide-react'
 
 // Tier categorization for balanced, readable Left-to-Right DAG layout
-const getNodeTier = (id: string, endpoint: string = ''): number => {
+const _getNodeTier = (id: string, endpoint: string = ''): number => {
   const norm = (id + ' ' + endpoint).toLowerCase()
   if (norm.includes('entry') || id === '/' || id === 'login' || id === 'logout') return 0
   if (norm.includes('products') || norm.includes('cart') || norm.includes('switch_identity') || norm.includes('health')) return 1

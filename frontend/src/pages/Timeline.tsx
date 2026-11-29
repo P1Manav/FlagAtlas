@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import { api } from '../api/client'
 import type { LedgerEntry, LedgerVerifyResult } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
-import { GlassPanel, Stat, MonoLabel, StatusPill, EmptyState } from '../ui'
+import { GlassPanel, MonoLabel, EmptyState } from '../ui'
 import {
   Layers,
   ShieldCheck,
@@ -12,19 +12,12 @@ import {
   RotateCcw,
   SkipForward,
   SkipBack,
-  Clock,
-  Key,
   CheckCircle2,
-  RefreshCw,
-  Sliders,
-  Link as LinkIcon,
-  Check,
-  AlertTriangle,
 } from 'lucide-react'
 
 export const Timeline: React.FC = () => {
   const [entries, setEntries] = useState<LedgerEntry[]>([])
-  const [loading, setLoading] = useState(true)
+  const [_loading, setLoading] = useState(true)
   const [envFilter, setEnvFilter] = useState('all')
   const [verifyResult, setVerifyResult] = useState<LedgerVerifyResult | null>(null)
   const [verifying, setVerifying] = useState(false)
@@ -32,7 +25,7 @@ export const Timeline: React.FC = () => {
   // Animated Playback state
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [playbackSpeed, setPlaybackSpeed] = useState(1200) // ms
+  const [playbackSpeed, _setPlaybackSpeed] = useState(1200) // ms
 
   const loadTimeline = useCallback(async () => {
     setLoading(true)
@@ -292,7 +285,7 @@ export const Timeline: React.FC = () => {
           />
         ) : (
           <div className="space-y-3">
-            {entries.slice(-20).reverse().map((entry, idx) => {
+            {entries.slice(-20).reverse().map((entry, _idx) => {
               const isSelected = entry.seq === currentEntry?.seq
               return (
                 <div

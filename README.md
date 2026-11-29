@@ -30,6 +30,7 @@
   - [Option A: Native Scripts (Recommended)](#option-a-native-scripts-recommended)
   - [Option B: Docker Compose](#option-b-docker-compose)
 - [Security Model](#security-model)
+- [Hosting & Public Demo Mode](#hosting--public-demo-mode)
 - [Limitations](#-limitations)
 - [Verification & Test Results](#-verification--test-results)
 - [Project Documentation](#-project-documentation)
@@ -416,7 +417,7 @@ We believe in complete engineering transparency regarding the scope and boundari
 3. **Detection vs. Prevention on Direct Dashboard Edits**: Because open-source Flagsmith does not offer server-side pre-write hooks or change request enforcement, direct edits made on the Flagsmith dashboard cannot be prevented beforehand; they can only be detected (via webhooks or periodic synchronization), ledger-audited, and automatically reverted if they violate security policies.
 4. **Access Graph OSS Boundaries**: Access Graph visibility is limited to the users, groups, and API keys exposed by the Flagsmith OSS Admin REST API. Fields not tracked or exposed by Flagsmith OSS (such as key `last_used` timestamps) are honestly reported as `null` with explicit `OSS Limitation` callouts.
 5. **Experiment Guard Significance**: Experiment Guard audits experiment configurations (validating variant weight distributions, sensitive audience trait targeting, and configuration leaks), but does not compute runtime sample-size statistical significance or p-values.
-6. **Docker Compose Verification Note**: Docker Compose configuration (`docker-compose.yml`, multi-stage Dockerfiles) is prepared with pinned tags and healthchecks. If the Docker CLI is not present on the host environment, live verification is executed on the native multi-service stack via `scripts/demo_up.ps1` / `scripts/start_local.ps1`.
+6. **Docker Compose & Container Verification**: Docker Compose configuration (`docker-compose.yml`, multi-stage Dockerfiles) is verified live with Docker Desktop (Docker v29.9.3, Compose v5.7.0). All container images (`flagatlas-backend`, `flagatlas-frontend`, `demo-shop`) built cleanly and all services (`postgres`, `migrate-db`, `flagsmith`, `flagsmith-task-processor`, `flagatlas-backend`, `flagatlas-frontend`, `demo-shop`) run in a healthy state with automated healthchecks. FlagAtlas also supports full native multi-service execution via `scripts/demo_up.ps1` / `scripts/start_local.ps1`.
 
 ---
 
@@ -449,13 +450,27 @@ $env:RUN_OLLAMA_EVAL="1"; .\.venv\Scripts\python.exe -B backend/tests/ai_eval.py
 > - **Live Stack E2E (256 passed, 5 skipped)**: Exactly 5 tests skip when querying the Flagsmith Org 2 project (`FlagAtlas Self-Flags`) because the test harness uses Org 1's `FLAGSMITH_MASTER_API_KEY`. Flagsmith's multi-tenant isolation deliberately forbids cross-org Master Key access. Multi-org token handling and self-flag gating are verified directly in `backend/tests/test_self_flags_and_docker.py`.
 > - **Offline E2E (54 passed, 207 skipped)**: When running without live background servers, exactly 54 architectural and contract invariants pass, while the 207 tests that require live Flagsmith HTTP endpoints, DemoShop SDK caches, or browser instances are cleanly skipped.
 
-**Verified Totals: 128/128 Unit & App Tests Passed (101 backend + 27 demo-shop), 256/261 Live E2E Tests Passed (5 Expected Multi-Org Skips, 0 Failures; last measured on author's workstation on 2026-11-28), 21/21 Playwright UI & Visual Check Tests Passed (last measured on author's workstation on 2026-11-28), 15/15 Local AI Benchmark Evals Passed (Avg 2.6s warm latency on RTX 3060 Ti; last measured on author's workstation on 2026-11-28), 332 Tracked Files Scanned (0 Secrets Found), Initial JS Bundle: 126 kB gzip.**
+**Verified Totals: 130/130 Unit & App Tests Passed (103 backend + 27 demo-shop), 256/261 Live E2E Tests Passed (5 Expected Multi-Org Skips, 0 Failures; last measured on author's workstation on 2026-11-28), 21/21 Playwright UI & Visual Check Tests Passed (last measured on author's workstation on 2026-11-28), 15/15 Local AI Benchmark Evals Passed (Avg 2.6s warm latency on RTX 3060 Ti; last measured on author's workstation on 2026-11-28), 338 Tracked Files Scanned (0 Secrets Found), Initial JS Bundle: 126 kB gzip.**
+
+---
+
+## Hosting & Public Demo Mode
+
+FlagAtlas is designed to run seamlessly in local environments or deploy to free-tier cloud providers (Render, Railway, Fly.io) alongside self-hosted Flagsmith. For full deployment configurations, service sizing, and environment references, see [Free-Tier Hosting & Deployment Architecture](docs/HOSTING.md).
+
+### Public Demo Mode (`FLAGATLAS_PUBLIC_DEMO=1`)
+When hosted as an unauthenticated or public portfolio showcase:
+- **Read-Only Gate:** All mutating endpoints (`/api/actions/*`, `/api/sandbox/*`, `/api/preview/*`) return `HTTP 403 Forbidden` with `"public demo is read-only"`.
+- **Auto-Revert Suppression:** Automatic policy reversions are paused to prevent demo state drift across public sessions.
+- **Visual Status Banner:** An amber banner clearly indicates the instance is running in read-only public demonstration mode.
+- **Deterministic Presentation:** Feature flag topologies, dossiers, and cryptochain ledger verification run on seeded immutable snapshots.
 
 ---
 
 ## Project Documentation
 
 - [Demo Flow Guide](docs/DEMO_FLOW.md): Complete step-by-step beginner walkthrough verified against the live stack (Parts A–G, glossary, troubleshooting).
+- [Free-Tier Hosting Architecture](docs/HOSTING.md): Production-ready free-tier cloud deployment guide (Render, Railway, Fly.io) and public demo mode specification.
 - [Video Presentation Script](docs/VIDEO_SCRIPT.md): Timed 3:00 master script and 90-second speed-cut with spoken lines, exact clicks, and pre-recording checklist.
 - [Submission Checklist](docs/SUBMISSION_CHECKLIST.md): Devpost fields, test totals, artifact verification, and 5 manual pre-submission steps.
 - [Flagsmith 101 Guide](docs/FLAGSMITH_101.md): One-page beginner primer with Flagsmith UI screenshots mapped to FlagAtlas concepts.

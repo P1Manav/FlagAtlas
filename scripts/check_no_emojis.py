@@ -42,6 +42,7 @@ EXCLUDE_DIRS = frozenset({
     ".venv",
     ".runtime",
     "flagsmith",
+    "demo_video",
     ".pytest_cache",
     "__pycache__",
     "dist",

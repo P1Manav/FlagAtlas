@@ -2,21 +2,14 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { api } from '../api/client'
 import type { FlagItem } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
-import { GlassPanel, Stat, RiskBadge, MonoLabel, EmptyState, Skeleton } from '../ui'
+import { GlassPanel, Stat, RiskBadge, MonoLabel, EmptyState } from '../ui'
 import {
   Search,
-  Filter,
-  ShieldAlert,
   UserX,
   Sliders,
-  ExternalLink,
-  Tag,
   AlertTriangle,
   RefreshCw,
-  Layers,
   ChevronRight,
-  Clock,
-  CheckCircle2,
 } from 'lucide-react'
 
 interface InventoryProps {
@@ -31,7 +24,7 @@ export const Inventory: React.FC<InventoryProps> = ({ onSelectFlag, onToggleActi
 
   // Filters & Table Controls
   const [search, setSearch] = useState('')
-  const [envFilter, setEnvFilter] = useState<'all' | 'development' | 'staging' | 'production'>('all')
+  const [envFilter, _setEnvFilter] = useState<'all' | 'development' | 'staging' | 'production'>('all')
   const [riskFilter, setRiskFilter] = useState<string>('all')
   const [onlyOwnerless, setOnlyOwnerless] = useState(false)
   const [isCompact, setIsCompact] = useState(false)

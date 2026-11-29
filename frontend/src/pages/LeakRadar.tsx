@@ -2,20 +2,12 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { api } from '../api/client'
 import type { LeakFinding } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
-import { GlassPanel, Stat, MonoLabel, RiskBadge, EmptyState } from '../ui'
+import { GlassPanel, Stat, MonoLabel, RiskBadge } from '../ui'
 import {
   Radio,
-  AlertTriangle,
-  KeyRound,
   ShieldAlert,
-  CheckCircle2,
   Lock,
-  EyeOff,
-  Server,
-  Globe,
   RefreshCw,
-  Eye,
-  ShieldCheck,
 } from 'lucide-react'
 
 // Radar-style circular visualization component
@@ -82,7 +74,6 @@ const RadarDisplay: React.FC<{ findings: LeakFinding[] }> = ({ findings }) => {
 
 export const LeakRadar: React.FC = () => {
   const [findings, setFindings] = useState<LeakFinding[]>([])
-  const [summary, setSummary] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
 
   const loadLeaks = async () => {
@@ -90,7 +81,6 @@ export const LeakRadar: React.FC = () => {
     try {
       const res = await api.getLeaks()
       setFindings(res.findings || [])
-      setSummary(res.summary || {})
     } catch (err: any) {
       console.error('Failed to load leaks:', err)
     } finally {

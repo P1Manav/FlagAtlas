@@ -2,7 +2,7 @@
 
 ## 1. Philosophy: Opaque-Box, Requirement-Driven E2E Testing
 
-The FlagAtlas E2E suite in `d:\Projects\FlagAtlas\e2e\` is **strictly opaque-box and requirement-driven**:
+The FlagAtlas E2E suite in `e2e/` is **strictly opaque-box and requirement-driven**:
 - **Zero internal imports:** Tests interact exclusively through public HTTP APIs (`httpx`), CLI scripts (`subprocess`), filesystem artifacts, and browser UI (`playwright`). Importing `backend`, `demo_shop`, `app`, or `flagsmith` is forbidden and verified automatically via AST inspection in `e2e/tests/test_e2e_infra_self.py`.
 - **Systematic Test Design Methods:**
   - **Tier 1 — Category-Partition / Equivalence Partitioning (`@pytest.mark.tier1`, 100 tests):** Happy-path contract verification across every Feature Inventory item (`F0.1`–`F0.4`, `F1`–`F16`, 5 tests per feature).
@@ -44,28 +44,27 @@ The FlagAtlas E2E suite in `d:\Projects\FlagAtlas\e2e\` is **strictly opaque-box
 ## 3. Test Architecture & Runner Commands
 
 ### Layout
-- `d:\Projects\FlagAtlas\e2e\pytest.ini` — Standalone pytest config (`testpaths = tests`, `pythonpath = .`, `--strict-markers`, `asyncio_mode = auto`, `cache_dir = .pytest_cache`, `norecursedirs = ../flagsmith ../.venv ../.runtime .pytest_cache __pycache__`).
-- `d:\Projects\FlagAtlas\e2e\pyproject.toml` — Isolated E2E manifest (`pytest>=8.0`, `pytest-asyncio>=0.23`, `httpx>=0.27`, `pyyaml>=6.0`, optional `playwright>=1.48`).
-- `d:\Projects\FlagAtlas\e2e\conftest.py` — Sets `sys.dont_write_bytecode = True`, loads `.env` read-only (never mutates `.env`), validates all URLs via `allowlist.py` at session start, exposes HTTPX clients, auth fixtures, progressive readiness gating, optional Playwright `ui_page` fixture, and `restore_flag_state`.
-- `d:\Projects\FlagAtlas\e2e\helpers\`
+- `e2e/pytest.ini` — Standalone pytest config (`testpaths = tests`, `pythonpath = .`, `--strict-markers`, `asyncio_mode = auto`, `cache_dir = .pytest_cache`, `norecursedirs = ../flagsmith ../.venv ../.runtime .pytest_cache __pycache__`).
+- `e2e/pyproject.toml` — Isolated E2E manifest (`pytest>=8.0`, `pytest-asyncio>=0.23`, `httpx>=0.27`, `pyyaml>=6.0`, optional `playwright>=1.48`).
+- `e2e/conftest.py` — Sets `sys.dont_write_bytecode = True`, loads `.env` read-only (never mutates `.env`), validates all URLs via `allowlist.py` at session start, exposes HTTPX clients, auth fixtures, progressive readiness gating, optional Playwright `ui_page` fixture, and `restore_flag_state`.
+- `e2e/helpers/`
   - `allowlist.py` — Strict localhost-only URL validator.
   - `ports.py` — Localhost TCP readiness probes & progressive tier gating.
   - `state_guard.py` — Snapshot & guaranteed `finally` restore of Flagsmith feature states.
   - `contracts.py` — Service URLs, synthetic fake test secrets/PII, canonical HMAC-SHA256 webhook signer, AST zero-internal-import scanner, hash-chain verifier.
   - `api_flows.py` — Opaque-box Flagsmith Admin API & FlagAtlas Backend HTTP helpers.
-- `d:\Projects\FlagAtlas\e2e\tests\` — `test_e2e_infra_self.py`, `tier1/`, `tier2/`, `tier3/`, `tier4/`.
+- `e2e/tests/` — `test_e2e_infra_self.py`, `tier1/`, `tier2/`, `tier3/`, `tier4/`.
 
-### Windows Execution & `PYTHONDONTWRITEBYTECODE=1`
-> **IMPORTANT PATH WARNING:** On this host, bare `pytest` on `PATH` resolves to Anaconda (`C:\Users\Maxpr\anaconda3\Scripts\pytest.exe`), which lacks the project's Python 3.11 / `.venv` packages. **Always** invoke:
-> - Primary (once M1 creates `.venv`):
->   `PYTHONDONTWRITEBYTECODE=1 .venv\Scripts\python.exe -m pytest -c e2e/pytest.ini e2e -v`
-> - Fallback (system Python 3.11):
->   `PYTHONDONTWRITEBYTECODE=1 python -m pytest -c e2e/pytest.ini e2e -v`
+### Execution & `PYTHONDONTWRITEBYTECODE=1`
+Always invoke pytest via Python module execution with bytecode suppression:
+```bash
+python -B -m pytest -c e2e/pytest.ini e2e -v
+```
 
 In PowerShell:
 ```powershell
 $env:PYTHONDONTWRITEBYTECODE="1"
-.venv\Scripts\python.exe -m pytest -c d:\Projects\FlagAtlas\e2e\pytest.ini d:\Projects\FlagAtlas\e2e -v
+python -B -m pytest -c e2e/pytest.ini e2e -v
 ```
 
 ### Progressive Execution Modes & Gating Variables

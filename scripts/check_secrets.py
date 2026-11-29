@@ -41,7 +41,7 @@ def get_files_to_scan() -> list[str]:
     # Fallback when not inside a git repository or git is unavailable
     ignored_dirs = {
         ".git", "node_modules", ".venv", "venv", ".runtime", "dist",
-        "__pycache__", ".pytest_cache", "flagsmith", "htmlcov", "models",
+        "__pycache__", ".pytest_cache", "flagsmith", "demo_video", "htmlcov", "models",
         ".next", ".turbo", "coverage"
     }
     ignored_patterns = []

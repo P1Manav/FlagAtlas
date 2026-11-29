@@ -14,33 +14,18 @@ import dagre from 'dagre'
 import { api } from '../api/client'
 import type {
   AttackSurfaceResponse,
-  AttackSurfaceNode,
-  AttackSurfaceEdge,
   AttackSurfaceFlaw,
 } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
 import { MermaidViewer } from '../ui/MermaidViewer'
-import { GlassPanel, Segmented, MonoLabel, SidePanel, StatusPill, RiskBadge } from '../ui'
+import { GlassPanel, Segmented, MonoLabel, SidePanel } from '../ui'
 import {
   ShieldAlert,
   AlertTriangle,
   FileCode,
-  Globe,
-  Lock,
   Layers,
-  CheckCircle2,
-  RefreshCw,
-  Eye,
   Filter,
-  Search,
-  X,
-  Code2,
-  Terminal,
-  Activity,
-  ArrowRight,
-  SlidersHorizontal,
   Network,
-  Maximize2,
 } from 'lucide-react'
 
 // Dagre layout for Attack Surface Graph (Flags -> Files -> Endpoints)
@@ -78,7 +63,7 @@ const getDagreAttackLayout = (nodes: any[], edges: any[]) => {
 export const AttackSurface: React.FC = () => {
   const [viewMode, setViewMode] = useState<'diagram' | 'interactive'>('diagram')
   const [data, setData] = useState<AttackSurfaceResponse | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [_loading, setLoading] = useState(true)
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [selectedNodeData, setSelectedNodeData] = useState<any | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)

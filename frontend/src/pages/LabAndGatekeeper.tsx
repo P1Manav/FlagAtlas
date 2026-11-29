@@ -450,8 +450,7 @@ export const LabAndGatekeeper: React.FC = () => {
                 onChange={(e) => setDiffFlag(e.target.value)}
                 placeholder="e.g. payment_auth_required"
                 className="flex-1 px-3 py-2 bg-[#130031] border border-white/15 rounded-xl text-xs text-slate-100 font-mono focus:outline-none focus:border-[#FFB686] shadow-inner"
-              >
-              </input>
+              />
               <button
                 onClick={handleCheckDiff}
                 disabled={diffLoading}

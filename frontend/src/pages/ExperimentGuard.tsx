@@ -1,19 +1,15 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { api } from '../api/client'
-import type { ExperimentGuardResponse, ExperimentItem, ExperimentFinding } from '../types'
+import type { ExperimentGuardResponse, ExperimentFinding } from '../types'
 import { PageHelpButton } from '../components/HelpAndGlossary'
 import { GlassPanel, MonoLabel } from '../ui'
 import {
   FlaskConical,
-  AlertTriangle,
   ShieldAlert,
   CheckCircle2,
   RefreshCw,
   Layers,
-  ArrowRight,
   Shield,
-  HelpCircle,
-  ExternalLink,
 } from 'lucide-react'
 
 export const ExperimentGuard: React.FC = () => {
